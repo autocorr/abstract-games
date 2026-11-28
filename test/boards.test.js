@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateBoard, ray, lineLength, groupAt, liberties, opposite, gridName, fillsRectangle, goalMasks, connectsSides, extendView } from "../common/board/graph.js";
 import { squareBoard } from "../common/board/square.js";
-import { rhombusBoard, rhombusFrame, hexHexBoard, triangleBoard } from "../common/board/hex.js";
+import { rhombusBoard, rhombusFrame, hexHexBoard, hexHexFrame, triangleBoard } from "../common/board/hex.js";
 
 test("square board: the Lichess look has no grid lines and no margin", () => {
   const b = squareBoard({ cols: 7, look: "lichess" });
@@ -206,6 +206,23 @@ test("rhombus frame: clears every cell corner and splits on the diagonals", () =
     const mid = N[2];
     assert.ok(Math.abs(cross(N[0], S[0], mid)) < 1e-9);
     assert.ok(Math.abs(cross(N[1], S[1], mid)) < 1e-9);
+  }
+});
+
+test("hex-hex frame: clears every cell corner, sides meeting at shared corners", () => {
+  for (const side of [2, 5]) {
+    const b = hexHexBoard(side);
+    const frame = hexHexFrame(b, 0.1);
+    const corners = b.cells.flatMap((c) => c.poly);
+    const cross = (o, a, p) => (a[0] - o[0]) * (p[1] - o[1]) - (a[1] - o[1]) * (p[0] - o[0]);
+    assert.equal(frame.length, 6);
+    for (let d = 0; d < 6; d++) {
+      const [a, z, mid] = frame[d];
+      const len = Math.hypot(z[0] - a[0], z[1] - a[1]);
+      const sign = Math.sign(cross(a, z, mid));
+      for (const p of corners) assert.ok((sign * cross(a, z, p)) / len >= 0.1 * b.unit - 1e-9);
+      assert.deepEqual(z, frame[(d + 1) % 6][0]);
+    }
   }
 });
 

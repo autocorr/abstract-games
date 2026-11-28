@@ -13,7 +13,7 @@
 // (a corner cell lies on two). White adds a fractional komi, so there are no
 // draws.
 
-import { hexHexBoard } from "../../common/board/hex.js";
+import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { shuffle } from "../../common/rng.js";
@@ -53,39 +53,12 @@ const KOMIS = Array.from({ length: 21 }, (_, i) => i + 0.5);
 // How far the frame reaches past the outermost cell corners, in cells.
 const FRAME_MARGIN = 0.07;   // as in Depletion
 
-// A band round the board in six pieces, one per side: each is a triangle
-// from the side's two outer corners to the centre, drawn under the cells,
-// which hide all but the band. Side d faces between the corner cells in
-// directions d and d + 1.
-function frame(board) {
-  const m = board.side - 1;
-  const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  const corner = DIRS.map(([dq, dr]) => board.cells[board.at(m * dq, m * dr)]);
-  const centre = board.cells[board.at(0, 0)];
-  const pts = board.cells.flatMap((c) => c.poly);
-  const lines = DIRS.map((_, d) => {
-    const a = corner[d], b = corner[(d + 1) % 6];
-    let n = [(a.x + b.x) / 2 - centre.x, (a.y + b.y) / 2 - centre.y];
-    const len = Math.hypot(n[0], n[1]) || 1;
-    n = [n[0] / len, n[1] / len];
-    const reach = Math.max(...pts.map((p) => (p[0] - centre.x) * n[0] + (p[1] - centre.y) * n[1])) + FRAME_MARGIN * board.unit;
-    return { n, reach };
-  });
-  // Where the outer lines of sides s and t meet.
-  const meet = (s, t) => {
-    const A = lines[s], B = lines[t];
-    const det = A.n[0] * B.n[1] - A.n[1] * B.n[0];
-    return [centre.x + (A.reach * B.n[1] - B.reach * A.n[1]) / det, centre.y + (A.n[0] * B.reach - B.n[0] * A.reach) / det];
-  };
-  return DIRS.map((_, d) => [meet((d + 5) % 6, d), meet(d, (d + 1) % 6), [centre.x, centre.y]]);
-}
-
 function buildBoard(side) {
   const board = hexHexBoard(side);
   // Per cell: its colour, and a bit mask of the sides it lies on.
   board.color = Uint8Array.from(board.cells, (c) => c.tags.tri);
   board.sideMask = Uint8Array.from(board.cells, (c) => c.tags.edges.reduce((m, d) => m | (1 << d), 0));
-  board.frame = frame(board);
+  board.frame = hexHexFrame(board, FRAME_MARGIN);
   return extendView(board, board.frame.flat());
 }
 

@@ -38,7 +38,7 @@ common/
                             directions (ray, lineLength)
     square.js               square grids: chess/draughts boards and Go-style points boards
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
-                            rhombusFrame for goal edges
+                            rhombusFrame for goal edges, hexHexFrame for side bands
     cairo.js                Cairo pentagonal tiling patches
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")

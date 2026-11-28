@@ -161,3 +161,31 @@ export function rhombusFrame(board, margin) {
   const mid = [(NW[0] + SE[0]) / 2, (NW[1] + SE[1]) / 2];
   return { N: [NW, NE, mid], E: [NE, SE, mid], S: [SE, SW, mid], W: [SW, NW, mid] };
 }
+
+// A frame around a hex-hex board: a band along each side out to a straight
+// line `margin` (in multiples of board.unit) past the outermost cell corners.
+// Side d (as in tags.edges) runs between the corner cells in directions d and
+// d + 1 from the centre. Each side is a triangle from its two outer corners to
+// the centre, meant to be drawn under the cells, which hide all but the band.
+// -> [[[x, y] x 3] x 6], indexed by side.
+export function hexHexFrame(board, margin) {
+  const m = board.side - 1;
+  const corner = DIRS6.map(([dq, dr]) => board.cells[board.at(m * dq, m * dr)]);
+  const centre = board.cells[board.at(0, 0)];
+  const pts = board.cells.flatMap((c) => c.poly);
+  const lines = DIRS6.map((_, d) => {
+    const a = corner[d], b = corner[(d + 1) % 6];
+    let n = [(a.x + b.x) / 2 - centre.x, (a.y + b.y) / 2 - centre.y];
+    const len = Math.hypot(n[0], n[1]) || 1;
+    n = [n[0] / len, n[1] / len];
+    const reach = Math.max(...pts.map((p) => (p[0] - centre.x) * n[0] + (p[1] - centre.y) * n[1])) + margin * board.unit;
+    return { n, reach };
+  });
+  // Where the outer lines of sides s and t meet.
+  const meet = (s, t) => {
+    const A = lines[s], B = lines[t];
+    const det = A.n[0] * B.n[1] - A.n[1] * B.n[0];
+    return [centre.x + (A.reach * B.n[1] - B.reach * A.n[1]) / det, centre.y + (A.n[0] * B.reach - B.n[0] * A.reach) / det];
+  };
+  return DIRS6.map((_, d) => [meet((d + 5) % 6, d), meet(d, (d + 1) % 6), [centre.x, centre.y]]);
+}
