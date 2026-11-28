@@ -190,4 +190,13 @@ export const games = [
 
 // Traditional games and games by other designers (other/index.html).
 export const otherGames = [
+  {
+    id: "backgammon",
+    title: "Backgammon",
+    board: "Backgammon board",
+    blurb: "Race your 15 checkers around the board by the roll of two dice and bear them off before your opponent. A single checker can be hit and sent back to the start.",
+    path: "games/backgammon/",
+    module: "games/backgammon/game.js",
+    thumbnailPlies: 2,
+  },
 ];
