@@ -1,4 +1,4 @@
-// Moorings: Trivalent without coloured edges. Fill a hex-hex board; each
+// Moorings: Harbor Lights without coloured edges. Fill a hex-hex board; each
 // group scores its size times the number of sides it touches.
 // Pure: no DOM.
 //
@@ -30,7 +30,7 @@ const SIZES = [4, 5, 6, 7];
 // iterations a move, 182 games played at komi 8.5) gave Black 66% at 8.5 and
 // put the 50% point of the score margins near 17, though margins from play
 // at one komi only roughly predict another. The default of 13.5 is three
-// times Trivalent's 4.5 and still provisional.
+// times the 4.5 of Harbor Lights and still provisional.
 const KOMIS = Array.from({ length: 61 }, (_, i) => i + 0.5);
 const DEFAULT_KOMI = 13.5;
 const OPENINGS = [{ value: "komi", label: "Komi" }, { value: "swap", label: "Two-stone swap" }];
