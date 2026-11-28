@@ -7,8 +7,7 @@
 // its number of stones for each of the six sides it touches (a corner cell
 // lies on two). White adds a fractional komi, so there are no draws.
 
-import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
-import { extendView } from "../../common/board/graph.js";
+import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { shuffle } from "../../common/rng.js";
 
@@ -23,16 +22,11 @@ const SIZES = [4, 5, 6, 7];
 const KOMIS = Array.from({ length: 61 }, (_, i) => i + 0.5);
 const DEFAULT_KOMI = 13.5;
 
-// How far the frame reaches past the outermost cell corners, in cells.
-const FRAME_MARGIN = 0.07;   // as in Trivalent
-const FRAME_FILL = "#c39a5e";
-
 function buildBoard(side) {
   const board = hexHexBoard(side);
   // Per cell: how many sides it lies on, as a bit mask.
   board.sideMask = Uint8Array.from(board.cells, (c) => c.tags.edges.reduce((m, d) => m | (1 << d), 0));
-  board.frame = hexHexFrame(board, FRAME_MARGIN);
-  return extendView(board, board.frame.flat());
+  return board;
 }
 
 const popcount = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
@@ -131,11 +125,6 @@ export default {
     }
     return out;
   },
-  boardDecor(board) {
-    // One hexagon through the bands' outer corners, with no seams.
-    return [{ polygons: [board.frame.map((band) => band[0])], fill: FRAME_FILL, stroke: "#0e0f13", width: 0.035 }];
-  },
-
   turnHint(s) {
     return s.empty ? `${PLAYERS[s.turn].name}: place a stone on an empty cell.` : "";
   },

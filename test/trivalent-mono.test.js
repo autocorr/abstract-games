@@ -45,10 +45,3 @@ test("the game ends when the board is full and komi decides close games", () => 
   assert.equal(game.outcome(s).winner, t[1] > t[2] + 2.5 ? 1 : 2);
   assert.equal(s.cells.filter((p) => p === 1).length, 19, "Black places the extra stone");
 });
-
-test("the frame is one hexagon outside every cell corner", () => {
-  const board = game.createBoard({ size: 5, komi: 5.5 });
-  const [decor] = game.boardDecor(board);
-  assert.equal(decor.polygons.length, 1);
-  assert.equal(decor.polygons[0].length, 6);
-});
