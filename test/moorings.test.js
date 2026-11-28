@@ -9,7 +9,7 @@ const { scores } = internals;
 
 // An empty side-4 board with stones at axial coords [q, r].
 function position({ black = [], white = [] } = {}) {
-  const s = newGame(game, { size: 4, komi: 2.5 });
+  const s = newGame(game, { size: 4, opening: "komi", komi: 2.5 });
   const at = ([q, r]) => s.board.at(q, r);
   for (const c of black) s.cells[at(c)] = 1;
   for (const c of white) s.cells[at(c)] = 2;
@@ -38,7 +38,7 @@ test("a group scores its size for every side it touches, corners on two", () => 
 });
 
 test("the game ends when the board is full and komi decides close games", () => {
-  const s = newGame(game, { size: 4, komi: 2.5 });
+  const s = newGame(game, { size: 4, opening: "komi", komi: 2.5 });
   game.playout(s, seededRng(7));
   assert.equal(s.empty, 0);
   assert.deepEqual(game.legalMoves(s), []);

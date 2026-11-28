@@ -33,7 +33,7 @@ const SIZES = [4, 5, 6, 7];
 // times the 4.5 of Harbor Lights and still provisional.
 const KOMIS = Array.from({ length: 61 }, (_, i) => i + 0.5);
 const DEFAULT_KOMI = 13.5;
-const OPENINGS = [{ value: "komi", label: "Komi" }, { value: "swap", label: "Two-stone swap" }];
+const OPENINGS = [{ value: "swap", label: "Two-stone swap" }, { value: "komi", label: "Komi" }];
 
 function buildBoard(side) {
   const board = hexHexBoard(side);
@@ -98,7 +98,7 @@ const base = {
   players: PLAYERS,
   options: {
     size: { label: "Board side", choices: SIZES, default: 5 },
-    opening: { label: "Opening", choices: OPENINGS, default: "komi" },
+    opening: { label: "Opening", choices: OPENINGS, default: "swap" },
     komi: { label: "Komi", choices: KOMIS, default: DEFAULT_KOMI, testDefault: true, inactive: (o) => o.opening !== "komi" },
   },
   pieceLabels: "Group points",
