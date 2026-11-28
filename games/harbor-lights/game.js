@@ -4,20 +4,20 @@
 // The cells take three colours, and each pair of opposite sides takes one of
 // them: side d (0-5, see hex.js) has colour d % 3. By default the cells form
 // seven-cell rosettes, no two touching rosettes alike; patterns.js has these
-// and the other colourings Setup offers. The colour schemes are Okabe-Ito triples. Black moves
-// first; a turn places one stone on an empty cell. The game ends when the
-// board is full.
+// and the other colourings Setup offers. The colour schemes are Okabe-Ito
+// triples.
 //
 // Scoring: for each side, every group (connected stones of one colour) that
 // touches the side scores one point per stone of the group standing on a
 // cell of the side's colour. A group touching several sides scores for each
-// (a corner cell lies on two). White adds a fractional komi, so there are no
-// draws.
+// (a corner cell lies on two). The turns, the end, the komi and the
+// two-stone swap opening are those of common/fill-scoring.js; komi is the
+// default here.
 
 import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
-import { shuffle } from "../../common/rng.js";
+import { fillScoringGame } from "../../common/fill-scoring.js";
 import { PATTERNS, makePattern } from "./patterns.js";
 
 const BLACK = 1, WHITE = 2;
@@ -97,23 +97,7 @@ export function scores(board, cells, groupPoints = null) {
   return out;
 }
 
-const totals = (s) => {
-  const t = scores(s.board, s.cells);
-  return { [BLACK]: t[BLACK], [WHITE]: t[WHITE] + s.komi };
-};
-
-function apply(s, move) {
-  s.cells[move[0]] = s.turn;
-  s.empty--;
-  s.turn = 3 - s.turn;
-  if (!s.empty) {
-    const t = totals(s);
-    s.winner = t[BLACK] > t[WHITE] ? BLACK : WHITE;
-  }
-  return null;
-}
-
-export default {
+export default fillScoringGame({
   id: "harbor-lights",
   title: "Harbor Lights",
   url: import.meta.url,
@@ -121,68 +105,20 @@ export default {
   options: {
     size: { label: "Board side", choices: SIZES, default: 5 },
     pattern: { label: "Cell colors", choices: PATTERNS, default: "rosettes" },
-    komi: { label: "Komi", choices: KOMIS, default: 5.5, testDefault: true },
   },
+  komis: KOMIS,
+  defaultKomi: 5.5,
+  defaultOpening: "komi",
+  scores,
   colorSchemes: SCHEMES,
   pieceLabels: "Group points",
   pieceLabelsDefault: "off",
 
   createBoard: cachedBoards((o) => `${o.size}/${o.pattern}`, ({ size, pattern }) => buildBoard(size, pattern)),
-  initialState(board, { komi }) {
-    return { board, cells: new Uint8Array(board.size), turn: BLACK, empty: board.size, komi, winner: null };
-  },
-  clone(s) {
-    return { ...s, cells: s.cells.slice() };
-  },
-  toMove(s) {
-    return s.turn;
-  },
-  legalMoves(s) {
-    if (!s.empty) return [];
-    const out = [];
-    for (let id = 0; id < s.cells.length; id++) if (!s.cells[id]) out.push([id]);
-    return out;
-  },
-  applyMove: apply,
-  outcome(s) {
-    return s.empty ? null : { winner: s.winner };
-  },
-
-  // Fill the rest of the board at random, alternating from the player to move.
-  playout(s, rng) {
-    const empties = [];
-    for (let id = 0; id < s.cells.length; id++) if (!s.cells[id]) empties.push(id);
-    shuffle(empties, rng);
-    for (const id of empties) apply(s, [id]);
-    return s.winner;
-  },
-
-  piecesOf(s) {
-    const points = new Int16Array(s.cells.length);
-    scores(s.board, s.cells, points);
-    const out = [];
-    for (let id = 0; id < s.cells.length; id++) {
-      if (s.cells[id]) out.push({ id, player: s.cells[id], label: String(points[id]) });
-    }
-    return out;
-  },
   boardDecor(board, scheme) {
     const { edges } = scheme || SCHEMES.classic;
     return board.frame.map((poly, d) => ({ polygons: [poly], fill: edges[sideColor(d)], stroke: "#0e0f13", width: 0.035 }));
   },
-
-  turnHint(s) {
-    return s.empty ? `${PLAYERS[s.turn].name}: place a stone on an empty cell.` : "";
-  },
-  scoreSummary(s, player) {
-    const t = totals(s);
-    const komi = player === WHITE ? `, including ${s.komi} komi` : "";
-    return { main: t[player], sub: PLAYERS[player].name, title: `${PLAYERS[player].name}'s points${komi}` };
-  },
-  outcomeLines(s) {
-    const t = scores(s.board, s.cells);
-    return [`Black ${t[BLACK]}, White ${t[WHITE] + s.komi} (${t[WHITE]} + ${s.komi} komi).`];
-  },
-};
+});
 
 export const internals = { scores, SCHEMES };

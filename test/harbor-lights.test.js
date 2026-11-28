@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import game, { internals, sideColor } from "../games/harbor-lights/game.js";
 import { newGame } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
+import { SWAP } from "../common/swap.js";
 import { makePattern } from "../games/harbor-lights/patterns.js";
 import { hexHexBoard } from "../common/board/hex.js";
 
@@ -134,4 +135,20 @@ test("fully offset wedges meet each side's color only at corners", () => {
       if (edges.length === 2) assert.ok(edges.some((d) => board.color[c.id] === sideColor(d)));
     }
   }
+});
+
+test("komi is the default opening; the two-stone swap opening drops it", () => {
+  assert.equal(game.options.opening.default, "komi");
+  assert.equal(newGame(game, {}).komi, 5.5);
+  const s = newGame(game, { size: 4, opening: "swap" });
+  assert.equal(s.komi, 0);
+  game.applyMove(s, [0]);
+  game.applyMove(s, [1]);
+  assert.deepEqual([s.cells[0], s.cells[1]], [1, 2], "Black places a black stone and a white one");
+  assert.ok(game.legalMoves(s).includes(SWAP));
+  game.applyMove(s, SWAP);
+  assert.deepEqual([s.cells[0], s.cells[1], game.toMove(s)], [2, 1, 1], "the stones exchange colors, and Black moves");
+  game.playout(s, seededRng(5));
+  const t = scores(s.board, s.cells);
+  assert.equal(game.outcome(s).winner, t[1] > t[2] ? 1 : 2, "White wins ties");
 });
