@@ -48,8 +48,10 @@ export const sideColor = (d) => d % 3;
 const SIZES = [4, 5, 6, 7];
 // Komi: self-play trials (UCT as in common/ai/mcts.js, 100,000 and 400,000
 // iterations a move, 300-400 games per komi) put Black's 50% point just above
-// 4 on sides 4-6 (side 5: 4.15 at 100k and 4.17 at 400k; side 7 was
-// inconclusive). The default of 4.5 is the nearest fractional value.
+// 4 on checkered sides 4-6 (side 5: 4.15 at 100k and 4.17 at 400k; side 7
+// was inconclusive). On the default board, side 5 with rosettes, 396 games
+// at 100,000 iterations gave Black a median margin of 5 (mean 3.96, se 0.81):
+// Black won 54.0% at komi 4.5 and 48.2% at 5.5, so the default is 5.5.
 const KOMIS = Array.from({ length: 21 }, (_, i) => i + 0.5);
 
 // How far the frame reaches past the outermost cell corners, in cells.
@@ -119,7 +121,7 @@ export default {
   options: {
     size: { label: "Board side", choices: SIZES, default: 5 },
     pattern: { label: "Cell colors", choices: PATTERNS, default: "rosettes" },
-    komi: { label: "Komi", choices: KOMIS, default: 4.5, testDefault: true },
+    komi: { label: "Komi", choices: KOMIS, default: 5.5, testDefault: true },
   },
   colorSchemes: SCHEMES,
   pieceLabels: "Group points",
