@@ -1,4 +1,4 @@
-// Trivalent: fill a hex-hex board, scoring groups by the edges they touch.
+// Harbor Lights: fill a hex-hex board, scoring groups by the edges they touch.
 // Pure: no DOM.
 //
 // The cells are 3-coloured (tags.tri, so no two neighbours match), and each
@@ -109,8 +109,8 @@ function apply(s, move) {
 }
 
 export default {
-  id: "trivalent",
-  title: "Trivalent",
+  id: "harbor-lights",
+  title: "Harbor Lights",
   url: import.meta.url,
   players: PLAYERS,
   options: {
