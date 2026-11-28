@@ -32,6 +32,8 @@ common/
                             swapStones() for games that only recolour stones
   largest-groups.js         group sizes and the "largest groups cascading" win condition, with
                             piecesOf / scoreSummary / outcomeLines hooks (Nucleation, Coagulate)
+  fill-scoring.js           fillScoringGame(): fill the board one stone a turn, higher score wins,
+                            with komi or a two-stone swap opening (Moorings, Harbor Lights)
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
                             helpers; groups, liberties, side-to-side connection,
