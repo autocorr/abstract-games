@@ -169,11 +169,11 @@ export const games = [
     module: "games/aperture/game.js",
   },
   {
-    id: "trivalent",
-    title: "Trivalent",
+    id: "harbor-lights",
+    title: "Harbor Lights",
     board: "Hexagon of hexagons in three colors",
     blurb: "Place stones until the board is full. Each of your groups scores, for every edge it touches, a point per stone on a cell of that edge's color.",
-    path: "games/trivalent/",
-    module: "games/trivalent/game.js",
+    path: "games/harbor-lights/",
+    module: "games/harbor-lights/game.js",
   },
 ];
