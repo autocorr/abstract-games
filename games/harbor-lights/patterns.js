@@ -13,8 +13,13 @@ export const PATTERNS = [
   { value: "rings", label: "Rings" },
   { value: "stripes", label: "Stripes" },
   { value: "wedges", label: "Wedges" },
-  { value: "patches", label: "Patches" },
-  { value: "scattered", label: "Scattered" },
+  { value: "offset-wedges", label: "Offset wedges" },
+  { value: "patches", label: "Patches 1" },
+  { value: "patches2", label: "Patches 2" },
+  { value: "patches3", label: "Patches 3" },
+  { value: "scattered", label: "Scattered 1" },
+  { value: "scattered2", label: "Scattered 2" },
+  { value: "scattered3", label: "Scattered 3" },
 ];
 
 const mod3 = (n) => ((n % 3) + 3) % 3;
@@ -34,14 +39,17 @@ function rosette({ q, r }) {
   return mod3(a - b);
 }
 
-// Side d's wedge: the cells whose bearing from the centre (anticlockwise
-// from east, y up) lies in [60d, 60d + 60), so a corner ray goes to the
-// wedge anticlockwise of it. Each wedge takes its side's colour.
-function wedge(cell) {
+// Six wedges by bearing from the centre (anticlockwise from east, y up),
+// each a half-open range of 60 degrees starting at `from`, so a boundary ray
+// goes to the wedge anticlockwise of it. Wedge k takes colour k % 3.
+// From 0, wedge d covers side d and takes its colour; from -30, wedge k is
+// centred on corner k and covers half of side k - 1 and half of side k, so
+// each side meets its own colour along only half its length.
+const wedge = (from) => (cell) => {
   if (!cell.coord.q && !cell.coord.r) return 0;
-  const deg = (Math.atan2(-cell.y, cell.x) * 180) / Math.PI + 360 + 1e-6;
+  const deg = (Math.atan2(-cell.y, cell.x) * 180) / Math.PI - from + 720 + 1e-6;
   return Math.floor(deg / 60) % 6 % 3;
-}
+};
 
 // Blobs grown from evenly coloured seeds, one cell at a time from a random
 // colour's frontier, the smallest colour first, so the colours end up
@@ -74,14 +82,20 @@ function patches(board, rng) {
   return Array.from(color);
 }
 
+// Seeds for the seeded patterns; variant n of a pattern (its value ends in n,
+// else 1) uses the nth.
+const SEEDS = [17, 4241, 90001];
+
 export function makePattern(board, pattern) {
-  const rng = seededRng(board.side * 7919 + 17);
-  switch (pattern) {
+  const variant = /\d$/.test(pattern) ? Number(pattern.slice(-1)) : 1;
+  const rng = seededRng(board.side * 7919 + SEEDS[variant - 1]);
+  switch (pattern.replace(/\d$/, "")) {
     case "checkered": return board.cells.map((c) => c.tags.tri);
     case "rosettes": return board.cells.map((c) => rosette(c.coord));
     case "rings": return board.cells.map((c) => hexDist(c.coord) % 3);
     case "stripes": return board.cells.map((c) => mod3(c.coord.r));
-    case "wedges": return board.cells.map(wedge);
+    case "wedges": return board.cells.map(wedge(0));
+    case "offset-wedges": return board.cells.map(wedge(-30));
     case "patches": return patches(board, rng);
     case "scattered": return shuffle(board.cells.map((_, i) => i % 3), rng);
     default: throw new Error(`unknown pattern ${pattern}`);

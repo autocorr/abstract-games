@@ -106,8 +106,21 @@ test("wedges take the color of their side, and patterns are fixed per size", () 
   for (const c of board.cells) for (const d of c.tags.edges) {
     if (c.tags.edges.length === 1) assert.equal(board.color[c.id], sideColor(d));
   }
-  for (const pattern of ["patches", "scattered"]) {
+  for (const pattern of ["patches", "patches2", "patches3", "scattered", "scattered2", "scattered3"]) {
     const a = game.createBoard({ size: 5, pattern }), b = buildFresh(5, pattern);
     assert.deepEqual(Array.from(a.color), Array.from(b));
+  }
+});
+
+test("offset wedges meet each side's color along about half of it, and variants differ", () => {
+  const { board } = newGame(game, { size: 7, pattern: "offset-wedges" });
+  for (let d = 0; d < 6; d++) {
+    const side = board.cells.filter((c) => c.tags.edges.length === 1 && c.tags.edges[0] === d);
+    const match = side.filter((c) => board.color[c.id] === sideColor(d)).length;
+    assert.ok(match > 0 && match < side.length, `side ${d}: ${match}/${side.length}`);
+  }
+  for (const base of ["patches", "scattered"]) {
+    const [a, b, c] = [base, base + "2", base + "3"].map((p) => buildFresh(6, p).join(""));
+    assert.ok(a !== b && b !== c && a !== c, base);
   }
 });
