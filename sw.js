@@ -23,6 +23,7 @@ const FILES = [
   "common/dice.js",
   "common/engine.js",
   "common/favicon.svg",
+  "common/fill-scoring.js",
   "common/fonts/InterVariable-Italic.woff2",
   "common/fonts/InterVariable.woff2",
   "common/largest-groups.js",
