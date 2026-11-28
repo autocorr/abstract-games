@@ -8,8 +8,11 @@ log, tests) comes from `common/`.
 ## Layout
 
 ```
-index.html                  landing page: one card per game from the registry
-games.js                    registry of games: { id, title, blurb, path, module }
+index.html                  landing page: one card per original game (the registry's games)
+other/index.html            the same for traditional games and games by other designers
+                            (otherGames); linked from no other page
+games.js                    registry of games: { id, title, blurb, path, module }, in two
+                            lists, games and otherGames
 sw.js                       service worker: stores every site file for offline play (see "Offline")
 common/
   base.css                  tokens (light/dark colours, radii, spacing), controls, game page
@@ -18,6 +21,7 @@ common/
   fonts/                    Inter variable font (SIL OFL), subset by .tools/scripts/subset_inter.py
   theme.js                  the site-wide Theme setting (auto / light / dark)
   theme-init.js             classic script in each page head: applies the saved theme before paint
+  landing.js                mountLanding(entries): a landing page's cards, thumbnails, Theme and Cache
   offline.js                cacheSite(): the landing page's Cache link; registers sw.js, stores a copy
   engine.js                 helpers over the Game contract: move keys, option choices, replay,
                             playouts, cachedBoards(), CHANCE
@@ -232,6 +236,8 @@ export default {
                                     //   a neutral piece has player null and its own fill (and mark)
                                     //   rotate: degrees to turn an image (180: upside down);
                                     //   size: disc diameter as a fraction of a cell (default 0.84);
+                                    //   offset: [dx, dy], the disc's centre from the cell's, in
+                                    //   cells (board axes), e.g. checkers along a point;
                                     //   shadow: false draws a disc without its drop shadow;
                                     //   bar: { width, height, x?, y?, labelSize?, labelX?, labelY? }
                                     //   draws a level rounded rectangle instead, centred (x, y)
@@ -567,7 +573,8 @@ block.
 ## Offline
 
 Offline play is opt-in and manual. Nothing is stored until the Cache link in
-the landing page footer is clicked. `cacheSite()` in `common/offline.js` then
+the footer of a landing page (index.html or other/index.html) is clicked; either
+stores the whole site, other games included. `cacheSite()` in `common/offline.js` then
 asks for persistent storage (Firefox may prompt), registers `sw.js`, and sends
 it "cache" over a `MessageChannel`. The worker fetches every file in `FILES`
 and replaces the stored copy; if any fetch fails, the old copy stays. Clicking
@@ -587,7 +594,10 @@ the list matches. Click Cache again after an update to store the new files.
 2. Create `games/<id>/index.html` with the rules in `<template id="rules">`
    and a module script that calls `mount(game)`. Copy Filament's: its head
    also loads `theme-init.js` and the favicon. The title and blurb come from the registry.
-3. Register it in `games.js`.
+3. Register it in `games.js`: in `games` for an original game, or in
+   `otherGames` for a traditional game or one by another designer, which
+   other/index.html lists instead of the landing page (its back link leads
+   there too). The game still lives in `games/<id>/`.
 4. Optionally add `moveText` if the default log text (cell names) does not
    read well for the game's moves.
 5. Add `test/<id>.test.js` with rule tests.

@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import { readdirSync } from "node:fs";
 import assert from "node:assert/strict";
-import { games } from "../games.js";
+import { games, otherGames } from "../games.js";
 import { validateBoard } from "../common/board/graph.js";
 import {
   newGame, replay, moveKey, parseMoveKey, piecesOf, resolveOptions, optionAllowed, optionActive, choiceValues, sampleChance, currentPlayer, CHANCE,
@@ -22,7 +22,7 @@ import tictactoe from "./fixtures/tictactoe.js";
 import bagTictactoe from "./fixtures/bag-tictactoe.js";
 
 const entries = [
-  ...await Promise.all(games.map(async (g) => ({
+  ...await Promise.all([...games, ...otherGames].map(async (g) => ({
     entry: g,
     game: (await import(new URL(`../${g.module}`, import.meta.url))).default,
   }))),

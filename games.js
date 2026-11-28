@@ -1,5 +1,7 @@
-// Registry of games shown on the landing page and checked by the conformance
-// tests. Paths are relative to the site root.
+// Registry of games checked by the conformance tests: `games`, the original
+// games shown on the landing page (index.html), and `otherGames`, versions
+// of traditional games and games by other designers, shown only on
+// other/index.html. Paths are relative to the site root.
 // thumbnailPlies (optional): plies the landing-page thumbnail plays, per board
 // cell (default 1/4); raise it for games whose rolls or draws are plies.
 
@@ -184,4 +186,8 @@ export const games = [
     path: "games/harbor-lights/",
     module: "games/harbor-lights/game.js",
   },
+];
+
+// Traditional games and games by other designers (other/index.html).
+export const otherGames = [
 ];
