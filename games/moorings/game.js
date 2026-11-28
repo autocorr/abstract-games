@@ -9,9 +9,10 @@
 //
 // Openings (the "opening" option):
 //   komi: White adds a fractional komi, so there are no draws.
-//   swap: no komi. Black's first turn places two stones; then White may swap
-//         (pie rule, common/swap.js): both stones become White's, and Black
-//         moves next. Equal scores are a draw.
+//   swap: no komi. Black's first turn places a black stone and then a white
+//         one; then White may swap (pie rule, common/swap.js): the two stones
+//         exchange colours, and Black moves next. White, the second player,
+//         wins equal scores, so there are no draws.
 
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -76,13 +77,16 @@ const totals = (s) => {
 };
 
 function apply(s, move) {
-  s.cells[move[0]] = s.turn;
+  // With the swap opening, Black's first turn places a black stone and then
+  // a white one.
+  const first = s.pie && s.board.size - s.empty === 0;
+  s.cells[move[0]] = s.pie && s.board.size - s.empty === 1 ? WHITE : s.turn;
   s.empty--;
-  // With the swap opening, Black's first turn places two stones.
-  if (!(s.pie && s.board.size - s.empty === 1)) s.turn = 3 - s.turn;
+  if (!first) s.turn = 3 - s.turn;
   if (!s.empty) {
+    // White wins ties, which only the swap opening (no komi) allows.
     const t = totals(s);
-    s.winner = t[BLACK] > t[WHITE] ? BLACK : t[WHITE] > t[BLACK] ? WHITE : 0;
+    s.winner = t[BLACK] > t[WHITE] ? BLACK : WHITE;
   }
   return null;
 }
@@ -121,7 +125,7 @@ const base = {
   outcome(s) {
     return s.empty ? null : { winner: s.winner };
   },
-  // The swap: Black's two stones become White's, and Black moves next.
+  // The swap: the opening stones exchange colours, and Black moves next.
   swapColours: swapStones,
 
   // Fill the rest of the board at random, alternating from the player to move.
@@ -145,8 +149,9 @@ const base = {
 
   turnHint(s) {
     if (!s.empty) return "";
-    const second = s.pie && s.board.size - s.empty === 1 ? " second" : "";
-    return `${PLAYERS[s.turn].name}: place a${second} stone on an empty cell.`;
+    const placed = s.board.size - s.empty;
+    if (s.pie && placed < 2) return `${PLAYERS[BLACK].name}: place a ${placed ? "white" : "black"} stone on an empty cell.`;
+    return `${PLAYERS[s.turn].name}: place a stone on an empty cell.`;
   },
   scoreSummary(s, player) {
     const t = totals(s);
@@ -155,12 +160,17 @@ const base = {
   },
   outcomeLines(s) {
     const t = scores(s.board, s.cells);
-    if (!s.komi) return [`Black ${t[BLACK]}, White ${t[WHITE]}.`];
+    if (!s.komi) return [`Black ${t[BLACK]}, White ${t[WHITE]}${t[BLACK] === t[WHITE] ? " (White wins ties)" : ""}.`];
     return [`Black ${t[BLACK]}, White ${t[WHITE] + s.komi} (${t[WHITE]} + ${s.komi} komi).`];
   },
 };
 
 // The swap is offered only with the swap opening, at White's first turn.
-export default withSwap(base, { offer: (s) => s.pie && s.turn === WHITE && s.board.size - s.empty === 2 });
+const game = withSwap(base, { offer: (s) => s.pie && s.turn === WHITE && s.board.size - s.empty === 2 });
+// The swap hint for an opening of one stone of each color.
+game.turnHint = (s) => game.swapOffered(s)
+  ? "White: place a stone on an empty cell. Or swap: the two stones exchange colors, and Black moves next."
+  : base.turnHint(s);
+export default game;
 
 export const internals = { scores };

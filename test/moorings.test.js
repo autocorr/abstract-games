@@ -47,23 +47,36 @@ test("the game ends when the board is full and komi decides close games", () => 
   assert.equal(s.cells.filter((p) => p === 1).length, 19, "Black places the extra stone");
 });
 
-test("the swap opening: Black places two stones, then White may swap", () => {
+test("the swap opening: Black places a black and a white stone, then White may swap", () => {
   const s = newGame(game, { size: 4, opening: "swap", komi: 2.5 });
   assert.equal(s.komi, 0, "no komi");
   assert.ok(!game.legalMoves(s).includes(SWAP));
   game.applyMove(s, [0]);
-  assert.equal(game.toMove(s), 1, "Black places a second stone");
+  assert.equal(s.cells[0], 1);
+  assert.equal(game.toMove(s), 1, "Black places the white stone too");
   assert.ok(!game.legalMoves(s).includes(SWAP));
   game.applyMove(s, [1]);
+  assert.equal(s.cells[1], 2);
   assert.equal(game.toMove(s), 2);
   assert.ok(game.legalMoves(s).includes(SWAP));
   game.applyMove(s, SWAP);
-  assert.equal(s.cells[0], 2);
-  assert.equal(s.cells[1], 2);
+  assert.deepEqual([s.cells[0], s.cells[1]], [2, 1], "the stones exchange colors");
   assert.equal(game.toMove(s), 1, "Black moves after the swap");
   assert.ok(!game.legalMoves(s).includes(SWAP));
   game.applyMove(s, [2]);
+  assert.equal(s.cells[2], 1);
   assert.equal(game.toMove(s), 2, "then turns alternate");
+});
+
+test("without the swap, White moves after the opening and colors stand", () => {
+  const s = newGame(game, { size: 4, opening: "swap", komi: 2.5 });
+  game.applyMove(s, [0]);
+  game.applyMove(s, [1]);
+  game.applyMove(s, [2]);
+  assert.deepEqual([s.cells[0], s.cells[1], s.cells[2]], [1, 2, 2]);
+  assert.equal(game.toMove(s), 1);
+  game.playout(s, seededRng(3));
+  assert.equal(s.cells.filter((p) => p === 2).length, 19, "White places the extra stone");
 });
 
 test("the komi opening never offers the swap", () => {
@@ -73,13 +86,13 @@ test("the komi opening never offers the swap", () => {
   assert.ok(!game.legalMoves(s).includes(SWAP));
 });
 
-test("with no komi, equal scores are a draw", () => {
+test("with no komi, White wins equal scores", () => {
   let ties = 0;
   for (let seed = 1; seed <= 300; seed++) {
     const s = newGame(game, { size: 4, opening: "swap", komi: 2.5 });
     game.playout(s, seededRng(seed));
     const t = scores(s.board, s.cells);
-    assert.equal(game.outcome(s).winner, t[1] > t[2] ? 1 : t[2] > t[1] ? 2 : 0);
+    assert.equal(game.outcome(s).winner, t[1] > t[2] ? 1 : 2);
     if (t[1] === t[2]) ties++;
   }
   assert.ok(ties > 0, "some random games tie");
