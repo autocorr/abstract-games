@@ -2,9 +2,9 @@
 // Pure: no DOM.
 //
 // The cells take three colours, and each pair of opposite sides takes one of
-// them: side d (0-5, see hex.js) has colour d % 3. By default the cells are
-// checkered (tags.tri, so no two neighbours match); patterns.js has the other
-// colourings Setup offers. The colour schemes are Okabe-Ito triples. Black moves
+// them: side d (0-5, see hex.js) has colour d % 3. By default the cells form
+// seven-cell rosettes, no two touching rosettes alike; patterns.js has these
+// and the other colourings Setup offers. The colour schemes are Okabe-Ito triples. Black moves
 // first; a turn places one stone on an empty cell. The game ends when the
 // board is full.
 //
@@ -118,7 +118,7 @@ export default {
   players: PLAYERS,
   options: {
     size: { label: "Board side", choices: SIZES, default: 5 },
-    pattern: { label: "Cell colors", choices: PATTERNS, default: "checkered" },
+    pattern: { label: "Cell colors", choices: PATTERNS, default: "rosettes" },
     komi: { label: "Komi", choices: KOMIS, default: 4.5, testDefault: true },
   },
   colorSchemes: SCHEMES,

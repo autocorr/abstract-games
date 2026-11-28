@@ -19,7 +19,7 @@ function position({ black = [], white = [] } = {}) {
 }
 
 test("the cells are checkered: no two neighbors share a color", () => {
-  const { board } = newGame(game, { size: 7, komi: 5.5 });
+  const { board } = newGame(game, { size: 7, pattern: "checkered", komi: 5.5 });
   for (const c of board.cells) for (const n of board.neighbours[c.id]) assert.notEqual(board.color[c.id], board.color[n]);
 });
 

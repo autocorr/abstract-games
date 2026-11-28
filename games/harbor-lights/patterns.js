@@ -8,8 +8,8 @@
 import { seededRng, shuffle } from "../../common/rng.js";
 
 export const PATTERNS = [
-  { value: "checkered", label: "Checkered" },
   { value: "rosettes", label: "Rosettes" },
+  { value: "checkered", label: "Checkered" },
   { value: "rings", label: "Rings" },
   { value: "stripes", label: "Stripes" },
   { value: "wedges", label: "Wedges" },
