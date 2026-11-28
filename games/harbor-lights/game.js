@@ -1,9 +1,10 @@
 // Harbor Lights: fill a hex-hex board, scoring groups by the edges they touch.
 // Pure: no DOM.
 //
-// The cells are 3-coloured (tags.tri, so no two neighbours match), and each
-// pair of opposite sides takes one of those colours: side d (0-5, see
-// hex.js) has colour d % 3. The colour schemes are Okabe-Ito triples. Black moves
+// The cells take three colours, and each pair of opposite sides takes one of
+// them: side d (0-5, see hex.js) has colour d % 3. By default the cells are
+// checkered (tags.tri, so no two neighbours match); patterns.js has the other
+// colourings Setup offers. The colour schemes are Okabe-Ito triples. Black moves
 // first; a turn places one stone on an empty cell. The game ends when the
 // board is full.
 //
@@ -17,6 +18,7 @@ import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { shuffle } from "../../common/rng.js";
+import { PATTERNS, makePattern } from "./patterns.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
@@ -35,7 +37,7 @@ function mix(hex, base, t) {
 // tints of them.
 function scheme(name, edges) {
   const cells = edges.map((e) => mix(e, "#f7f3ea", 0.55));
-  return { name, edges, cellFill: (cell) => cells[cell.tags.tri] };
+  return { name, edges, cellFill: (cell) => cells[cell.tags.color] };
 }
 const SCHEMES = {
   classic: scheme("Classic", ["#D55E00", "#56B4E9", "#F0E442"]),   // vermilion, sky blue, yellow
@@ -53,10 +55,11 @@ const KOMIS = Array.from({ length: 21 }, (_, i) => i + 0.5);
 // How far the frame reaches past the outermost cell corners, in cells.
 const FRAME_MARGIN = 0.07;   // as in Depletion
 
-function buildBoard(side) {
+function buildBoard(side, pattern) {
   const board = hexHexBoard(side);
   // Per cell: its colour, and a bit mask of the sides it lies on.
-  board.color = Uint8Array.from(board.cells, (c) => c.tags.tri);
+  board.color = Uint8Array.from(makePattern(board, pattern));
+  for (const c of board.cells) c.tags.color = board.color[c.id];
   board.sideMask = Uint8Array.from(board.cells, (c) => c.tags.edges.reduce((m, d) => m | (1 << d), 0));
   board.frame = hexHexFrame(board, FRAME_MARGIN);
   return extendView(board, board.frame.flat());
@@ -115,13 +118,14 @@ export default {
   players: PLAYERS,
   options: {
     size: { label: "Board side", choices: SIZES, default: 5 },
+    pattern: { label: "Cell colors", choices: PATTERNS, default: "checkered" },
     komi: { label: "Komi", choices: KOMIS, default: 4.5, testDefault: true },
   },
   colorSchemes: SCHEMES,
   pieceLabels: "Group points",
   pieceLabelsDefault: "off",
 
-  createBoard: cachedBoards((o) => o.size, ({ size }) => buildBoard(size)),
+  createBoard: cachedBoards((o) => `${o.size}/${o.pattern}`, ({ size, pattern }) => buildBoard(size, pattern)),
   initialState(board, { komi }) {
     return { board, cells: new Uint8Array(board.size), turn: BLACK, empty: board.size, komi, winner: null };
   },
