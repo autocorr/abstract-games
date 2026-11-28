@@ -78,6 +78,7 @@ const FILES = [
   "games/grounded-chess/index.html",
   "games/harbor-lights/game.js",
   "games/harbor-lights/index.html",
+  "games/harbor-lights/patterns.js",
   "games/hemisphere/game.js",
   "games/hemisphere/index.html",
   "games/liquefaction/game.js",
