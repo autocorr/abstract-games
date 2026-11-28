@@ -124,3 +124,14 @@ test("offset wedges meet each side's color along about half of it, and variants 
     assert.ok(a !== b && b !== c && a !== c, base);
   }
 });
+
+test("fully offset wedges meet each side's color only at corners", () => {
+  for (const size of game.options.size.choices) {
+    const { board } = newGame(game, { size, pattern: "full-offset-wedges" });
+    for (const c of board.cells) {
+      const { edges } = c.tags;
+      if (edges.length === 1) assert.notEqual(board.color[c.id], sideColor(edges[0]));
+      if (edges.length === 2) assert.ok(edges.some((d) => board.color[c.id] === sideColor(d)));
+    }
+  }
+});

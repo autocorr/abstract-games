@@ -13,7 +13,8 @@ export const PATTERNS = [
   { value: "rings", label: "Rings" },
   { value: "stripes", label: "Stripes" },
   { value: "wedges", label: "Wedges" },
-  { value: "offset-wedges", label: "Offset wedges" },
+  { value: "offset-wedges", label: "Wedges, half offset" },
+  { value: "full-offset-wedges", label: "Wedges, fully offset" },
   { value: "patches", label: "Patches 1" },
   { value: "patches2", label: "Patches 2" },
   { value: "patches3", label: "Patches 3" },
@@ -44,7 +45,9 @@ function rosette({ q, r }) {
 // goes to the wedge anticlockwise of it. Wedge k takes colour k % 3.
 // From 0, wedge d covers side d and takes its colour; from -30, wedge k is
 // centred on corner k and covers half of side k - 1 and half of side k, so
-// each side meets its own colour along only half its length.
+// each side meets its own colour along only half its length. From 60, wedge
+// k covers side k + 1 in the colour of side k, so a side meets its own
+// colour only at a corner.
 const wedge = (from) => (cell) => {
   if (!cell.coord.q && !cell.coord.r) return 0;
   const deg = (Math.atan2(-cell.y, cell.x) * 180) / Math.PI - from + 720 + 1e-6;
@@ -96,6 +99,7 @@ export function makePattern(board, pattern) {
     case "stripes": return board.cells.map((c) => mod3(c.coord.r));
     case "wedges": return board.cells.map(wedge(0));
     case "offset-wedges": return board.cells.map(wedge(-30));
+    case "full-offset-wedges": return board.cells.map(wedge(60));
     case "patches": return patches(board, rng);
     case "scattered": return shuffle(board.cells.map((_, i) => i % 3), rng);
     default: throw new Error(`unknown pattern ${pattern}`);
