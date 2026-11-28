@@ -83,6 +83,8 @@ const FILES = [
   "games/liquefaction/index.html",
   "games/lottery-chess/game.js",
   "games/lottery-chess/index.html",
+  "games/moorings/game.js",
+  "games/moorings/index.html",
   "games/nucleation/game.js",
   "games/nucleation/index.html",
   "games/projection/game.js",

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moorings</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Moorings</i> is a variant of <i>Harbor Lights</i> without colors.
+    The players fill the board with stones, and each group scores its size once for every edge it reaches.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagonal cells.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    To open, Black places a black stone and a white stone.
+    White may then swap their colors, and Black moves next.
+    Otherwise, White moves next.
+    You may instead play without this opening: Black places just one stone, and White adds a komi to their score.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on a vacant cell.
+    Play stops when the board is full.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    A <i>group</i> is a set of your stones connected through neighboring cells.
+    Each group scores its number of stones <b>times the number of the six edges it touches</b>.
+    A corner cell lies on two edges.
+    Groups that touch no edge score nothing.
+    You win if you have the higher score.
+    White wins if the scores are equal.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
