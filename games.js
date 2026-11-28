@@ -176,4 +176,12 @@ export const games = [
     path: "games/harbor-lights/",
     module: "games/harbor-lights/game.js",
   },
+  {
+    id: "trivalent-mono",
+    title: "Trivalent Mono",
+    board: "Hexagon of hexagons",
+    blurb: "Place stones until the board is full. Each of your groups scores its number of stones times the number of edges it touches.",
+    path: "games/trivalent-mono/",
+    module: "games/trivalent-mono/game.js",
+  },
 ];
