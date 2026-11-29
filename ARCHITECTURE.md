@@ -172,9 +172,13 @@ export default {
                                     //   fixes the colours (Setup offers no choice)
     sand: { name: "Sand", cellFill: (cell) => "#ffd890" },
     // optional marbles: { W: { name, fill } } recolours the bag panels
-    // optional players: { 1: { name, fill }, ... } renames and recolours the
-    //   players (player rows, log, hints); the game's own hooks get the scheme
+    // optional players: { 1: { name, fill, mark?, edge? }, ... } renames and
+    //   recolours the players (player rows, log, hints); the game's own hooks
+    //   get the scheme
   },
+  schemesInText: false,             // optional: the schemes change only colours, never
+                                    //   text, so the conformance tests check the log
+                                    //   with the default scheme alone
 
   createBoard(opts),                // -> Board
   initialState(board, opts),        // -> state; state.board is the shared Board

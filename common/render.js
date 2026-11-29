@@ -435,7 +435,7 @@ export function createRenderer(svg) {
       const cx = c.x + (p.offset ? p.offset[0] * u : 0), cy = c.y + (p.offset ? p.offset[1] * u : 0);
       (p.shadow === false ? layers.images : layers.pieces).appendChild(svgEl("circle", {
         cx, cy, r: ((p.size || 0.84) / 2) * u,
-        fill: spec.fill || "#888", stroke: "#0e0f13", "stroke-width": 0.03 * u,
+        fill: spec.fill || "#888", stroke: spec.edge || "#0e0f13", "stroke-width": (spec.edge ? 0.05 : 0.03) * u,
       }));
       if (p.label) {
         // Board units are about 1, and browsers lay out sub-pixel font sizes
@@ -459,7 +459,7 @@ export function createRenderer(svg) {
     const g = svgEl("g", { transform: `translate(${c.x} ${c.y})${rotation ? ` rotate(${-rotation})` : ""} scale(${u})` });
     g.appendChild(svgEl("rect", {
       x: x - width / 2, y: y - height / 2, width, height, rx: Math.min(height / 2, 0.05),
-      fill: spec.fill || "#888", stroke: "#0e0f13", "stroke-width": p.stroke || 0.03,
+      fill: spec.fill || "#888", stroke: spec.edge || "#0e0f13", "stroke-width": p.stroke || 0.03,
     }));
     if (p.label) {
       const text = svgEl("text", {
@@ -488,7 +488,8 @@ export function createRenderer(svg) {
   //           labelSize (default 0.4) on the bar or at (labelX, labelY);
   //           stroke: its outline width; tile: true fills the whole cell
   //           with the piece's colour, under the highlights
-  // players:  game.players ({ [player]: { fill, mark } })
+  // players:  game.players ({ [player]: { fill, mark, edge? } }); edge
+  //           colours a piece's outline (default near black)
   // markers:  [{ id, kind, color?, y?, size? }]. Over the pieces: "ring"
   //           (colour follows the piece, or a given colour, which also
   //           draws it on an empty cell; size: its diameter in cells,

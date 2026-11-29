@@ -166,6 +166,9 @@ function checkGame(entry, game, mine) {
     }
   });
 
+  // Log text under every colour scheme, unless the schemes change only colours.
+  const logSchemes = [null, ...(game.schemesInText === false ? [] : Object.values(game.colorSchemes || {}))];
+
   for (const options of optionSets(game)) {
     if (!mine()) continue;
     const label = `${entry.id} ${JSON.stringify(options)}`;
@@ -239,7 +242,7 @@ function checkGame(entry, game, mine) {
           const move = mover === CHANCE ? sampleChance(game, state, rng) : legal[Math.floor(rng() * legal.length)];
           lastInfo = game.applyMove(state, move);
           assert.equal(snapshot(copy), before, "applyMove on the original changed a clone");
-          for (const scheme of [null, ...Object.values(game.colorSchemes || {})]) {
+          for (const scheme of logSchemes) {
             const text = describeMove(game, copy, move, lastInfo, scheme);
             // A string move (such as "roll again") may be left out of the log
             // with "", but a move on the board may not.
