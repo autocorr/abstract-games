@@ -488,10 +488,10 @@ badly, because after rolling the mover's next move is a decision in the
 tree, whose exploration of poor moves drags its value down, but after
 stopping it is the opponent's.
 Backgammon makes every decision in `aiMove` (`games/backgammon/ai.js`):
-random rollouts of a long dice game say little, so it scores each way to
-play a roll with a hand-tuned evaluation and compares the best few by
-rollouts in which both sides play that evaluation's choice; the doubling
-cube is decided from the same rollouts and a small match-equity table.
+random rollouts of a long dice game say little, so it plays the way to
+play a roll that a hand-tuned evaluation scores best, and decides the
+doubling cube from rollouts in which both sides play so, with a small
+match-equity table.
 
 ## Chess variants
 

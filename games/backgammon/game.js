@@ -260,7 +260,7 @@ function aiMove(s, opts) {
   if (s.phase === "decide") return shouldDouble(s, opts) ? DOUBLE : ROLL;
   if (s.phase === "respond") return shouldTake(s, opts) ? TAKE : DROP;
   if (s.phase !== "move" || !legalSteps(s).length) return null;
-  const [from, to] = chooseStep(s, opts);
+  const [from, to] = chooseStep(s);
   return [cellOf(s.turn, from), cellOf(s.turn, to)];
 }
 

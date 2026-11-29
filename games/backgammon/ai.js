@@ -4,10 +4,9 @@
 // tree spends its time on chance plies. Instead:
 //
 //   - Checker play: every distinct way to play the roll is scored by
-//     evaluate(); with time to spare, the best few are compared by rollouts
-//     in which both sides play the evaluation's choice, with the same dice
-//     for each candidate. The chosen play is remembered, so its later steps
-//     need no new search.
+//     evaluate(), and the best is played at once. (Comparing the best few
+//     by greedy rollouts gained nothing measurable.) The chosen play is
+//     remembered, so its later steps need no new search.
 //   - Equity: in a match, a result is worth the match-winning chances after
 //     it (matchWinChance, a table built assuming even games with some
 //     gammons); in a single game, a win is 1.
@@ -19,7 +18,6 @@
 //     already wins the match.
 
 import { BAR, OFF, CHECKERS, plays, pips, step, winKind, KIND_POINTS } from "./rules.js";
-import { seededRng } from "../../common/rng.js";
 import { now } from "../../common/ai/mcts.js";
 
 const other = (p) => 3 - p;
@@ -152,41 +150,23 @@ function budgetOf({ timeMs = 1000, iterations = Infinity, rng = Math.random }) {
 // ---- decisions ---------------------------------------------------------------
 
 const DOUBLE_AT = 0.66;
-const CANDIDATES = 4;
 const plan = new Map();   // position key -> the remembered next step
 
-const keyOf = (s) => `${s.turn}|${s.pos[1].join(",")}|${s.pos[2].join(",")}|${s.dice.join("")}|${s.score?.[1]}-${s.score?.[2]}`;
+const keyOf = (s) => `${s.turn}|${s.pos[1].join(",")}|${s.pos[2].join(",")}|${s.dice.join("")}`;
 
 // The step to play now: [from, to] in the mover's numbering.
-export function chooseStep(s, opts) {
+export function chooseStep(s) {
   const key = keyOf(s);
   if (plan.has(key)) return plan.get(key);
-  const p = s.turn, me = s.pos[p], opp = s.pos[other(p)];
-  const all = plays(me, opp, s.dice).map((c) => ({ ...c, score: evaluate(c.me, c.opp), total: 0, runs: 0 }));
-  all.sort((x, y) => y.score - x.score);
-  const top = all.slice(0, CANDIDATES);
-  const budget = budgetOf(opts);
-  if (top.length > 1) {
-    // Rounds of one rollout per candidate, with the same dice for each.
-    let rounds = 0;
-    while (budget.more()) {
-      const seed = Math.floor(budget.rng() * 2 ** 31);
-      for (const c of top) {
-        const r = rollout(c.opp, c.me, seededRng(seed));
-        c.total += equity(s, p, r.aWins ? other(p) : p, s.cube * KIND_POINTS[r.kind]);
-      }
-      rounds++;
-    }
-    if (rounds) top.sort((x, y) => y.total - x.total);
-  }
-  const best = top[0];
+  const p = s.turn;
+  const best = greedy(s.pos[p], s.pos[other(p)], s.dice);
   // Remember the rest of the play for the next steps of this turn.
   if (plan.size > 1000) plan.clear();
-  const t = { turn: p, pos: { 1: s.pos[1].slice(), 2: s.pos[2].slice() }, dice: s.dice.slice(), score: s.score };
+  const me = s.pos[p].slice(), opp = s.pos[other(p)].slice(), dice = s.dice.slice();
   for (const st of best.steps) {
-    plan.set(keyOf(t), [st.from, st.to]);
-    step(t.pos[p], t.pos[other(p)], st.from, st.to);
-    t.dice.splice(t.dice.indexOf(st.die), 1);
+    plan.set(keyOf({ turn: p, pos: { [p]: me, [other(p)]: opp }, dice }), [st.from, st.to]);
+    step(me, opp, st.from, st.to);
+    dice.splice(dice.indexOf(st.die), 1);
   }
   return [best.steps[0].from, best.steps[0].to];
 }
