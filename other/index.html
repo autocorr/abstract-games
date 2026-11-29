@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Other Games · Abstract Games</title>
+<meta name="description" content="Playable versions of existing abstract strategy board games.">
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../common/base.css">
+<link rel="icon" href="../common/favicon.svg" type="image/svg+xml">
+<script src="../common/theme-init.js"></script>
+</head>
+<body>
+<div class="landing">
+  <header>
+    <div>
+      <h1>Other Games</h1>
+      <p>Traditional games and games by other designers, playable in the browser against a friend or the computer. See also the <a href="../">original games</a>.</p>
+    </div>
+    <div class="theme-row" id="theme"><span>Theme</span></div>
+  </header>
+  <main>
+    <ul id="games" class="game-list"></ul>
+  </main>
+  <footer>
+    <a href="https://github.com/autocorr/abstract-games">Source on GitHub</a> · MIT License
+    · <a href="#" id="cache">Cache</a> <span id="cache-status"></span>
+  </footer>
+</div>
+
+<script type="module">
+  import { otherGames } from "../games.js";
+  import { mountLanding } from "../common/landing.js";
+  mountLanding(otherGames);
+</script>
+</body>
+</html>

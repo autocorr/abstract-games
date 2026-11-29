@@ -431,9 +431,11 @@ export function createRenderer(svg) {
         drawBar(p, c, spec, u);
         continue;
       }
+      // offset: the disc's centre from the cell's, in cells (board axes).
+      const cx = c.x + (p.offset ? p.offset[0] * u : 0), cy = c.y + (p.offset ? p.offset[1] * u : 0);
       (p.shadow === false ? layers.images : layers.pieces).appendChild(svgEl("circle", {
-        cx: c.x, cy: c.y, r: ((p.size || 0.84) / 2) * u,
-        fill: spec.fill || "#888", stroke: "#0e0f13", "stroke-width": 0.03 * u,
+        cx, cy, r: ((p.size || 0.84) / 2) * u,
+        fill: spec.fill || "#888", stroke: spec.edge || "#0e0f13", "stroke-width": (spec.edge ? 0.05 : 0.03) * u,
       }));
       if (p.label) {
         // Board units are about 1, and browsers lay out sub-pixel font sizes
@@ -442,10 +444,10 @@ export function createRenderer(svg) {
         const text = svgEl("text", {
           "font-size": LABEL_PX, "font-weight": 700, "text-anchor": "middle",
           "dominant-baseline": "central", fill: spec.mark || "#fff",
-          transform: `translate(${c.x} ${c.y})${rotation ? ` rotate(${-rotation})` : ""} scale(${(0.4 * u) / LABEL_PX})`,
+          transform: `translate(${cx} ${cy})${rotation ? ` rotate(${-rotation})` : ""} scale(${(0.4 * u) / LABEL_PX})`,
         });
         text.textContent = p.label;
-        layers.pieces.appendChild(text);
+        (p.shadow === false ? layers.images : layers.pieces).appendChild(text);
       }
     }
   }
@@ -457,7 +459,7 @@ export function createRenderer(svg) {
     const g = svgEl("g", { transform: `translate(${c.x} ${c.y})${rotation ? ` rotate(${-rotation})` : ""} scale(${u})` });
     g.appendChild(svgEl("rect", {
       x: x - width / 2, y: y - height / 2, width, height, rx: Math.min(height / 2, 0.05),
-      fill: spec.fill || "#888", stroke: "#0e0f13", "stroke-width": p.stroke || 0.03,
+      fill: spec.fill || "#888", stroke: spec.edge || "#0e0f13", "stroke-width": p.stroke || 0.03,
     }));
     if (p.label) {
       const text = svgEl("text", {
@@ -477,14 +479,17 @@ export function createRenderer(svg) {
   //           any label small in the cell's bottom-right corner;
   //           fill and mark colour a neutral piece (player null); size is the
   //           disc's diameter as a fraction of a cell (default 0.84);
-  //           shadow: false drops the disc's shadow; bar: { width, height,
+  //           offset: [dx, dy] moves the disc off the cell's centre, in
+  //           cells along the board's axes (e.g. checkers stacked along a
+  //           point); shadow: false drops the disc's shadow; bar: { width, height,
   //           x?, y?, labelSize?, labelX?, labelY? } draws a level rounded
   //           rectangle instead of a disc, centred at (x, y) from the cell's
   //           centre (all in cells; y < 0 is up), with the label at
   //           labelSize (default 0.4) on the bar or at (labelX, labelY);
   //           stroke: its outline width; tile: true fills the whole cell
   //           with the piece's colour, under the highlights
-  // players:  game.players ({ [player]: { fill, mark } })
+  // players:  game.players ({ [player]: { fill, mark, edge? } }); edge
+  //           colours a piece's outline (default near black)
   // markers:  [{ id, kind, color?, y?, size? }]. Over the pieces: "ring"
   //           (colour follows the piece, or a given colour, which also
   //           draws it on an empty cell; size: its diameter in cells,

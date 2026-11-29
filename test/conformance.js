@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import { readdirSync } from "node:fs";
 import assert from "node:assert/strict";
-import { games } from "../games.js";
+import { games, otherGames } from "../games.js";
 import { validateBoard } from "../common/board/graph.js";
 import {
   newGame, replay, moveKey, parseMoveKey, piecesOf, resolveOptions, optionAllowed, optionActive, choiceValues, sampleChance, currentPlayer, CHANCE,
@@ -22,7 +22,7 @@ import tictactoe from "./fixtures/tictactoe.js";
 import bagTictactoe from "./fixtures/bag-tictactoe.js";
 
 const entries = [
-  ...await Promise.all(games.map(async (g) => ({
+  ...await Promise.all([...games, ...otherGames].map(async (g) => ({
     entry: g,
     game: (await import(new URL(`../${g.module}`, import.meta.url))).default,
   }))),
@@ -166,6 +166,9 @@ function checkGame(entry, game, mine) {
     }
   });
 
+  // Log text under every colour scheme, unless the schemes change only colours.
+  const logSchemes = [null, ...(game.schemesInText === false ? [] : Object.values(game.colorSchemes || {}))];
+
   for (const options of optionSets(game)) {
     if (!mine()) continue;
     const label = `${entry.id} ${JSON.stringify(options)}`;
@@ -239,7 +242,7 @@ function checkGame(entry, game, mine) {
           const move = mover === CHANCE ? sampleChance(game, state, rng) : legal[Math.floor(rng() * legal.length)];
           lastInfo = game.applyMove(state, move);
           assert.equal(snapshot(copy), before, "applyMove on the original changed a clone");
-          for (const scheme of [null, ...Object.values(game.colorSchemes || {})]) {
+          for (const scheme of logSchemes) {
             const text = describeMove(game, copy, move, lastInfo, scheme);
             // A string move (such as "roll again") may be left out of the log
             // with "", but a move on the board may not.

@@ -26,6 +26,7 @@ const FILES = [
   "common/fill-scoring.js",
   "common/fonts/InterVariable-Italic.woff2",
   "common/fonts/InterVariable.woff2",
+  "common/landing.js",
   "common/largest-groups.js",
   "common/log.js",
   "common/offline.js",
@@ -104,6 +105,7 @@ const FILES = [
   "games/zone-y/game.js",
   "games/zone-y/index.html",
   "index.html",
+  "other/index.html",
 ];
 // END FILES
 
