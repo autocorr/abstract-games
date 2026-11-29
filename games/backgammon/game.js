@@ -36,12 +36,8 @@ import { BAR, OFF, CHECKERS, startPosition, step, legalSteps as stepsFor, diceOf
 import { chooseStep, shouldDouble, shouldTake } from "./ai.js";
 
 const WHITE = 1, BLACK = 2;
-const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-};
 const other = (p) => 3 - p;
-const name = (p) => PLAYERS[p].name;
+const name = (p) => (p === WHITE ? "White" : "Black");
 
 const PASS = "pass", ROLL = "roll", DOUBLE = "double", TAKE = "take", DROP = "drop";
 const MAX_CUBE = 64;
@@ -62,9 +58,62 @@ const TRAY_X = 13.35, TRAY_W = 1.1;
 const FRAME = 0.35;
 const STACK = 5;            // checkers shown before a pile overlaps
 
-const FELT = "#2f5e4c", WOOD = "#6e4b2e", TRAY = "#24493b";
-const POINT_FILLS = ["#d8c49a", "#9a3d2f"];
-const CUBE = { fill: "#f4efe2", mark: "#202329" };
+// ---- colors -------------------------------------------------------------------
+//
+// Each scheme colors the field, the frame (also the bar), the trays, the two
+// kinds of point, the checkers (edge: a lighter outline where dark checkers
+// would vanish on a dark bar) and the cube. The first is the default. The
+// first five use the Okabe-Ito palette, whose pairs stay distinct with the
+// common color-vision deficiencies: orange #E69F00, sky blue #56B4E9,
+// bluish green #009E73, yellow #F0E442, blue #0072B2, vermilion #D55E00,
+// reddish purple #CC79A7.
+
+const RIM = "#9aa3ad";
+const SCHEMES = {
+  sky: {
+    name: "Vermilion & Sky", frame: "#24272c", field: "#e9ebee", tray: "#d9dce1",
+    points: ["#56B4E9", "#D55E00"], white: "#ffffff", black: "#111111", edge: RIM, cube: ["#ffffff", "#111111"],
+  },
+  orange: {
+    name: "Blue & Orange", frame: "#3a3f47", field: "#f3efe6", tray: "#e4dfd3",
+    points: ["#0072B2", "#E69F00"], white: "#ffffff", black: "#111111", edge: RIM, cube: ["#ffffff", "#111111"],
+  },
+  purple: {
+    name: "Green & Purple", frame: "#4b4540", field: "#f5f0e4", tray: "#e6dfcf",
+    points: ["#009E73", "#CC79A7"], white: "#ffffff", black: "#111111", edge: RIM, cube: ["#ffffff", "#111111"],
+  },
+  yellow: {
+    name: "Yellow & Blue", frame: "#2b2b2b", field: "#009E73", tray: "#007a59",
+    points: ["#F0E442", "#0072B2"], white: "#ffffff", black: "#000000", edge: RIM, cube: ["#F0E442", "#000000"],
+  },
+  night: {
+    name: "Night", frame: "#000000", field: "#1a1c20", tray: "#121418",
+    points: ["#56B4E9", "#E69F00"], white: "#f2f2f0", black: "#5a6070", edge: "#8a92a6", cube: ["#f2f2f0", "#000000"],
+  },
+  walnut: {
+    name: "Walnut", frame: "#4a2e1c", field: "#c99a62", tray: "#a77b48",
+    points: ["#f0e3c4", "#3b2417"], white: "#f6ecd6", black: "#2a1a10", edge: "#a8835a", cube: ["#f6ecd6", "#3b2417"],
+  },
+  flat: {
+    name: "Flat", frame: "#d4d6da", field: "#eef0f2", tray: "#e3e5e8",
+    points: ["#8d99a8", "#e07a5f"], white: "#ffffff", black: "#2b2f36", cube: ["#ffffff", "#2b2f36"],
+  },
+  classic: {
+    name: "Classic", frame: "#6e4b2e", field: "#2f5e4c", tray: "#24493b",
+    points: ["#d8c49a", "#9a3d2f"], white: "#f2f2f0", black: "#202329", cube: ["#f4efe2", "#202329"],
+  },
+};
+
+// The shell's form of a scheme: cell fills and the players' colors.
+const colorSchemes = Object.fromEntries(Object.entries(SCHEMES).map(([key, c]) => [key, {
+  ...c,
+  cellFill: (cell) => (cell.tags.bar ? c.frame : cell.tags.off ? c.tray : c.field),
+  players: {
+    [WHITE]: { name: "White", fill: c.white, mark: "#0e0f13" },
+    [BLACK]: { name: "Black", fill: c.black, mark: "#ffffff", ...(c.edge ? { edge: c.edge } : {}) },
+  },
+}]));
+const DEFAULT_SCHEME = Object.values(colorSchemes)[0];
 
 // White's point i (1-24): its column's left x, and whether it is on top.
 function pointColumn(i) {
@@ -293,18 +342,19 @@ function pile(cell, player, n, top) {
 
 // The cube: in the middle of the bar, or at the owner's end of it (White's
 // home board is at the bottom). It shows 64 until first turned.
-function cubePiece(s) {
+function cubePiece(s, scheme) {
   const cells = s.board.cells;
   const at = s.owner === WHITE ? { cell: cells[ids.bar[BLACK]], y: HEIGHT - 0.55 }
     : s.owner === BLACK ? { cell: cells[ids.bar[WHITE]], y: 0.55 }
     : { cell: cells[ids.bar[WHITE]], y: HEIGHT / 2 };
   return {
-    id: at.cell.id, player: null, ...CUBE, label: String(s.cube === 1 ? MAX_CUBE : s.cube), stroke: 0.03,
+    id: at.cell.id, player: null, fill: scheme.cube[0], mark: scheme.cube[1], label: String(s.cube === 1 ? MAX_CUBE : s.cube), stroke: 0.03,
     bar: { width: 0.78, height: 0.78, y: at.y - at.cell.y, labelSize: 0.36 },
   };
 }
 
-function piecesOf(s) {
+function piecesOf(s, style, scheme) {
+  scheme ??= DEFAULT_SCHEME;
   const out = [];
   const cells = s.board.cells;
   for (const p of [WHITE, BLACK]) {
@@ -330,7 +380,7 @@ function piecesOf(s) {
       out.push({ id: tray.id, player: p, stroke: 0.025, bar: { width: 0.92, height: 0.3, y: y - tray.y } });
     }
   }
-  if (isMatch(s)) out.push(cubePiece(s));
+  if (isMatch(s)) out.push(cubePiece(s, scheme));
   return out.map((p) => ({ ...p, shadow: false }));
 }
 
@@ -354,7 +404,7 @@ const game = {
   id: "backgammon",
   title: "Backgammon",
   url: import.meta.url,
-  players: PLAYERS,
+  players: DEFAULT_SCHEME.players,
   options: {
     match: {
       label: "Play",
@@ -362,12 +412,8 @@ const game = {
       default: 1,
     },
   },
-  colorSchemes: {
-    classic: {
-      name: "Classic",
-      cellFill: (cell) => (cell.tags.bar ? WOOD : cell.tags.off ? TRAY : FELT),
-    },
-  },
+  colorSchemes,
+  schemesInText: false,
   moveLabels: { [PASS]: "Pass", [ROLL]: "Roll", [TAKE]: "Take", [DROP]: "Drop" },
   moveLabel(s, move) {
     return move === DOUBLE ? `Double to ${2 * s.cube}` : null;
@@ -415,12 +461,13 @@ const game = {
     const left = s.phase === "move" && s.dice.length ? `to play: ${s.dice.join(" ")}` : null;
     return [dicePanel(rolled, { title: "Dice", owner: s.turn, active: s.phase === "roll", result: left })];
   },
-  boardDecor() {
+  boardDecor(board, scheme) {
+    const c = scheme ?? DEFAULT_SCHEME;
     const [even, odd] = triangles();
     return [
-      { polygons: [rect(-FRAME, -FRAME, TRAY_X + TRAY_W + FRAME, HEIGHT + FRAME)], fill: WOOD },
-      { polygons: even, fill: POINT_FILLS[0], tiles: true },
-      { polygons: odd, fill: POINT_FILLS[1], tiles: true },
+      { polygons: [rect(-FRAME, -FRAME, TRAY_X + TRAY_W + FRAME, HEIGHT + FRAME)], fill: c.frame },
+      { polygons: even, fill: c.points[0], tiles: true },
+      { polygons: odd, fill: c.points[1], tiles: true },
     ];
   },
   piecesOf,
