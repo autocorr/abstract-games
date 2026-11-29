@@ -2,26 +2,29 @@
 //
 // White (player 1) moves from its 24-point down to its 1-point and bears off
 // from its home board (points 1-6); Black moves the other way round. Points
-// are numbered from White's side; Black's point n is White's 25 - n.
+// are numbered from White's side; Black's point n is White's 25 - n. The
+// checker rules (moves, the bar, forced plays, bearing off) are in rules.js;
+// the AI is in ai.js.
 //
 // Plies:
 //   - The opening roll: one die each ("roll:N" chance plies, White's first;
 //     these belong to no player), rolled again on a tie. The higher die moves
 //     first, playing the two dice rolled.
-//   - Every later turn: two die rolls (chance plies), then one ply per die
-//     played, a checker move [from, to] of cell ids, or "pass" when no die
-//     can be played. Doubles play four times.
-//   - A die must be played if it can be: the mover must play as many dice as
-//     possible, and if only one of two different dice can be played, the
-//     larger one when possible. A step is legal if it starts such a
-//     sequence. The turn ends when no die is left or none can be played.
-//   - A bearing-off move from a point two dice could both bear off uses the
-//     smaller of them.
+//   - Every later turn: in a match, when the player may double, a decision
+//     "roll" or "double"; after "double" the opponent's "take" or "drop".
+//     Then two die rolls (chance plies), then one ply per die played, a
+//     checker move [from, to] of cell ids, or "pass" when no die can be
+//     played. Doubles play four times. The turn ends when no die is left or
+//     none can be played.
 //
-// No doubling cube. The first to bear off all 15 checkers wins; the outcome
-// lines say whether it is a gammon (the loser has borne off none) or a
-// backgammon (none, and the loser still has a checker on the bar or in the
-// winner's home board).
+// Options: a single game (the default: no cube, every win the same) or a
+// 7-point match: games score the cube's value, twice that for a gammon (the
+// loser has borne off none) and three times for a backgammon (none, and a
+// checker still on the bar or in the winner's home board); a dropped double
+// scores the cube's value before doubling. The cube starts at 1 in the
+// middle; either player may double then, and afterwards only its owner, the
+// player who last took. Crawford rule: no doubling in the one game after a
+// player first comes within one point of the match.
 //
 // Positions are kept per player in the mover's own numbering: pos[p] is an
 // Int8Array of 26, [0] borne off, [1..24] points, [25] the bar.
@@ -29,6 +32,8 @@
 import { makeBoard, extendView } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
+import { BAR, OFF, CHECKERS, startPosition, step, legalSteps as stepsFor, diceOf, pips, winKind, KIND_POINTS } from "./rules.js";
+import { chooseStep, shouldDouble, shouldTake } from "./ai.js";
 
 const WHITE = 1, BLACK = 2;
 const PLAYERS = {
@@ -36,13 +41,10 @@ const PLAYERS = {
   [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
 };
 const other = (p) => 3 - p;
+const name = (p) => PLAYERS[p].name;
 
-const CHECKERS = 15;
-const BAR = 25, OFF = 0;
-const PASS = "pass";
-
-// The starting position in the mover's numbering (the same for both).
-const START = { 24: 2, 13: 5, 8: 3, 6: 5 };
+const PASS = "pass", ROLL = "roll", DOUBLE = "double", TAKE = "take", DROP = "drop";
+const MAX_CUBE = 64;
 
 // ---- board ------------------------------------------------------------------
 //
@@ -62,6 +64,7 @@ const STACK = 5;            // checkers shown before a pile overlaps
 
 const FELT = "#2f5e4c", WOOD = "#6e4b2e", TRAY = "#24493b";
 const POINT_FILLS = ["#d8c49a", "#9a3d2f"];
+const CUBE = { fill: "#f4efe2", mark: "#202329" };
 
 // White's point i (1-24): its column's left x, and whether it is on top.
 function pointColumn(i) {
@@ -118,142 +121,82 @@ function indexOf(p, id) {
 
 // ---- rules --------------------------------------------------------------------
 
-// Where a checker of `me` on `from` lands with die d, or -1 if it can't move.
-function target(me, opp, from, d) {
-  if (!me[from] || (me[BAR] && from !== BAR)) return -1;
-  const to = from - d;
-  if (to >= 1) return opp[25 - to] >= 2 ? -1 : to;
-  // Bearing off: every checker home, and a die larger than needed only
-  // from the highest occupied point.
-  for (let i = 7; i <= BAR; i++) if (me[i]) return -1;
-  if (to < 0) for (let i = from + 1; i <= 6; i++) if (me[i]) return -1;
-  return OFF;
-}
-
-// Move a checker; returns whether it hit a blot.
-function step(me, opp, from, to) {
-  me[from]--;
-  me[to]++;
-  if (to !== OFF && opp[25 - to] === 1) {
-    opp[25 - to] = 0;
-    opp[BAR]++;
-    return true;
-  }
-  return false;
-}
-
-function unstep(me, opp, from, to, hit) {
-  me[to]--;
-  me[from]++;
-  if (hit) { opp[BAR]--; opp[25 - to] = 1; }
-}
-
-// The most of `dice` that can be played, stopping early once all can. Equal
-// dice are played from non-increasing points (any order of equal steps can
-// be rearranged so), below `maxFrom`.
-function maxPlayable(me, opp, dice, maxFrom = BAR) {
-  if (!dice.length) return 0;
-  let best = 0;
-  const doubles = dice.every((d) => d === dice[0]);
-  for (let k = 0; k < dice.length; k++) {
-    const d = dice[k];
-    if (dice.indexOf(d) !== k) continue;
-    const rest = dice.slice(0, k).concat(dice.slice(k + 1));
-    for (let from = doubles ? maxFrom : BAR; from >= 1; from--) {
-      const to = target(me, opp, from, d);
-      if (to < 0) continue;
-      const hit = step(me, opp, from, to);
-      const n = 1 + maxPlayable(me, opp, rest, doubles ? from : BAR);
-      unstep(me, opp, from, to, hit);
-      if (n > best) {
-        best = n;
-        if (best === dice.length) return best;
-      }
-    }
-  }
-  return best;
-}
-
-// The legal steps for the mover: [{ from, to, die }] in their numbering,
-// one per (from, to), each starting a sequence that plays the most dice.
+// The mover's legal steps, cached on the state until the next move.
 function legalSteps(s) {
-  if (s.steps) return s.steps;
-  const me = s.pos[s.turn], opp = s.pos[other(s.turn)];
-  const dice = s.dice;
-  const most = maxPlayable(me, opp, dice);
-  let out = [];
-  if (most > 0) {
-    for (let k = 0; k < dice.length; k++) {
-      const d = dice[k];
-      if (dice.indexOf(d) !== k) continue;
-      const rest = dice.slice(0, k).concat(dice.slice(k + 1));
-      for (let from = BAR; from >= 1; from--) {
-        const to = target(me, opp, from, d);
-        if (to < 0) continue;
-        const hit = step(me, opp, from, to);
-        const n = 1 + maxPlayable(me, opp, rest);
-        unstep(me, opp, from, to, hit);
-        if (n === most) out.push({ from, to, die: d });
-      }
-    }
-    // Only one of two different dice can be played: the larger, if it can.
-    if (most === 1 && dice.length === 2 && dice[0] !== dice[1]) {
-      const high = Math.max(...dice);
-      if (out.some((m) => m.die === high)) out = out.filter((m) => m.die === high);
-    }
-    // One step per (from, to): bearing off with the smaller die.
-    const seen = new Map();
-    for (const m of out) {
-      const key = m.from * 32 + m.to;
-      const was = seen.get(key);
-      if (!was || m.die < was.die) seen.set(key, m);
-    }
-    out = [...seen.values()];
-  }
-  s.steps = out;
-  return out;
+  if (!s.steps) s.steps = stepsFor(s.pos[s.turn], s.pos[other(s.turn)], s.dice);
+  return s.steps;
 }
 
-const pips = (me) => {
-  let n = 0;
-  for (let i = 1; i <= BAR; i++) n += i * me[i];
-  return n;
-};
+const isMatch = (s) => s.target > 1;
 
-function initialState(board) {
-  const pos = {};
-  for (const p of [WHITE, BLACK]) {
-    pos[p] = new Int8Array(26);
-    for (const [i, n] of Object.entries(START)) pos[p][i] = n;
-  }
-  return {
-    board, pos,
+// May the player to move double now?
+function canDouble(s) {
+  return isMatch(s) && !s.crawford && (s.owner === 0 || s.owner === s.turn) && s.cube < MAX_CUBE;
+}
+
+function newGamePosition(s) {
+  s.pos = { [WHITE]: startPosition(), [BLACK]: startPosition() };
+  s.phase = "opening";
+  s.opening = [];
+  s.rolled = [];
+  s.dice = [];
+  s.steps = null;
+  s.played = [];
+  s.cube = 1;
+  s.owner = 0;
+}
+
+function initialState(board, opts) {
+  const s = {
+    board,
+    target: opts.match,
+    score: { [WHITE]: 0, [BLACK]: 0 },
+    game: 1,              // the game of the match being played
+    crawford: false,      // this is the Crawford game
+    crawfordDone: false,
     turn: WHITE,
-    phase: "opening",
-    opening: [],          // the opening dice, White's then Black's
-    rolled: [],           // this turn's dice as rolled
-    dice: [],             // the dice still to play
-    steps: null,          // legalSteps() cache
-    played: [],           // [from, to] cell ids of the latest turn's moves
-    winner: 0,
+    winner: 0,            // of the match
+    last: null,           // the latest game's result: { winner, points, kind, dropped }
   };
+  newGamePosition(s);
+  return s;
 }
 
 // Begin playing `rolled` (two dice) as player p.
 function startMoves(s, p, rolled) {
   s.turn = p;
   s.rolled = rolled;
-  s.dice = rolled[0] === rolled[1] ? [rolled[0], rolled[0], rolled[0], rolled[0]] : rolled.slice();
+  s.dice = diceOf(rolled[0], rolled[1]);
   s.phase = "move";
   s.steps = null;
 }
 
 function endTurn(s) {
   s.turn = other(s.turn);
-  s.phase = "roll";
   s.rolled = [];
   s.dice = [];
   s.steps = null;
+  s.phase = canDouble(s) ? "decide" : "roll";
+}
+
+// Score a finished game and start the next, unless the match is over.
+function endGame(s, winner, kind, dropped) {
+  const points = isMatch(s) ? s.cube * KIND_POINTS[kind] : 1;
+  s.score[winner] += points;
+  s.last = { winner, points, kind, dropped, score: { ...s.score } };
+  if (s.score[winner] >= s.target) {
+    s.winner = winner;
+    s.phase = "over";
+    s.turn = winner;
+    s.dice = [];
+    s.steps = null;
+    return s.last;
+  }
+  s.crawford = !s.crawfordDone && s.score[winner] === s.target - 1;
+  if (s.crawford) s.crawfordDone = true;
+  s.game++;
+  newGamePosition(s);
+  return s.last;
 }
 
 function applyMove(s, move) {
@@ -263,7 +206,17 @@ function applyMove(s, move) {
     const [w, b] = s.opening;
     if (w === b) { s.opening = []; return { tie: true }; }
     startMoves(s, w > b ? WHITE : BLACK, [w, b]);
-    s.played = [];
+    return {};
+  }
+  if (s.phase === "decide") {
+    s.phase = move === DOUBLE ? "respond" : "roll";
+    return {};
+  }
+  if (s.phase === "respond") {
+    if (move === DROP) return { game: endGame(s, s.turn, "single", true) };
+    s.cube *= 2;
+    s.owner = other(s.turn);
+    s.phase = "roll";
     return {};
   }
   if (s.phase === "roll") {
@@ -282,34 +235,33 @@ function applyMove(s, move) {
   const me = s.pos[p], opp = s.pos[other(p)];
   const hit = step(me, opp, from, to);
   // A new turn's first move replaces the last turn's markers.
-  if (s.dice.length === (s.rolled[0] === s.rolled[1] ? 4 : 2)) s.played = [];
+  if (s.dice.length === diceOf(s.rolled[0], s.rolled[1]).length) s.played = [];
   s.played.push([move[0], move[1]]);
   s.dice.splice(s.dice.indexOf(m.die), 1);
   s.steps = null;
-  if (me[OFF] === CHECKERS) {
-    s.winner = p;
-    s.phase = "over";
-    s.dice = [];
-    return { hit, die: m.die };
-  }
+  if (me[OFF] === CHECKERS) return { hit, game: endGame(s, p, winKind(opp), false) };
   if (!s.dice.length || !legalSteps(s).length) endTurn(s);
-  return { hit, die: m.die };
+  return { hit };
 }
 
 function legalMoves(s) {
-  if (s.phase === "over") return [];
-  if (s.phase === "opening" || s.phase === "roll") return rollOutcomes(6).map((o) => o.move);
+  switch (s.phase) {
+    case "over": return [];
+    case "opening": case "roll": return rollOutcomes(6).map((o) => o.move);
+    case "decide": return [ROLL, DOUBLE];
+    case "respond": return [TAKE, DROP];
+  }
   const steps = legalSteps(s);
   if (!steps.length) return [PASS];
   return steps.map((m) => [cellOf(s.turn, m.from), cellOf(s.turn, m.to)]);
 }
 
-// "single", "gammon" or "backgammon" for a finished game.
-function winKind(s) {
-  const loser = s.pos[other(s.winner)];
-  if (loser[OFF]) return "single";
-  for (let i = 19; i <= BAR; i++) if (loser[i]) return "backgammon";
-  return "gammon";
+function aiMove(s, opts) {
+  if (s.phase === "decide") return shouldDouble(s, opts) ? DOUBLE : ROLL;
+  if (s.phase === "respond") return shouldTake(s, opts) ? TAKE : DROP;
+  if (s.phase !== "move" || !legalSteps(s).length) return null;
+  const [from, to] = chooseStep(s, opts);
+  return [cellOf(s.turn, from), cellOf(s.turn, to)];
 }
 
 // ---- display -------------------------------------------------------------------
@@ -339,6 +291,19 @@ function pile(cell, player, n, top) {
   return out;
 }
 
+// The cube: in the middle of the bar, or at the owner's end of it (White's
+// home board is at the bottom). It shows 64 until first turned.
+function cubePiece(s) {
+  const cells = s.board.cells;
+  const at = s.owner === WHITE ? { cell: cells[ids.bar[BLACK]], y: HEIGHT - 0.55 }
+    : s.owner === BLACK ? { cell: cells[ids.bar[WHITE]], y: 0.55 }
+    : { cell: cells[ids.bar[WHITE]], y: HEIGHT / 2 };
+  return {
+    id: at.cell.id, player: null, ...CUBE, label: String(s.cube === 1 ? MAX_CUBE : s.cube), stroke: 0.03,
+    bar: { width: 0.78, height: 0.78, y: at.y - at.cell.y, labelSize: 0.36 },
+  };
+}
+
 function piecesOf(s) {
   const out = [];
   const cells = s.board.cells;
@@ -365,10 +330,13 @@ function piecesOf(s) {
       out.push({ id: tray.id, player: p, stroke: 0.025, bar: { width: 0.92, height: 0.3, y: y - tray.y } });
     }
   }
+  if (isMatch(s)) out.push(cubePiece(s));
   return out.map((p) => ({ ...p, shadow: false }));
 }
 
 const diceText = (dice) => dice.join("-");
+const pointsText = (n) => `${n} point${n === 1 ? "" : "s"}`;
+const scoreText = (score) => `${score[WHITE]}–${score[BLACK]}`;
 
 // The mover's point number for a cell, as Backgammon notation writes it.
 function pointName(p, id) {
@@ -376,19 +344,34 @@ function pointName(p, id) {
   return i === BAR ? "bar" : i === OFF ? "off" : String(i);
 }
 
+// Log text for the end of a game in a match.
+function gameText(g) {
+  const kind = g.kind === "single" ? "" : ` (${g.kind})`;
+  return `: ${name(g.winner)} wins ${pointsText(g.points)}${kind}, ${scoreText(g.score)}`;
+}
+
 const game = {
   id: "backgammon",
   title: "Backgammon",
   url: import.meta.url,
   players: PLAYERS,
-  options: {},
+  options: {
+    match: {
+      label: "Play",
+      choices: [{ value: 1, label: "Single game" }, { value: 7, label: "7-point match" }],
+      default: 1,
+    },
+  },
   colorSchemes: {
     classic: {
       name: "Classic",
       cellFill: (cell) => (cell.tags.bar ? WOOD : cell.tags.off ? TRAY : FELT),
     },
   },
-  moveLabels: { [PASS]: "Pass" },
+  moveLabels: { [PASS]: "Pass", [ROLL]: "Roll", [TAKE]: "Take", [DROP]: "Drop" },
+  moveLabel(s, move) {
+    return move === DOUBLE ? `Double to ${2 * s.cube}` : null;
+  },
 
   createBoard: cachedBoards(() => "", buildBoard),
   initialState,
@@ -396,6 +379,7 @@ const game = {
     return {
       ...s,
       pos: { [WHITE]: s.pos[WHITE].slice(), [BLACK]: s.pos[BLACK].slice() },
+      score: { ...s.score },
       opening: s.opening.slice(),
       rolled: s.rolled.slice(),
       dice: s.dice.slice(),
@@ -403,11 +387,12 @@ const game = {
     };
   },
   toMove(s) {
-    return s.phase === "move" || s.phase === "over" ? s.turn : CHANCE;
+    if (s.phase === "opening" || s.phase === "roll") return CHANCE;
+    return s.phase === "respond" ? other(s.turn) : s.turn;
   },
   currentPlayer(s) {
-    if (s.phase === "over") return null;
-    return s.phase === "opening" ? null : s.turn;
+    if (s.phase === "over" || s.phase === "opening") return null;
+    return s.turn;
   },
   chances() {
     return rollOutcomes(6);
@@ -417,6 +402,7 @@ const game = {
   outcome(s) {
     return s.phase === "over" ? { winner: s.winner } : null;
   },
+  aiMove,
 
   chanceView(s) {
     if (s.phase === "over") return [];
@@ -445,40 +431,54 @@ const game = {
   },
   scoreSummary(s, player) {
     const me = s.pos[player];
-    const off = me[OFF] ? `, ${me[OFF]} borne off` : "";
-    return { main: pips(me), sub: "pips", title: `${PLAYERS[player].name}'s pip count${off}` };
+    const n = pips(me);
+    if (!isMatch(s)) return { main: n, sub: "pips", title: `${name(player)}'s pip count` };
+    return { main: s.score[player], sub: `pips ${n} · score`, title: `${name(player)}: ${pointsText(s.score[player])} of ${s.target}, pip count ${n}` };
   },
   outcomeLines(s) {
-    const kind = winKind(s);
-    if (kind === "gammon") return ["A gammon: the loser bore off no checkers."];
-    if (kind === "backgammon") return ["A backgammon: the loser bore off no checkers and still has one on the bar or in the winner's home board."];
-    return [];
+    if (!isMatch(s)) return [];
+    const g = s.last;
+    const how = g.dropped ? "a dropped double" : g.kind === "single" ? "the last game" : `a ${g.kind}`;
+    return [`${name(s.winner)} wins the match ${scoreText(s.score)}, the last ${pointsText(g.points)} from ${how}.`];
   },
   moveText(before, move, info) {
-    if (before.phase === "opening") {
-      if (before.opening.length === 0) return "";
-      const [w, b] = [before.opening[0], Number(move.slice(5))];
-      if (w === b) return `both rolled ${w}, roll again`;
-      return `White rolled ${w}, Black rolled ${b}: ${w > b ? "White" : "Black"} starts`;
-    }
-    if (before.phase === "roll") {
-      if (!before.rolled.length) return "";
-      return `rolled ${diceText([before.rolled[0], rolledValue(move)])}`;
+    const end = info.game && isMatch(before) ? gameText(info.game) : "";
+    switch (before.phase) {
+      case "opening": {
+        if (before.opening.length === 0) return "";
+        const [w, b] = [before.opening[0], rolledValue(move)];
+        if (w === b) return `both rolled ${w}, roll again`;
+        return `White rolled ${w}, Black rolled ${b}: ${w > b ? "White" : "Black"} starts`;
+      }
+      case "decide": return move === DOUBLE ? `doubles to ${2 * before.cube}` : "";
+      case "respond": return move === TAKE ? "takes" : `drops${end}`;
+      case "roll":
+        if (!before.rolled.length) return "";
+        return `rolled ${diceText([before.rolled[0], rolledValue(move)])}`;
     }
     if (move === PASS) return "cannot move";
     const p = before.turn;
-    return `${pointName(p, move[0])}/${pointName(p, move[1])}${info.hit ? "*" : ""}`;
+    return `${pointName(p, move[0])}/${pointName(p, move[1])}${info.hit ? "*" : ""}${end}`;
   },
   turnHint(s) {
     if (s.phase === "over") return "";
-    if (s.phase === "opening") return "Opening roll: the higher die moves first, playing both dice.";
-    const name = PLAYERS[s.turn].name;
-    if (s.phase === "roll") return `${name} rolls…`;
-    if (!legalSteps(s).length) return `${name} rolled ${diceText(s.rolled)} and cannot move.`;
-    return `${name} to play ${s.dice.join(" ")}: pick a checker, then where it goes.`;
+    const n = name(s.turn);
+    switch (s.phase) {
+      case "opening": {
+        const start = "the higher die moves first, playing both dice.";
+        if (!isMatch(s)) return `Opening roll: ${start}`;
+        const crawford = s.crawford ? " (the Crawford game: no doubling)" : "";
+        return `Game ${s.game}, ${scoreText(s.score)} to ${s.target}${crawford}: ${start}`;
+      }
+      case "decide": return `${n}: roll, or double to ${2 * s.cube}.`;
+      case "respond": return `${n} doubles to ${2 * s.cube}: ${name(other(s.turn))} takes or drops (losing ${pointsText(s.cube)}).`;
+      case "roll": return `${n} rolls…`;
+    }
+    if (!legalSteps(s).length) return `${n} rolled ${diceText(s.rolled)} and cannot move.`;
+    return `${n} to play ${s.dice.join(" ")}: pick a checker, then where it goes.`;
   },
 };
 
 export default game;
 
-export const internals = { WHITE, BLACK, BAR, OFF, cellOf, indexOf, target, maxPlayable, legalSteps, pips, winKind, START };
+export const internals = { WHITE, BLACK, cellOf, indexOf, legalSteps, canDouble };

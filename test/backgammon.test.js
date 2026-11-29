@@ -4,13 +4,17 @@ import game, { internals } from "../games/backgammon/game.js";
 import { newGame, replay, CHANCE } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 
-const { WHITE, BLACK, BAR, OFF, cellOf } = internals;
+import { BAR, OFF, pips, winKind, plays } from "../games/backgammon/rules.js";
+import { evaluate, matchWinChance } from "../games/backgammon/ai.js";
+import { seededRng } from "../common/rng.js";
+
+const { WHITE, BLACK, cellOf } = internals;
 
 // A position with White to play `dice`: `white` and `black` map each
 // player's own point numbers (25 the bar, 0 off) to checker counts; the rest
 // of the 15 are borne off.
-function position(white, black, dice, turn = WHITE) {
-  const s = newGame(game);
+function position(white, black, dice, turn = WHITE, options = {}) {
+  const s = newGame(game, options);
   for (const [p, spec] of [[WHITE, white], [BLACK, black]]) {
     const a = new Int8Array(26);
     let n = 0;
@@ -35,7 +39,7 @@ test("backgammon: starting position and pip counts", () => {
   const s = newGame(game);
   for (const p of [WHITE, BLACK]) {
     assert.equal(s.pos[p].reduce((a, b) => a + b, 0), 15);
-    assert.equal(internals.pips(s.pos[p]), 167);
+    assert.equal(pips(s.pos[p]), 167);
   }
   // White's 24-point is Black's 1-point.
   assert.equal(cellOf(WHITE, 24), cellOf(BLACK, 1));
@@ -106,14 +110,14 @@ test("backgammon: bearing off the last checker wins; gammons and backgammons", (
   const s = position({ 1: 1 }, { 24: 1, 6: 14 }, [3, 2]);
   game.applyMove(s, [cellOf(WHITE, 1), cellOf(WHITE, OFF)]);
   assert.deepEqual(game.outcome(s), { winner: WHITE });
-  assert.equal(internals.winKind(s), "backgammon");
+  assert.equal(winKind(s.pos[BLACK]), "backgammon");
   assert.deepEqual(game.legalMoves(s), []);
   const t = position({ 1: 1 }, { 6: 15 }, [3, 2]);
   game.applyMove(t, [cellOf(WHITE, 1), cellOf(WHITE, OFF)]);
-  assert.equal(internals.winKind(t), "gammon");
+  assert.equal(winKind(t.pos[BLACK]), "gammon");
   const u = position({ 1: 1 }, { 6: 14 }, [3, 2]);
   game.applyMove(u, [cellOf(WHITE, 1), cellOf(WHITE, OFF)]);
-  assert.equal(internals.winKind(u), "single");
+  assert.equal(winKind(u.pos[BLACK]), "single");
 });
 
 test("backgammon: doubles play four times, and the turn passes after", () => {
@@ -137,4 +141,91 @@ test("backgammon: the log uses the mover's point numbers", () => {
     texts.push(describeMove(game, before, m, info));
   }
   assert.deepEqual(texts, ["", "White rolled 6, Black rolled 1: White starts", "13/7", "8/7", "", "rolled 3-1", "8/5", "6/5"]);
+});
+
+const MATCH = { match: 7 };
+
+// Play White's last checker off from a position where Black has `black`.
+function whiteWins(s) {
+  game.applyMove(s, [cellOf(WHITE, 1), cellOf(WHITE, OFF)]);
+}
+
+test("backgammon: a single game has no cube and every win is the same", () => {
+  const s = position({ 1: 1 }, { 6: 15 }, [3, 2]);
+  assert.equal(internals.canDouble({ ...s, turn: BLACK }), false);
+  whiteWins(s);
+  assert.deepEqual(game.outcome(s), { winner: WHITE });
+  assert.deepEqual(game.outcomeLines(s, game.outcome(s)), []);
+});
+
+test("backgammon: in a match, games score the cube times 1, 2 or 3 and a new game starts", () => {
+  const s = position({ 1: 1 }, { 6: 15 }, [3, 2], WHITE, MATCH);
+  s.cube = 2;
+  s.owner = WHITE;
+  whiteWins(s);   // a gammon on a 2-cube
+  assert.equal(game.outcome(s), null);
+  assert.deepEqual(s.score, { [WHITE]: 4, [BLACK]: 0 });
+  assert.equal(s.phase, "opening");
+  assert.equal(s.cube, 1);
+  assert.equal(s.owner, 0);
+  assert.equal(pips(s.pos[WHITE]), 167);
+});
+
+test("backgammon: doubling, taking and dropping", () => {
+  // White to start a turn with the cube in the middle.
+  const u = position({ 6: 15 }, { 6: 15 }, [1, 1], WHITE, MATCH);
+  u.phase = "decide";
+  assert.deepEqual(game.legalMoves(u), ["roll", "double"]);
+  assert.equal(game.moveLabel(u, "double"), "Double to 2");
+  game.applyMove(u, "double");
+  assert.equal(game.toMove(u), BLACK);
+  assert.deepEqual(game.legalMoves(u), ["take", "drop"]);
+  const v = game.clone(u);
+  game.applyMove(u, "take");
+  assert.equal(u.cube, 2);
+  assert.equal(u.owner, BLACK);
+  assert.equal(game.toMove(u), CHANCE);
+  game.applyMove(v, "drop");
+  assert.deepEqual(v.score, { [WHITE]: 1, [BLACK]: 0 });
+  assert.equal(v.phase, "opening");
+  // Only the owner may double later.
+  u.turn = WHITE;
+  assert.equal(internals.canDouble(u), false);
+  u.turn = BLACK;
+  assert.equal(internals.canDouble(u), true);
+});
+
+test("backgammon: the match ends at 7, with the Crawford game after reaching 6", () => {
+  const s = position({ 1: 1 }, { 6: 15 }, [3, 2], WHITE, MATCH);
+  s.score = { [WHITE]: 4, [BLACK]: 2 };
+  s.cube = 1;
+  whiteWins(s);   // gammon: 6-2
+  assert.equal(s.crawford, true);
+  s.turn = BLACK;
+  assert.equal(internals.canDouble(s), false);
+  const t = position({ 1: 1 }, { 6: 14 }, [3, 2], WHITE, MATCH);
+  t.score = { [WHITE]: 6, [BLACK]: 2 };
+  t.crawfordDone = true;
+  whiteWins(t);
+  assert.deepEqual(game.outcome(t), { winner: WHITE });
+  assert.match(game.outcomeLines(t, game.outcome(t))[0], /White wins the match 7–2/);
+});
+
+test("backgammon: AI helpers", () => {
+  // Every play of an opening 3-1 has the same pips; making the 5-point scores best.
+  const me = Int8Array.from([0, 0, 0, 0, 0, 0, 5, 0, 3, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0]);
+  const best = plays(me, me, [3, 1]).sort((a, b) => evaluate(b.me, b.opp) - evaluate(a.me, a.opp))[0];
+  assert.equal(best.me[5], 2);
+  assert.ok(Math.abs(matchWinChance(3, 3) - 0.5) < 1e-12);
+  assert.ok(matchWinChance(1, 7) > 0.8);
+  // The AI plays legal moves in a match, cube decisions included.
+  const rng = seededRng(5);
+  const { state: s } = replay(game, MATCH, []);
+  for (let i = 0; i < 300 && !game.outcome(s); i++) {
+    const legal = game.legalMoves(s);
+    const move = game.toMove(s) === CHANCE ? legal[Math.floor(rng() * legal.length)]
+      : game.aiMove(s, { timeMs: 5, rng }) ?? legal[0];
+    assert.ok(legal.some((m) => String(m) === String(move)), `illegal AI move ${move}`);
+    game.applyMove(s, move);
+  }
 });
