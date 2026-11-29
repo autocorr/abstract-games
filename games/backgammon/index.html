@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backgammon</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Backgammon</i> is the best known of the <i>tables</i> games, race games played with dice for at least 1500 years.
+    Its modern rules took shape in 17th-century England, and the doubling cube was added in the 1920s.
+    Play a single game, or a 7-point match with the cube.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board has 24 narrow triangles called <i>points</i>, in four quarters of six.
+    The first player takes the white checkers (“White”) and the second player takes the black checkers (“Black”).
+    You number the points from 24 down to 1 in the direction you move, and the log uses your numbers.
+    Your <i>home board</i> is your points 1 to 6: White's is at the bottom right and Black's at the top right.
+    Each of you begins with two checkers on your 24-point, five on your 13-point, three on your 8-point and five on your 6-point.
+  </p>
+  <p>
+    Each player rolls one die, rolling again on a tie.
+    The higher roll moves first, playing the two numbers rolled.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, roll two dice, and then <i>move</i> your checkers by the numbers rolled.
+    To move, click the point of a checker and then a dotted point.
+  </p>
+  <p>
+    <b>Move:</b> Move one checker as many points forward as one die shows, and then move again for the other die, with the same checker or another.
+    You may land on any point that does not hold two or more of your opponent's checkers.
+    A double is played four times.
+  </p>
+  <p>
+    <b>Hit:</b> A single checker on a point is a <i>blot</i>.
+    Landing on an opposing blot hits it, sending it to the bar in the middle of the board.
+  </p>
+  <p>
+    <b>Enter:</b> While you have a checker on the bar, you must enter it before you move any other.
+    It enters in your opponent's home board, a 1 entering on your 24-point and a 6 on your 19-point.
+  </p>
+  <p>
+    <b>You must play both dice if you can.</b>
+    If you can play only one, play the larger one when possible.
+    If you can play neither, you pass.
+  </p>
+  <p>
+    <b>Bear off:</b> Once all 15 of your checkers are in your home board, you may bear them off onto your tray at the right.
+    A die bears off a checker from the point of its number.
+    A die higher than your highest occupied point bears off a checker from that point.
+    You may also move checkers within your home board instead.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you are first to bear off all of your checkers.
+  </p>
+  <h3>Match Play</h3>
+  <p>
+    In a 7-point match, you win the match if you are first to score 7 points.
+    Each game is worth the value of the <i>doubling cube</i>, which starts at 1 in the middle of the bar.
+    A <i>gammon</i>, a win before your opponent has borne off any checker, scores double.
+    A <i>backgammon</i>, a gammon while they still have a checker on the bar or in your home board, scores triple.
+  </p>
+  <p>
+    <b>Double:</b> Before rolling, you may double: your opponent then <i>takes</i>, doubling the cube's value and taking the cube, or <i>drops</i>, losing the game at the cube's old value.
+    While the cube is in the middle either player may double; after that, only the player holding it.
+    The cube sits at its holder's end of the bar.
+  </p>
+  <p>
+    <b>Crawford rule:</b> When a player first comes within one point of winning the match, nobody may double in the next game.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    Leave few blots within reach of your opponent's checkers.
+    Points made side by side block your opponent, and six in a row, a <i>prime</i>, cannot be passed at all.
+    The pip count beside each player is the total distance their checkers still have to travel.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

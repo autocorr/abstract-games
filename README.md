@@ -25,6 +25,13 @@ GitHub Pages at <https://autocorr.github.io/abstract-games/>.
 - [Roost](games/roost/)
 - [Projection](games/projection/)
 
+## Other games
+
+Traditional games and games by other designers, listed at [other/](other/)
+rather than on the main page:
+
+- [Backgammon](games/backgammon/)
+
 ## Running locally
 
 The site is plain static files using native ES modules, with no build step.
