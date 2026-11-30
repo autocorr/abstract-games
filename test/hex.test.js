@@ -42,3 +42,28 @@ test("swapping mirrors Black's opening into a white stone and Black moves next",
     assert.deepEqual(m.tags.edges.slice().sort(), c.tags.edges.map((e) => swapped[e]).sort());
   }
 });
+
+test("a playout fills the board and names the player who connects", async () => {
+  const { connectsSides } = await import("../common/board/graph.js");
+  const { seededRng } = await import("../common/rng.js");
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = newGame(game, opts);
+    game.applyMove(s, [s.board.at(3, 3)]);
+    const winner = game.playout(s, seededRng(seed));
+    assert.ok(s.cells.every((v) => v), "board full");
+    const joins = (p) => s.cells.some((v, id) => v === p && connectsSides(s.board, s.cells, id, s.board.goal[p]));
+    assert.equal(joins(winner), true);
+    assert.equal(joins(3 - winner), false);
+  }
+});
+
+test("the AI takes an immediate win, or blocks the opponent's only one", () => {
+  const s = newGame(game, opts);
+  s.swapClosed = true;
+  for (let r = 0; r < 6; r++) s.cells[s.board.at(2, r)] = 1;
+  s.cells[s.board.at(1, 6)] = 2;   // leaving Black one winning cell
+  assert.deepEqual(game.aiMove(s), [s.board.at(2, 6)]);
+  s.turn = 2;
+  assert.deepEqual(game.aiMove(s), [s.board.at(2, 6)]);
+  assert.equal(game.aiMove(newGame(game, opts)), null, "nothing to decide on an empty board");
+});
