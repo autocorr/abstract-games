@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  LAYOUTS, TILE_COUNT, freeAmong, fullSet, isFree, isStuck, isWon, matchKey, matches, newGame, openPairs, remove,
+  LAYOUTS, SETS, TILE_COUNT, freeAmong, fullSet, halfSet, isFree, isStuck, isWon, matchKey, matches, newGame, openPairs, remove,
   shuffleTiles, tilesLeft,
 } from "../games/mahjong-solitaire/rules.js";
 import { seededRng } from "../common/rng.js";
@@ -20,6 +20,13 @@ test("the set: 144 tiles, four of each match", () => {
   assert.ok([...counts.values()].every((n) => n === 4));
 });
 
+test("the half set: 72 tiles of Dots and Bamboo, four of each", () => {
+  const set = halfSet();
+  assert.equal(set.length, TILE_COUNT / 2);
+  assert.ok(set.every((t) => t.suit === "D" || t.suit === "B"));
+  assert.equal(new Set(set.map(matchKey)).size, 18);
+});
+
 test("matching: alike tiles, and any two Flowers or any two Seasons", () => {
   const t = (suit, n, id) => ({ suit, n, id });
   assert.ok(matches(t("D", 5, 1), t("D", 5, 2)));
@@ -31,10 +38,11 @@ test("matching: alike tiles, and any two Flowers or any two Seasons", () => {
   assert.ok(!matches(t("D", 5, 1), t("D", 5, 1)));   // a tile with itself
 });
 
-test("layouts: 144 places, none overlapping on a level, each upper tile resting on tiles", () => {
-  for (const [name, { positions }] of Object.entries(LAYOUTS)) {
-    assert.equal(positions.length, TILE_COUNT, name);
-    assert.equal(new Set(positions.map(key)).size, TILE_COUNT, name);
+test("layouts: a place for each tile of their set, none overlapping on a level, each upper tile resting on tiles", () => {
+  for (const [name, { positions, set }] of Object.entries(LAYOUTS)) {
+    const count = SETS[set]().length;
+    assert.equal(positions.length, count, name);
+    assert.equal(new Set(positions.map(key)).size, count, name);
     for (const a of positions) {
       for (const b of positions) {
         if (a !== b && a.z === b.z) assert.ok(Math.abs(a.x - b.x) >= 2 || Math.abs(a.y - b.y) >= 2, `${name} ${key(a)} ${key(b)}`);
@@ -72,8 +80,9 @@ test("every new deal can be cleared by its solution", () => {
   for (const layout of Object.keys(LAYOUTS)) {
     for (let seed = 1; seed <= 6; seed++) {
       const s = newGame(seededRng(seed), { layout });
-      assert.equal(tilesLeft(s).length, TILE_COUNT);
-      assert.equal(s.solution.length, TILE_COUNT / 2);
+      const count = LAYOUTS[layout].positions.length;
+      assert.equal(tilesLeft(s).length, count);
+      assert.equal(s.solution.length, count / 2);
       for (const [i, j] of s.solution) remove(s, i, j);
       assert.ok(isWon(s));
       assert.ok(!isStuck(s));

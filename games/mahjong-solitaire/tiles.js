@@ -14,16 +14,22 @@ export const TILE_W = 60;
 export const TILE_H = 80;
 export const DEPTH = 8;
 
-const FACE = "#fbf8ef";
-// Faces lighten a little with each level, so the levels tell apart.
-const LEVEL_FACES = ["#f2ecdc", "#f7f2e5", "#fbf8ef", "#fdfcf6", "#ffffff"];
-const FACE_EDGE = "#8d8168";
-const BODY = "#cdbb8c";
-const BODY_EDGE = "#7a6a45";
-const INK = "#1d1d1f";
-const RED = "#c62828";
-const GREEN = "#2e7d32";
-const BLUE = "#1f5fa8";
+// Tile styles: the colors of the face (lighter with each level, so the
+// levels tell apart), the body, and the inks of the drawings.
+export const TILE_STYLES = {
+  ivory: {
+    name: "Ivory",
+    levels: ["#f2ecdc", "#f7f2e5", "#fbf8ef", "#fdfcf6", "#ffffff"],
+    faceEdge: "#8d8168", body: "#cdbb8c", bodyEdge: "#7a6a45", picked: "#ffd966",
+    ink: "#1d1d1f", red: "#c62828", green: "#2e7d32", blue: "#1f5fa8", leaf: "#5aa83a",
+    purple: "#8e3fb0", orange: "#e08a00", sun: "#f4a300", gold: "#f4c430", autumn: "#b5541c", vein: "#6b2e0b",
+  },
+};
+export const DEFAULT_TILE_STYLE = "ivory";
+const styleOf = (key) => (typeof key === "object" ? key : TILE_STYLES[key] ?? TILE_STYLES[DEFAULT_TILE_STYLE]);
+// The face color drawings cut out of (the rings of the Dots, the joints of the Bamboo).
+const cut = (c) => c.levels[2];
+
 const CJK = '"Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", "Noto Sans CJK SC", serif';
 
 // The screen position of a tile at (x, y, z) in half-tile units.
@@ -40,88 +46,89 @@ const text = (x, y, size, fill, content, family = CJK, weight = 700) => {
 
 // ---- Dots ----
 
-function dot(g, cx, cy, r, color) {
+function dot(g, cx, cy, r, color, c) {
   g.append(svgEl("circle", { cx, cy, r, fill: color }));
-  g.append(svgEl("circle", { cx, cy, r: r * 0.62, fill: FACE }));
+  g.append(svgEl("circle", { cx, cy, r: r * 0.62, fill: cut(c) }));
   g.append(svgEl("circle", { cx, cy, r: r * 0.3, fill: color }));
 }
 
 const DOTS = {
-  1: [[30, 40, 19, RED]],
-  2: [[30, 22, 12, GREEN], [30, 58, 12, BLUE]],
-  3: [[15, 17, 10, BLUE], [30, 40, 10, RED], [45, 63, 10, GREEN]],
-  4: [[18, 22, 11, BLUE], [42, 22, 11, GREEN], [18, 58, 11, GREEN], [42, 58, 11, BLUE]],
-  5: [[16, 19, 10, BLUE], [44, 19, 10, GREEN], [30, 40, 10, RED], [16, 61, 10, GREEN], [44, 61, 10, BLUE]],
-  6: [[19, 16, 9.5, GREEN], [41, 16, 9.5, GREEN], [19, 40, 9.5, RED], [41, 40, 9.5, RED], [19, 64, 9.5, RED], [41, 64, 9.5, RED]],
-  7: [[14, 12, 7.5, GREEN], [30, 21, 7.5, GREEN], [46, 30, 7.5, GREEN],
-    [20, 50, 8.5, RED], [40, 50, 8.5, RED], [20, 68, 8.5, RED], [40, 68, 8.5, RED]],
-  8: [13, 31, 49, 67].flatMap((y) => [[19, y, 8.5, BLUE], [41, y, 8.5, BLUE]]),
-  9: [[16, BLUE], [40, RED], [64, GREEN]].flatMap(([y, c]) => [15, 30, 45].map((x) => [x, y, 7.5, c])),
+  1: [[30, 40, 19, "red"]],
+  2: [[30, 22, 12, "green"], [30, 58, 12, "blue"]],
+  3: [[15, 17, 10, "blue"], [30, 40, 10, "red"], [45, 63, 10, "green"]],
+  4: [[18, 22, 11, "blue"], [42, 22, 11, "green"], [18, 58, 11, "green"], [42, 58, 11, "blue"]],
+  5: [[16, 19, 10, "blue"], [44, 19, 10, "green"], [30, 40, 10, "red"], [16, 61, 10, "green"], [44, 61, 10, "blue"]],
+  6: [[19, 16, 9.5, "green"], [41, 16, 9.5, "green"], [19, 40, 9.5, "red"], [41, 40, 9.5, "red"], [19, 64, 9.5, "red"], [41, 64, 9.5, "red"]],
+  7: [[14, 12, 7.5, "green"], [30, 21, 7.5, "green"], [46, 30, 7.5, "green"],
+    [20, 50, 8.5, "red"], [40, 50, 8.5, "red"], [20, 68, 8.5, "red"], [40, 68, 8.5, "red"]],
+  8: [13, 31, 49, 67].flatMap((y) => [[19, y, 8.5, "blue"], [41, y, 8.5, "blue"]]),
+  9: [[16, "blue"], [40, "red"], [64, "green"]].flatMap(([y, c]) => [15, 30, 45].map((x) => [x, y, 7.5, c])),
 };
 
 // ---- Bamboo ----
 
-function stick(g, cx, cy, len, color, w = 7) {
+function stick(g, cx, cy, len, color, w, c) {
+  w ??= 7;
   g.append(svgEl("rect", { x: cx - w / 2, y: cy - len / 2, width: w, height: len, rx: w / 2, fill: color }));
-  g.append(svgEl("line", { x1: cx - w / 2, y1: cy, x2: cx + w / 2, y2: cy, stroke: FACE, "stroke-width": 1.6 }));
-  g.append(svgEl("line", { x1: cx, y1: cy - len / 2 + 3, x2: cx, y2: cy + len / 2 - 3, stroke: FACE, "stroke-width": 1, opacity: 0.6 }));
+  g.append(svgEl("line", { x1: cx - w / 2, y1: cy, x2: cx + w / 2, y2: cy, stroke: cut(c), "stroke-width": 1.6 }));
+  g.append(svgEl("line", { x1: cx, y1: cy - len / 2 + 3, x2: cx, y2: cy + len / 2 - 3, stroke: cut(c), "stroke-width": 1, opacity: 0.6 }));
 }
 
 const BAMBOO = {
   2: [[30, 22, 26], [30, 58, 26]],
   3: [[30, 22, 26], [19, 58, 26], [41, 58, 26]],
   4: [[19, 22, 26], [41, 22, 26], [19, 58, 26], [41, 58, 26]],
-  5: [[16, 22, 26], [44, 22, 26], [30, 40, 26, RED], [16, 58, 26], [44, 58, 26]],
+  5: [[16, 22, 26], [44, 22, 26], [30, 40, 26, "red"], [16, 58, 26], [44, 58, 26]],
   6: [22, 58].flatMap((y) => [16, 30, 44].map((x) => [x, y, 26])),
-  7: [[30, 15, 18, RED], ...[40, 65].flatMap((y) => [16, 30, 44].map((x) => [x, y, 18]))],
-  8: [22, 58].flatMap((y) => [12, 24, 36, 48].map((x) => [x, y, 26, GREEN, 6])),
-  9: [15, 40, 65].flatMap((y) => [16, 30, 44].map((x) => [x, y, 18, x === 30 ? RED : GREEN])),
+  7: [[30, 15, 18, "red"], ...[40, 65].flatMap((y) => [16, 30, 44].map((x) => [x, y, 18]))],
+  8: [22, 58].flatMap((y) => [12, 24, 36, 48].map((x) => [x, y, 26, "green", 6])),
+  9: [15, 40, 65].flatMap((y) => [16, 30, 44].map((x) => [x, y, 18, x === 30 ? "red" : "green"])),
 };
 
 // The 1 of Bamboo: one tall stalk with red joints.
-function bigStalk(g) {
-  g.append(svgEl("rect", { x: 24, y: 10, width: 12, height: 60, rx: 6, fill: GREEN }));
-  for (const y of [25, 40, 55]) g.append(svgEl("rect", { x: 22, y: y - 2, width: 16, height: 4, rx: 2, fill: RED }));
-  g.append(svgEl("path", { d: "M36 30C44 26 48 20 50 14C44 16 38 22 36 30Z", fill: GREEN }));
-  g.append(svgEl("path", { d: "M24 50C16 46 12 40 10 34C16 36 22 42 24 50Z", fill: GREEN }));
+function bigStalk(g, c) {
+  g.append(svgEl("rect", { x: 24, y: 10, width: 12, height: 60, rx: 6, fill: c.green }));
+  for (const y of [25, 40, 55]) g.append(svgEl("rect", { x: 22, y: y - 2, width: 16, height: 4, rx: 2, fill: c.red }));
+  g.append(svgEl("path", { d: "M36 30C44 26 48 20 50 14C44 16 38 22 36 30Z", fill: c.green }));
+  g.append(svgEl("path", { d: "M24 50C16 46 12 40 10 34C16 36 22 42 24 50Z", fill: c.green }));
 }
 
 // ---- Flowers and Seasons ----
 
-const FLOWER_COLORS = [RED, "#8e3fb0", "#e08a00", BLUE];
+const FLOWER_COLORS = ["red", "purple", "orange", "blue"];
 
-function flower(g, color) {
-  g.append(svgEl("path", { d: "M30 50Q31 62 30 72", stroke: GREEN, "stroke-width": 3, fill: "none" }));
-  g.append(svgEl("path", { d: "M30 64C22 64 18 60 16 55C23 55 28 58 30 64Z", fill: GREEN }));
+function flower(g, color, c) {
+  g.append(svgEl("path", { d: "M30 50Q31 62 30 72", stroke: c.green, "stroke-width": 3, fill: "none" }));
+  g.append(svgEl("path", { d: "M30 64C22 64 18 60 16 55C23 55 28 58 30 64Z", fill: c.green }));
   for (let k = 0; k < 5; k++) {
     const a = (k * 2 * Math.PI) / 5 - Math.PI / 2;
     g.append(svgEl("circle", { cx: 30 + 10 * Math.cos(a), cy: 38 + 10 * Math.sin(a), r: 8, fill: color }));
   }
-  g.append(svgEl("circle", { cx: 30, cy: 38, r: 5, fill: "#f4c430" }));
+  g.append(svgEl("circle", { cx: 30, cy: 38, r: 5, fill: c.gold }));
 }
 
-function season(g, n) {
+function season(g, n, c) {
   if (n === 1) {   // Spring: a sprout
-    g.append(svgEl("path", { d: "M30 70V40", stroke: GREEN, "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" }));
-    g.append(svgEl("path", { d: "M30 44C18 44 10 36 9 24C21 24 29 32 30 44Z", fill: GREEN }));
-    g.append(svgEl("path", { d: "M30 50C42 50 50 42 51 30C39 30 31 38 30 50Z", fill: "#5aa83a" }));
+    g.append(svgEl("path", { d: "M30 70V40", stroke: c.green, "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" }));
+    g.append(svgEl("path", { d: "M30 44C18 44 10 36 9 24C21 24 29 32 30 44Z", fill: c.green }));
+    g.append(svgEl("path", { d: "M30 50C42 50 50 42 51 30C39 30 31 38 30 50Z", fill: c.leaf }));
   } else if (n === 2) {   // Summer: the sun
     for (let k = 0; k < 12; k++) {
       const a = (k * Math.PI) / 6;
       g.append(svgEl("line", {
         x1: 30 + 13 * Math.cos(a), y1: 42 + 13 * Math.sin(a), x2: 30 + 22 * Math.cos(a), y2: 42 + 22 * Math.sin(a),
-        stroke: "#e08a00", "stroke-width": 3, "stroke-linecap": "round",
+        stroke: c.orange, "stroke-width": 3, "stroke-linecap": "round",
       }));
     }
-    g.append(svgEl("circle", { cx: 30, cy: 42, r: 10, fill: "#f4a300" }));
+    g.append(svgEl("circle", { cx: 30, cy: 42, r: 10, fill: c.sun }));
   } else if (n === 3) {   // Autumn: a falling leaf
-    g.append(svgEl("path", { d: "M30 14C46 26 48 46 32 64C14 50 14 28 30 14Z", fill: "#b5541c" }));
-    g.append(svgEl("path", { d: "M31 20Q31 46 32 72", stroke: "#6b2e0b", "stroke-width": 2, fill: "none" }));
+    g.append(svgEl("path", { d: "M30 14C46 26 48 46 32 64C14 50 14 28 30 14Z", fill: c.autumn }));
+    g.append(svgEl("path", { d: "M31 20Q31 46 32 72", stroke: c.vein, "stroke-width": 2, fill: "none" }));
     for (const y of [32, 42, 52]) {
-      g.append(svgEl("path", { d: `M31 ${y}L22 ${y - 6}M31 ${y}L40 ${y - 6}`, stroke: "#6b2e0b", "stroke-width": 1.4, fill: "none" }));
+      g.append(svgEl("path", { d: `M31 ${y}L22 ${y - 6}M31 ${y}L40 ${y - 6}`, stroke: c.vein, "stroke-width": 1.4, fill: "none" }));
     }
   } else {   // Winter: a snowflake
-    const line = (x1, y1, x2, y2, w) => g.append(svgEl("line", { x1, y1, x2, y2, stroke: BLUE, "stroke-width": w, "stroke-linecap": "round" }));
+    const line = (x1, y1, x2, y2, w) => g.append(svgEl("line", { x1, y1, x2, y2, stroke: c.blue, "stroke-width": w, "stroke-linecap": "round" }));
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3 + Math.PI / 2;
       line(30, 42, 30 + 22 * Math.cos(a), 42 + 22 * Math.sin(a), 3);
@@ -137,62 +144,67 @@ const NUMERALS = "一二三四五六七八九";
 const WINDS = "東南西北";
 const WIND_LETTERS = "ESWN";
 
-function index(g, content, color = INK) {
+function index(g, content, color) {
   const node = text(4, 12, 11, color, content, "Inter, system-ui, sans-serif", 700);
   node.setAttribute("text-anchor", "start");
   g.append(node);
 }
 
 // The drawing on the face of tile `t`, in a TILE_W x TILE_H box.
-function faceArt(t, indices) {
+function faceArt(t, indices, c) {
   const g = svgEl("g");
   if (t.suit === "D") {
-    for (const [x, y, r, c] of DOTS[t.n]) dot(g, x, y, r, c);
+    for (const [x, y, r, ink] of DOTS[t.n]) dot(g, x, y, r, c[ink], c);
   } else if (t.suit === "B") {
-    if (t.n === 1) bigStalk(g);
-    else for (const [x, y, len, c = GREEN, w] of BAMBOO[t.n]) stick(g, x, y, len, c, w);
+    if (t.n === 1) bigStalk(g, c);
+    else for (const [x, y, len, ink = "green", w] of BAMBOO[t.n]) stick(g, x, y, len, c[ink], w, c);
   } else if (t.suit === "C") {
-    g.append(text(30, 34, 26, INK, NUMERALS[t.n - 1]));
-    g.append(text(30, 70, 30, RED, "萬"));
-    if (indices) index(g, String(t.n));
+    g.append(text(30, 34, 26, c.ink, NUMERALS[t.n - 1]));
+    g.append(text(30, 70, 30, c.red, "萬"));
+    if (indices) index(g, String(t.n), c.ink);
   } else if (t.suit === "W") {
-    g.append(text(30, 55, 40, INK, WINDS[t.n - 1]));
-    if (indices) index(g, WIND_LETTERS[t.n - 1]);
+    g.append(text(30, 55, 40, c.ink, WINDS[t.n - 1]));
+    if (indices) index(g, WIND_LETTERS[t.n - 1], c.ink);
   } else if (t.suit === "R") {
-    if (t.n === 1) g.append(text(30, 55, 42, RED, "中"));
-    else if (t.n === 2) g.append(text(30, 55, 40, GREEN, "發"));
+    if (t.n === 1) g.append(text(30, 55, 42, c.red, "中"));
+    else if (t.n === 2) g.append(text(30, 55, 40, c.green, "發"));
     else {
-      g.append(svgEl("rect", { x: 12, y: 13, width: 36, height: 54, rx: 3, fill: "none", stroke: BLUE, "stroke-width": 3 }));
-      g.append(svgEl("rect", { x: 18, y: 19, width: 24, height: 42, rx: 2, fill: "none", stroke: BLUE, "stroke-width": 1.5 }));
+      g.append(svgEl("rect", { x: 12, y: 13, width: 36, height: 54, rx: 3, fill: "none", stroke: c.blue, "stroke-width": 3 }));
+      g.append(svgEl("rect", { x: 18, y: 19, width: 24, height: 42, rx: 2, fill: "none", stroke: c.blue, "stroke-width": 1.5 }));
     }
   } else if (t.suit === "F") {
-    flower(g, FLOWER_COLORS[t.n - 1]);
-    if (indices) index(g, String(t.n), FLOWER_COLORS[t.n - 1]);
+    flower(g, c[FLOWER_COLORS[t.n - 1]], c);
+    if (indices) index(g, String(t.n), c[FLOWER_COLORS[t.n - 1]]);
   } else {
-    season(g, t.n);
-    if (indices) index(g, String(t.n));
+    season(g, t.n, c);
+    if (indices) index(g, String(t.n), c.ink);
   }
   return g;
 }
 
 const artCache = new Map();
-const art = (t, indices) => {
+const art = (t, indices, c) => {
   const key = `${t.suit}${t.n}${indices ? "i" : ""}`;
-  if (!artCache.has(key)) artCache.set(key, faceArt(t, indices));
-  return artCache.get(key).cloneNode(true);
+  if (!artCache.has(c)) artCache.set(c, new Map());
+  const cache = artCache.get(c);
+  if (!cache.has(key)) cache.set(key, faceArt(t, indices, c));
+  return cache.get(key).cloneNode(true);
 };
 
 // A whole tile as a <g> at its place: the body, the face and its drawing.
-// `face` overrides the face color (a picked tile).
-export function tileNode(t, { indices = true, face = LEVEL_FACES[t.z] ?? FACE } = {}) {
+// `style` is a key of TILE_STYLES or a style object; a picked tile is drawn
+// in the style's picked color.
+export function tileNode(t, { indices = true, style = DEFAULT_TILE_STYLE, picked = false } = {}) {
+  const c = styleOf(style);
+  const face = picked ? c.picked : c.levels[Math.min(t.z, c.levels.length - 1)];
   const g = svgEl("g", { transform: `translate(${tileX(t)} ${tileY(t)})` });
   const [w, h, d] = [TILE_W - 0.5, TILE_H - 0.5, DEPTH];
   g.append(svgEl("path", {
     d: `M3 0.5H${w - 3}L${w + d} ${d + 3}V${h + d}H${d + 3}L0.5 ${h - 3}Z`,
-    fill: BODY, stroke: BODY_EDGE, "stroke-width": 1, "stroke-linejoin": "round",
+    fill: c.body, stroke: c.bodyEdge, "stroke-width": 1, "stroke-linejoin": "round",
   }));
-  g.append(svgEl("rect", { x: 0.5, y: 0.5, width: TILE_W - 1, height: TILE_H - 1, rx: 6, fill: face, stroke: FACE_EDGE, "stroke-width": 1, class: "mj-face" }));
-  g.append(art(t, indices));
+  g.append(svgEl("rect", { x: 0.5, y: 0.5, width: TILE_W - 1, height: TILE_H - 1, rx: 6, fill: face, stroke: c.faceEdge, "stroke-width": 1, class: "mj-face" }));
+  g.append(art(t, indices, c));
   return g;
 }
 
@@ -213,7 +225,7 @@ export function extent(positions) {
 }
 
 // The landing-page thumbnail: a small stepped pile.
-export function thumbnail(svg) {
+export function thumbnail(svg, style = DEFAULT_TILE_STYLE) {
   const tiles = [];
   const faces = [["D", 5], ["B", 3], ["R", 1], ["C", 8], ["D", 2], ["W", 1], ["B", 7], ["S", 2], ["D", 9], ["R", 2], ["C", 3], ["F", 1], ["B", 1], ["D", 6], ["W", 3]];
   let k = 0;
@@ -224,5 +236,5 @@ export function thumbnail(svg) {
   const [x, y, w, h] = extent(tiles);
   const side = Math.max(w, h) + 10;
   svg.setAttribute("viewBox", `${x + (w - side) / 2} ${y + (h - side) / 2} ${side} ${side}`);
-  for (const t of drawOrder(tiles)) svg.append(tileNode(t, { indices: false }));
+  for (const t of drawOrder(tiles)) svg.append(tileNode(t, { indices: false, style }));
 }

@@ -22,7 +22,6 @@ const TITLE = "Mahjong Solitaire";
 const STORAGE_KEY = `abstract-games:${ID}`;
 const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
-const PICKED = "#ffd966";
 const REMOVE_MS = 220;
 
 const ON_OFF = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
@@ -220,7 +219,7 @@ export function mountMahjong(root = document.body) {
     const nodes = drawOrder(left).map((t) => {
       const i = s.tiles.indexOf(t);
       const free = isFree(s, i);
-      const node = tileNode(t, { indices: settings.indices === "on", ...(i === picked ? { face: PICKED } : {}) });
+      const node = tileNode(t, { indices: settings.indices === "on", picked: i === picked });
       node.setAttribute("data-i", i);
       node.setAttribute("class", "mj-tile");
       node.setAttribute("role", "button");

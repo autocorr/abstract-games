@@ -16,7 +16,7 @@ import { shuffle as shuffleArray } from "../../common/rng.js";
 export const TILE_COUNT = 144;
 
 // The tiles of a set: four of each suit tile, Wind and Dragon, and one of
-// each Flower and Season.
+// each Flower and Season. The half set is the 72 tiles of Dots and Bamboo.
 export function fullSet() {
   const set = [];
   const add = (suit, n, copies) => { for (let k = 0; k < copies; k++) set.push({ id: set.length, suit, n }); };
@@ -26,6 +26,10 @@ export function fullSet() {
   for (const suit of ["F", "S"]) for (let n = 1; n <= 4; n++) add(suit, n, 1);
   return set;
 }
+
+export const halfSet = () => fullSet().filter((t) => t.suit === "D" || t.suit === "B");
+
+export const SETS = { full: fullSet, half: halfSet };
 
 // Two tiles match if they are alike, or both Flowers, or both Seasons.
 export const matchKey = (t) => (t.suit === "F" || t.suit === "S" ? t.suit : `${t.suit}${t.n}`);
@@ -69,6 +73,17 @@ function turtle() {
   return p;
 }
 
+// A small pile for a phone held upright: 6 by 7 tiles, then 4 by 5, then
+// 2 by 3, with 2 by 2 on top, half a tile out of line.
+function pagoda() {
+  const p = [];
+  block(p, 0, 0, 5, 0, 6);
+  block(p, 1, 1, 4, 1, 5);
+  block(p, 2, 2, 3, 2, 4);
+  block(p, 3, 2, 3, 2, 3, 0, 1);
+  return p;
+}
+
 function ziggurat() {
   const p = [];
   block(p, 0, 0, 10, 0, 6);
@@ -78,9 +93,11 @@ function ziggurat() {
   return p;
 }
 
+// Each layout names the set of tiles it holds.
 export const LAYOUTS = {
-  turtle: { name: "Turtle", positions: turtle() },
-  ziggurat: { name: "Ziggurat", positions: ziggurat() },
+  turtle: { name: "Turtle", set: "full", positions: turtle() },
+  ziggurat: { name: "Ziggurat", set: "full", positions: ziggurat() },
+  pagoda: { name: "Pagoda", set: "half", positions: pagoda() },
 };
 export const DEFAULT_LAYOUT = "turtle";
 
@@ -173,8 +190,8 @@ function solvableDeal(positions, tiles, rng, tries = 200) {
 // A new game on the layout named `layout`. Every deal can be cleared:
 // s.solution lists the pairs, as tile indexes, in an order that does it.
 export function newGame(rng = Math.random, { layout = DEFAULT_LAYOUT } = {}) {
-  const positions = LAYOUTS[layout].positions;
-  const deal = solvableDeal(positions, fullSet(), rng);
+  const { positions, set } = LAYOUTS[layout];
+  const deal = solvableDeal(positions, SETS[set](), rng);
   if (!deal) throw new Error(`no deal found for ${layout}`);
   return {
     layout,
