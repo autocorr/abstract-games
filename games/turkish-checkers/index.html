@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turkish Checkers</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Despite the name, <i>Turkish Checkers</i> (<i>Dama</i>) is played widely throughout the Middle East as well as in Greece and the Caucasus.
+    Unlike the diagonal moves of other games in the Checkers family, its checkers move straight, like a Rook in <i>Chess</i>.
+    Kings are very strong, with long leaps that make for spectacular and complex combinations.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×8 board with 16 checkers each.
+    To begin, fill your second and third ranks with checkers, leaving your first rank empty.
+    Decide who will move first.
+    The first player takes the white checkers (“White”) and the second player takes the black checkers (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>move</i> or <i>jump</i> with one of your checkers.
+  </p>
+  <p>
+    <b>Move:</b> Move a checker one square straight forward or sideways onto a vacant square.
+    Checkers cannot move diagonally or straight backward.
+  </p>
+  <p>
+    <b>Jump:</b> Jump over an opposing piece directly forward or sideways of your checker, onto the vacant square beyond, to capture it.
+    Multiple jumps with a single piece are possible if they can be done one after another.
+    Remove each piece as soon as it is jumped.
+    If you can jump, <b>you must take the route that captures the most pieces</b>, kings and checkers counting the same.
+    If several routes capture the same number, you may choose among them.
+  </p>
+  <p>
+    <b>Kings:</b> When a checker ends its turn on your farthest rank, it becomes a <i>king</i>.
+    A king may also move backward, and it <i>flies</i>: it moves any number of vacant squares in a line, like a Rook.
+    When jumping, a king may jump a piece any distance away along a line and land on any vacant square beyond it.
+    A king may not turn straight back between jumps.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by (<b>1</b>) capturing all of your opponent's pieces or (<b>2</b>) blocking your opponent so that they cannot move at the start of their turn.
+    You also win if your opponent has only a single checker and you have a single king.
+    The game is a draw if 50 moves each pass without a capture or a checker moving forward.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    Given the strength of kings, sacrificing material to gain the first king is often a good strategy!
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

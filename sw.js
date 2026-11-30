@@ -109,6 +109,8 @@ const FILES = [
   "games/successive-chess/index.html",
   "games/tunneling/game.js",
   "games/tunneling/index.html",
+  "games/turkish-checkers/game.js",
+  "games/turkish-checkers/index.html",
   "games/wavefunction-collapse/game.js",
   "games/wavefunction-collapse/index.html",
   "games/zone-y/game.js",
