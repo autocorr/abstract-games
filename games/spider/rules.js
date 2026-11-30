@@ -13,7 +13,7 @@ export const COLUMNS = 10;
 export const DECK_SIZE = 104;
 export const RUNS = 8;
 export const SUIT_COUNTS = [1, 2, 4];
-export const DEFAULT_SUITS = 1;
+export const DEFAULT_SUITS = 4;
 
 export const SUITS = ["S", "H", "C", "D"];
 export const SUIT_NAMES = { S: "Spades", H: "Hearts", D: "Diamonds", C: "Clubs" };

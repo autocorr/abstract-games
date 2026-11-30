@@ -32,11 +32,6 @@ const DRAG_PX = 8;             // how far a press moves before it is a drag
 const MOVE_MS = 190;
 const DEAL_STAGGER_MS = 35;
 const FAN = 0.28;              // the overlap of the stock's and the runs' cards, in card widths
-const DIFFICULTIES = [
-  { value: 1, label: "Easy" },
-  { value: 2, label: "Medium" },
-  { value: 4, label: "Hard" },
-];
 
 function loadSettings() {
   let stored = {};
@@ -119,14 +114,14 @@ export function mountSpider(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  // Four suit colors only differ from two in a Hard deal, so the row is off
-  // for the others.
+  // Four suit colors only differ from two in a four-suit deal, so the row is
+  // off for the others.
   const suitColorsRow = choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })),
     settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); });
   const syncSuitColors = () => suitColorsRow.control.disable(() => settings.suits !== 4);
   syncSuitColors();
   const setupNode = h("div", { class: "setup" },
-    choiceRow("Difficulty", DIFFICULTIES, settings.suits,
+    choiceRow("Suits dealt", SUIT_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.suits,
       (v) => { settings.suits = Number(v); persist(); syncSuitColors(); start(); }).node,
     choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
       (v) => { settings.cards = v; persist(); renderBoard(); }).node,
@@ -527,7 +522,7 @@ export function mountSpider(root = document.body) {
     ui.wins.value.textContent = String(settings.wins[s.suits]);
     const best = settings.best[s.suits];
     ui.best.value.textContent = best === null ? "—" : String(best);
-    ui.best.node.title = "Fewest moves in a win at this difficulty";
+    ui.best.node.title = "Fewest moves in a win with this many suits";
     ui.status.replaceChildren(...(s.won
       ? [h("div", { class: "verdict" }, h("b", {}, `You win in ${s.moves} moves!`))]
       : []));
