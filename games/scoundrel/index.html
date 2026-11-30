@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scoundrel</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: the dungeon, the room and the discard pile in one row, with
+     the weapon under the room; on narrow screens the room alone in the
+     first row, and the weapon and the dungeon under it. page.js sets the
+     card width, the layout and the step between stacked monsters. */
+  .sc-wrap { width: auto; display: flex; flex-direction: column; align-items: center; gap: var(--sc-gap, 10px); }
+  .sc-table { display: grid; gap: var(--sc-gap, 10px); grid-template-columns: repeat(var(--sc-cols, 6), var(--sc-card-w, 100px)); }
+  .sc-slot { width: var(--sc-card-w, 100px); aspect-ratio: 5 / 7; position: relative; }
+  .sc-slot.empty { border: 2px dashed var(--line-strong); border-radius: calc(var(--sc-card-w, 100px) * 0.08); box-sizing: border-box; }
+  .sc-face { display: block; width: 100%; height: 100%; }
+  .sc-card {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--sc-card-w, 100px) * 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .sc-card:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transform: translateY(-2px); }
+  .sc-card:disabled { cursor: default; }
+  .sc-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-3px); }
+  .sc-pile .sc-face { border-radius: calc(var(--sc-card-w, 100px) * 0.08); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+  .sc-pile.deep .sc-face { box-shadow: 2px 2px 0 -1px var(--panel), 3px 3px 0 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3); }
+  .sc-count {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 2em;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-weight: 700;
+    font-size: calc(var(--sc-card-w, 100px) * 0.17);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .sc-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .sc-weapon { position: relative; height: calc(var(--sc-card-w, 100px) * 1.4); }
+  .sc-weapon .sc-slot { position: absolute; top: 0; }
+  .sc-weapon .sc-face { border-radius: calc(var(--sc-card-w, 100px) * 0.08); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+  .sc-weapon .sc-label { left: 0; right: auto; text-align: left; }
+  .sc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 40px; margin-top: 14px; }
+  .sc-wrap.finished .sc-card { opacity: 0.8; }
+  @media (prefers-reduced-motion: reduce) {
+    .sc-card { transition: none; }
+  }
+
+  .sc-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: var(--space-2); }
+  .sc-stat { display: flex; flex-direction: column; gap: 2px; }
+  .sc-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .sc-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sc-stat:first-child .sc-stat-value { font-size: 24px; }
+  .sc-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .sc-hit { animation: sc-hit 0.5s ease; }
+  .sc-heal { animation: sc-heal 0.5s ease; }
+  @keyframes sc-hit { 30% { color: #d55e00; transform: scale(1.12); } }
+  @keyframes sc-heal { 30% { color: #009e73; transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) {
+    .sc-hit, .sc-heal { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Zach Gage and Kurt Bieg designed <i>Scoundrel</i> in 2011, a solitaire dungeon crawl played with a standard deck of cards.
+    You face the dungeon a room at a time, choosing which cards to take, which weapon to carry and which room to run from, until you escape or die.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    The deck is a standard deck without its Jokers, red face cards and red Aces, 44 cards in all.
+    (<b>1</b>) The 26 Clubs and Spades are <i>monsters</i>, worth their rank: 2 to 10, then Jack 11, Queen 12, King 13 and Ace 14.
+    (<b>2</b>) The nine Diamonds are <i>weapons</i>, worth 2 to 10.
+    (<b>3</b>) The nine Hearts are <i>health potions</i>, worth 2 to 10.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The shuffled deck, face down, is the <i>dungeon</i>.
+    You start with 20 health, which is also your maximum.
+    Four cards are dealt face up from the dungeon to make the first <i>room</i>.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On your turn, either <i>avoid</i> the room or <i>face</i> three of its four cards, one at a time.
+    The fourth card stays, and three more are dealt to make the next room.
+  </p>
+  <p>
+    <b>Avoid:</b> Put all four cards at the bottom of the dungeon, and four new cards are dealt.
+    You may avoid as many rooms as you like, but not two in a row.
+  </p>
+  <p>
+    <b>Weapon:</b> Click a weapon to equip it.
+    Your previous weapon and the monsters on it are discarded.
+  </p>
+  <p>
+    <b>Potion:</b> Click a potion to gain its value in health, up to 20.
+    Only one potion works per turn: a second one is discarded and gives nothing.
+  </p>
+  <p>
+    <b>Monster:</b> Click a monster to fight it barehanded or with your weapon.
+    Barehanded, you lose its full value in health.
+    With your weapon, the monster goes on the weapon, and you lose its value less the weapon's, if anything.
+    For example, a 5 weapon against a Jack costs 6 health.
+  </p>
+  <p>
+    <b>Blunted weapons:</b> <b>Once your weapon has slain a monster, it can fight only monsters of the same or lower value than the last one it slew.</b>
+    You keep it until you take another weapon, so a 5 weapon that slew a 6 can still fight a 6 or lower.
+  </p>
+  <p>
+    <b>Last rooms:</b> Once the dungeon is empty, you must face every card left in the room, still with one potion per turn of three cards.
+  </p>
+  <p>
+    Play stops when your health reaches 0 or you have faced every card in the dungeon.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you make it through the whole dungeon.
+    Your score is then your health, plus the value of the last card you took if it was a potion and your health is 20.
+    If you die, your score is your health less the values of all monsters left in the dungeon and the room.
+    Try to beat your best score.
+  </p>
+</template>
+
+<script type="module">
+  import { mountScoundrel } from "./page.js";
+  window.app = mountScoundrel();
+</script>
+</body>
+</html>
