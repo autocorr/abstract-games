@@ -18,7 +18,7 @@
 import { chessGame } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
 import { other, ownerOf, typeOf, turnedOver } from "../../common/chess/rules.js";
-import { PIECES as CBURNETT } from "./cburnett.js";
+import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 
 // Two-sided pieces: [letter, name, value, moves, flags].
 const PIECES = [
@@ -57,13 +57,6 @@ const PALETTES = {
   crimsonSlate: ["Crimson & Slate", ["Crimson", "#9e1b32", "#eba3ae"], ["Slate", "#3a4a5c", "#b9c6d4"]],
 };
 const BOARD = ["#e4e1da", "#a8a49c"];   // a neutral "stone" board: [light, dark]
-const INK = "#141414";
-
-// A piece image, its body in `fill`, as a data URL.
-function pieceSvg(letter, fill) {
-  const svg = CBURNETT[letter].replace(/#000(000)?/g, INK).replace(/#fff(fff)?/g, fill);
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-}
 
 export const COLOR_SCHEMES = Object.fromEntries(Object.entries(PALETTES).map(([key, [name, ...sides]]) => {
   const players = {}, images = {};
