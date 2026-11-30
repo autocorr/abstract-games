@@ -1,6 +1,7 @@
-// Contract checks run against every registered game (and the tic-tac-toe
-// fixture, which keeps the suite itself honest). A new game that passes these
-// will work with the shell, the AI and URL replay.
+// Contract checks run against every registered game but the solitaire ones,
+// which have their own pages (and against the tic-tac-toe fixture, which
+// keeps the suite itself honest). A new game that passes these will work
+// with the shell, the AI and URL replay.
 //
 // node --test runs test files in parallel but the tests within a file one
 // after another, so the checks are split into SHARDS files,
@@ -22,7 +23,7 @@ import tictactoe from "./fixtures/tictactoe.js";
 import bagTictactoe from "./fixtures/bag-tictactoe.js";
 
 const entries = [
-  ...await Promise.all([...games, ...otherGames].map(async (g) => ({
+  ...await Promise.all([...games, ...otherGames].filter((g) => !g.solitaire).map(async (g) => ({
     entry: g,
     game: (await import(new URL(`../${g.module}`, import.meta.url))).default,
   }))),

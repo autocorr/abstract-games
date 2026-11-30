@@ -12,7 +12,8 @@ index.html                  landing page: one card per original game (the regist
 other/index.html            the same for traditional games and games by other designers
                             (otherGames); linked from no other page
 games.js                    registry of games: { id, title, blurb, path, module }, in two
-                            lists, games and otherGames
+                            lists, games and otherGames; solitaire: true marks a game with
+                            its own page code (see "Solitaire games")
 sw.js                       service worker: stores every site file for offline play (see "Offline")
 common/
   base.css                  tokens (light/dark colours, radii, spacing), controls, game page
@@ -492,6 +493,18 @@ random rollouts of a long dice game say little, so it plays the way to
 play a roll that a hand-tuned evaluation scores best, and decides the
 doubling cube from rollouts in which both sides play so, with a small
 match-equity table.
+
+## Solitaire games
+
+A one-player game played against the clock rather than an opponent (Groups)
+does not fit the Game contract: there is no AI, and a wrong guess is a
+counted mistake rather than an illegal move the shell would filter out. Its
+registry entry sets `solitaire: true`, and its page builds its own UI
+instead of calling `mount()`, reusing the game page layout and controls
+(`.page`, `.board-col`, `.gutter`, `.page-head`, `.turn-card`, sections,
+`buildSetup`'s rows). Its module exports `thumbnail(svg)`, which the landing
+page calls instead of playing seeded moves, and the conformance tests skip
+it; its own tests cover the rules.
 
 ## Chess variants
 

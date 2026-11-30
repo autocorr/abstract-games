@@ -4,6 +4,9 @@
 // other/index.html. Paths are relative to the site root.
 // thumbnailPlies (optional): plies the landing-page thumbnail plays, per board
 // cell (default 1/4); raise it for games whose rolls or draws are plies.
+// solitaire (optional): a one-player game with its own page code instead of
+// the Game contract (see "Solitaire games" in ARCHITECTURE.md); its module
+// exports thumbnail(svg), and the conformance tests skip it.
 
 export const games = [
   {

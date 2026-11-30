@@ -16,8 +16,11 @@ const SITE_ROOT = new URL("../", import.meta.url);
 
 // A thumbnail of a game: its default board after a few seeded random moves,
 // drawn with the same renderer the game page uses.
+// A solitaire game draws its own (its module's thumbnail(svg)).
 async function thumbnail(entry, svg) {
-  const game = (await import(new URL(entry.module, SITE_ROOT).href)).default;
+  const module = await import(new URL(entry.module, SITE_ROOT).href);
+  if (entry.solitaire) return module.thumbnail(svg);
+  const game = module.default;
   const state = newGame(game);
   const rng = seededRng(7);
   const plies = Math.round(state.board.size * (entry.thumbnailPlies ?? 1 / 4));
