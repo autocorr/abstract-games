@@ -1,4 +1,4 @@
-// Turkish Draughts (Dama): checkers that move and capture straight, not
+// Turkish Checkers (Dama): checkers that move and capture straight, not
 // diagonally, with flying kings. Pure: no DOM.
 //
 // 8x8 board, White first, moving up the board. Each side starts with 16
@@ -215,8 +215,8 @@ function generateMovesFor(s) {
 }
 
 const game = {
-  id: "turkish-draughts",
-  title: "Turkish Draughts",
+  id: "turkish-checkers",
+  title: "Turkish Checkers",
   url: import.meta.url,
   players: PLAYERS,
   options: {},

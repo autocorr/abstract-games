@@ -212,11 +212,11 @@ export const otherGames = [
     solitaire: true,
   },
   {
-    id: "turkish-draughts",
-    title: "Turkish Draughts",
+    id: "turkish-checkers",
+    title: "Turkish Checkers",
     board: "Chessboard",
     blurb: "Checkers move and capture straight forward or sideways rather than diagonally, and kings fly any distance like a Rook. You must take the route that captures the most pieces.",
-    path: "games/turkish-draughts/",
-    module: "games/turkish-draughts/game.js",
+    path: "games/turkish-checkers/",
+    module: "games/turkish-checkers/game.js",
   },
 ];

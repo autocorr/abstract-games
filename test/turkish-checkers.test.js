@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { internals } from "../games/turkish-draughts/game.js";
+import game, { internals } from "../games/turkish-checkers/game.js";
 import { newGame } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 
