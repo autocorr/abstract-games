@@ -33,11 +33,15 @@ const NARROW_RESERVE_PX = 110;
 
 const startsWith = (move, prefix) => prefix.every((id, i) => move[i] === id);
 
-// The magnifier shown above a finger dragging a stone (Confirm moves): its
-// diameter in px, how much it enlarges the board, and how far above the
-// touch point its bottom edge sits.
-const LOUPE_PX = 140;
-const LOUPE_ZOOM = 2;
+// The magnifier shown above a finger dragging a stone (Confirm moves): the
+// radius it shows, in cells (centre-to-centre distances), how much it
+// enlarges the board, the range of its diameter in px (the enlargement
+// gives way to stay in it), and how far above the touch point its bottom
+// edge sits.
+const LOUPE_CELLS = 2;
+const LOUPE_ZOOM = 1.7;
+const LOUPE_MIN_PX = 120;
+const LOUPE_MAX_PX = 240;
 const LOUPE_LIFT = 56;
 
 // ---- mount -------------------------------------------------------------
@@ -438,12 +442,14 @@ export function mount(game, { root = document.body } = {}) {
       loupeStale = false;
     }
     const p = new DOMPoint(x, y).matrixTransform(ctm.inverse());
-    const w = LOUPE_PX / (Math.hypot(ctm.a, ctm.b) * LOUPE_ZOOM);
+    const w = 2 * LOUPE_CELLS * board.unit;
+    const maxPx = Math.min(LOUPE_MAX_PX, window.innerWidth * 0.8);
+    const size = Math.round(Math.max(LOUPE_MIN_PX, Math.min(maxPx, w * Math.hypot(ctm.a, ctm.b) * LOUPE_ZOOM)));
     ui.loupe.firstChild.setAttribute("viewBox", `${p.x - w / 2} ${p.y - w / 2} ${w} ${w}`);
-    let top = y - LOUPE_LIFT - LOUPE_PX;
+    let top = y - LOUPE_LIFT - size;
     if (top < 4) top = y + LOUPE_LIFT;
-    const left = Math.max(4, Math.min(window.innerWidth - LOUPE_PX - 4, x - LOUPE_PX / 2));
-    ui.loupe.style.cssText = `left:${left}px;top:${top}px;width:${LOUPE_PX}px;height:${LOUPE_PX}px`;
+    const left = Math.max(4, Math.min(window.innerWidth - size - 4, x - size / 2));
+    ui.loupe.style.cssText = `left:${left}px;top:${top}px;width:${size}px;height:${size}px`;
     ui.loupe.hidden = false;
   }
 
