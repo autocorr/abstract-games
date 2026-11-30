@@ -5,7 +5,7 @@
 // stops for good when no group is left.
 
 import { DECKS, FEATURES, TABLE_SIZE, dealMore, feature, isGroup, isOver, newGame, pick } from "./rules.js";
-import { SCHEMES, DEFAULT_SCHEME, cardSvg } from "./cards.js";
+import { SCHEMES, DEFAULT_SCHEME, MIDDLE_FILLS, DEFAULT_MIDDLE, cardSvg } from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -20,7 +20,7 @@ const MAX_CARD_W = 210;
 const FOUND_MS = 380;    // how long a found group shows before it is taken
 const WRONG_MS = 520;    // how long a wrong pick shakes before it clears
 
-// ---- settings: deck, auto-deal, scheme and best times (per deck and
+// ---- settings: deck, auto-deal, scheme, middle fill and best times (per deck and
 // auto-deal), saved in localStorage ----
 
 function loadSettings() {
@@ -34,6 +34,7 @@ function loadSettings() {
     deck: stored.deck in DECKS ? stored.deck : "full",
     autoDeal: stored.autoDeal === "on" ? "on" : "off",
     scheme: stored.scheme in SCHEMES ? stored.scheme : DEFAULT_SCHEME,
+    middle: stored.middle in MIDDLE_FILLS ? stored.middle : DEFAULT_MIDDLE,
     best: stored.best && typeof stored.best === "object" ? stored.best : {},
   };
 }
@@ -132,6 +133,8 @@ export function mountGroups(root = document.body) {
       (v) => { settings.autoDeal = v; persist(); start(); }).node,
     choiceRow("Colors", Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.name })), settings.scheme,
       (v) => { settings.scheme = v; persist(); renderTable(); }).node,
+    choiceRow("Middle fill", Object.entries(MIDDLE_FILLS).map(([value, label]) => ({ value, label })), settings.middle,
+      (v) => { settings.middle = v; persist(); renderTable(); }).node,
     choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
   ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
   const rulesTemplate = document.getElementById("rules");
@@ -255,7 +258,7 @@ export function mountGroups(root = document.body) {
     ui.table.replaceChildren(...s.table.map((card, i) => h("button", {
       type: "button", class: "g-card", "aria-pressed": "false", "aria-label": cardName(card),
       onclick: () => onCard(i),
-    }, cardSvg(card, scheme))));
+    }, cardSvg(card, scheme, settings.middle))));
     renderSelection();
     fitTable();
   }
@@ -263,7 +266,7 @@ export function mountGroups(root = document.body) {
   function cardName(card) {
     const count = feature(card, 0) + 1;
     const shape = ["circle", "triangle", "square"][feature(card, 1)];
-    const fill = ["solid", "striped", "open"][feature(card, 2)];
+    const fill = ["solid", settings.middle === "half" ? "half-filled" : "hatched", "open"][feature(card, 2)];
     const color = SCHEMES[settings.scheme].colorNames[feature(card, 3)];
     return `${count} ${fill} ${color} ${shape}${count > 1 ? "s" : ""}`;
   }
