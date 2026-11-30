@@ -1,7 +1,8 @@
 // Landing pages: the site's index (index.html, the registry's `games`) and
 // the index of other, non-original games (other/index.html, `otherGames`).
-// mountLanding() fills in a card per game, each with a thumbnail, plus the
-// Theme control and the Cache link of the footer.
+// mountLanding() fills in a card per game, each with a thumbnail and a
+// favorite star (starred games come first), plus the Theme control and the
+// Cache link of the footer.
 
 import { createRenderer } from "./render.js";
 import { newGame, piecesOf } from "./engine.js";
@@ -54,14 +55,92 @@ export function mountLanding(games) {
   document.getElementById("theme").append(segmented("Theme", THEMES, loadTheme(), setTheme).node);
 
   const list = document.getElementById("games");
-  for (const entry of games) {
+  const favorites = loadFavorites();
+  const items = games.map((entry) => {
     const svg = svgEl("svg", { "aria-hidden": "true" });
-    list.append(h("li", {},
-      h("a", { class: "game-card", href: new URL(entry.path, SITE_ROOT).pathname },
+    const star = h("button", { class: "favorite", type: "button", onclick: () => toggle(entry.id, star) },
+      starIcon());
+    showFavorite(star, entry, favorites.has(entry.id));
+    // The title's link covers the whole card (base.css), so the star button
+    // can sit inside the card without nesting inside a link.
+    const li = h("li", {},
+      h("div", { class: "game-card" },
         svg,
-        h("h2", {}, entry.title),
+        h("div", { class: "title-row" },
+          h("h2", {}, h("a", { href: new URL(entry.path, SITE_ROOT).pathname }, entry.title)),
+          star),
         h("div", { class: "board-kind" }, entry.board),
-        h("p", {}, entry.blurb))));
+        h("p", {}, entry.blurb)));
     thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
+    return { entry, li };
+  });
+
+  // Favorites first, each group in registry order.
+  const order = () => [
+    ...items.filter((it) => favorites.has(it.entry.id)),
+    ...items.filter((it) => !favorites.has(it.entry.id)),
+  ].map((it) => it.li);
+  list.append(...order());
+
+  function toggle(id, star) {
+    const on = !favorites.has(id);
+    if (on) favorites.add(id);
+    else favorites.delete(id);
+    saveFavorites(favorites);
+    showFavorite(star, items.find((it) => it.entry.id === id).entry, on);
+    reorder(list, order());
+    star.focus();
+  }
+}
+
+// ---- favorites ------------------------------------------------------------
+// Starred games, by id, saved for the whole site: one list serves both
+// landing pages, since game ids are unique across them.
+
+const FAVORITES_KEY = "abstract-games:favorites";
+
+function loadFavorites() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(FAVORITES_KEY));
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveFavorites(favorites) {
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+  } catch {
+    // Storage disabled: favorites last for this page only.
+  }
+}
+
+function starIcon() {
+  const svg = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  svg.append(svgEl("path", { d: "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" }));
+  return svg;
+}
+
+function showFavorite(star, entry, on) {
+  star.setAttribute("aria-pressed", String(on));
+  star.setAttribute("aria-label", `Favorite ${entry.title}`);
+  star.title = on ? "Unfavorite" : "Favorite";
+}
+
+// Put the list's items in `order`, sliding each from its old place (FLIP).
+function reorder(list, order) {
+  const before = new Map(order.map((li) => [li, li.getBoundingClientRect()]));
+  list.append(...order);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const li of order) {
+    const was = before.get(li);
+    const now = li.getBoundingClientRect();
+    const dx = was.left - now.left;
+    const dy = was.top - now.top;
+    if (dx || dy) {
+      li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: 280, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    }
   }
 }
