@@ -14,7 +14,8 @@ const storageKey = (game) => `abstract-games:${game.id}`;
 // options, scheme, labels: "on" | "off" (piece labels, see pieceLabels; on
 // unless game.pieceLabelsDefault says "off"),
 // pieceStyle (a key of game.pieceStyles), decor: "on" | "off" (optional board
-// decor, see optionalDecor; off by default) }.
+// decor, see optionalDecor; off by default), confirm: "on" | "off" (Confirm
+// moves, see placementAid; off by default) }.
 export function loadSettings(game) {
   let stored = {};
   try {
@@ -31,6 +32,7 @@ export function loadSettings(game) {
       : Object.keys(game.colorSchemes || {})[0],
     labels: stored.labels === "on" || stored.labels === "off" ? stored.labels : game.pieceLabelsDefault || "on",
     decor: stored.decor === "on" ? "on" : "off",
+    confirm: stored.confirm === "on" ? "on" : "off",
     pieceStyle: game.pieceStyles && stored.pieceStyle in game.pieceStyles
       ? stored.pieceStyle
       : Object.keys(game.pieceStyles || {})[0],
