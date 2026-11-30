@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Bogey</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: twelve column slots (one row of twelve, or two of six), then
+     the deck, your hand and the discard pile. page.js sets the card width,
+     the column height and the layout. */
+  .bo-wrap { width: auto; display: flex; flex-direction: column; align-items: center; gap: var(--bo-gap, 8px); }
+  .bo-table {
+    display: grid;
+    gap: var(--bo-gap, 8px);
+    grid-template-columns: repeat(var(--bo-cols, 12), var(--bo-card-w, 60px));
+    grid-auto-rows: var(--bo-col-h, 200px);
+    align-items: start;
+  }
+  .bo-col {
+    position: relative;
+    width: var(--bo-card-w, 60px);
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--bo-card-w, 60px) * 0.08);
+    font: inherit;
+    color: inherit;
+  }
+  button.bo-col { cursor: pointer; }
+  .bo-empty { height: calc(var(--bo-card-w, 60px) * 1.4); border: 2px dashed var(--line-strong); box-sizing: border-box; }
+  .bo-level {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: clamp(7px, calc(var(--bo-card-w, 60px) * 0.15), 13px);
+    font-weight: 600;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .bo-in-col { position: absolute; left: 0; width: var(--bo-card-w, 60px); aspect-ratio: 5 / 7; }
+  .bo-face { display: block; width: 100%; height: 100%; }
+  .bo-in-col .bo-face, .bo-pile .bo-face, .bo-card .bo-face {
+    border-radius: calc(var(--bo-card-w, 60px) * 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  .bo-col.target { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .bo-col.bo-empty.target { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+  .bo-hand { display: flex; align-items: flex-start; justify-content: center; gap: var(--bo-gap, 8px); margin-top: var(--bo-gap, 8px); }
+  .bo-hand-cards { display: flex; gap: var(--bo-gap, 8px); }
+  .bo-slot { width: var(--bo-card-w, 60px); aspect-ratio: 5 / 7; position: relative; }
+  .bo-slot.empty { border: 2px dashed var(--line-strong); border-radius: calc(var(--bo-card-w, 60px) * 0.08); box-sizing: border-box; }
+  .bo-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--bo-card-w, 60px) * 0.08);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .bo-card:disabled { cursor: default; }
+  .bo-card:hover:not(:disabled) { transform: translateY(-2px); }
+  .bo-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-4px); }
+  .bo-card.target { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .bo-card.bogey { cursor: default; outline: 3px solid #d55e00; outline-offset: 2px; }
+  .bo-drop { border: 2px dashed var(--accent); box-sizing: border-box; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .bo-pile.deep .bo-face { box-shadow: 2px 2px 0 -1px var(--panel), 3px 3px 0 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3); }
+  .bo-count {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 2em;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(10px, calc(var(--bo-card-w, 60px) * 0.2), 16px);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .bo-label {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: 100%;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .bo-note { max-width: 36em; margin-top: 16px; text-align: center; font-size: 14px; font-weight: 600; }
+  .bo-note:not([hidden]) + .bo-actions { margin-top: 8px; }
+  .bo-wrap.bogey-turn .bo-hand-cards .bo-face { opacity: 0.45; }
+  .bo-card.fresh { animation: bo-fresh 1.6s ease; }
+  @keyframes bo-fresh { 0%, 40% { outline: 3px solid #009e73; outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
+  .bo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 40px; margin-top: 18px; }
+  .bo-wrap.finished .bo-hand { opacity: 0.8; }
+  @media (prefers-reduced-motion: reduce) {
+    .bo-card { transition: none; }
+    .bo-card.fresh { animation: none; }
+  }
+
+  .bo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .bo-stat { display: flex; flex-direction: column; gap: 2px; }
+  .bo-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .bo-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bo-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Katharine Turner designed <i>The Bogey</i> in 2016, a solitaire game played with a standard deck of cards.
+    You build columns of cards from your hand, but between your turns the bogey plays the next card of the deck, and you must find room for it.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    A standard deck of 52 cards, without its Jokers.
+    Ace is low: the ranks run King, Queen, Jack, 10 down to 2, then Ace.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The table begins empty.
+    The shuffled deck lies face down, and you draw an opening hand of five cards.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    You and the bogey take turns, starting with you.
+    On your turn, draw back up to five cards, then <i>play</i>, <i>discard</i> or <i>hold</i> each card in your hand.
+  </p>
+  <p>
+    <b>Columns:</b> Each column holds cards of one suit in falling rank, though ranks may be skipped.
+    A card may go under the last card of a column of its suit and higher rank, or start a new column.
+    <b>There may never be more than twelve columns.</b>
+  </p>
+  <p>
+    <b>Play:</b> Click a card in your hand, then a highlighted column, or the first empty slot to start a new column.
+  </p>
+  <p>
+    <b>Discard:</b> Click a card, then the discard pile or the Discard button.
+  </p>
+  <p>
+    <b>Hold:</b> Cards you neither play nor discard stay in your hand for your next turn.
+    You may hold all of them and let the bogey play again.
+  </p>
+  <p>
+    <b>The bogey:</b> When you end your turn, the bogey turns up the next card of the deck, and you choose where it goes.
+    If it fits nowhere, you lose.
+  </p>
+  <p>
+    <b>Reshuffle:</b> When the deck runs out, shuffle the discards to make a new deck.
+    If there are no cards to draw at all, the bogey skips its turn.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you play all 52 cards to the table.
+    The fewer columns, the better: twelve is a novice win, eleven normal, ten advanced, nine legendary and eight or fewer epic.
+  </p>
+  <h3>Options</h3>
+  <p>
+    <b>Hand of four:</b> For a harder game, draw up to four cards instead of five, so the bogey plays a larger share of the deck.
+  </p>
+</template>
+
+<script type="module">
+  import { mountBogey } from "./page.js";
+  window.app = mountBogey();
+</script>
+</body>
+</html>
