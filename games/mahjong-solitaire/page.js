@@ -11,7 +11,7 @@ import {
   DEFAULT_LAYOUT, LAYOUTS, isFree, isStuck, isWon, matches, newGame, openPairs, remove, shuffleTiles, tileName,
   tilesLeft,
 } from "./rules.js";
-import { drawOrder, extent, tileNode } from "./tiles.js";
+import { DEFAULT_TILE_STYLE, TILE_STYLES, drawOrder, extent, tileNode } from "./tiles.js";
 import { h, section, svgEl } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -37,6 +37,7 @@ function loadSettings() {
   for (const key of Object.keys(LAYOUTS)) wins[key] = Number.isFinite(stored.wins?.[key]) ? stored.wins[key] : 0;
   return {
     layout: stored.layout in LAYOUTS ? stored.layout : DEFAULT_LAYOUT,
+    tiles: stored.tiles in TILE_STYLES ? stored.tiles : DEFAULT_TILE_STYLE,
     indices: stored.indices === "off" ? "off" : "on",
     shade: stored.shade === "on" ? "on" : "off",
     wins,
@@ -103,6 +104,8 @@ export function mountMahjong(root = document.body) {
   const setupNode = h("div", { class: "setup" },
     choiceRow("Layout", Object.entries(LAYOUTS).map(([value, l]) => ({ value, label: l.name })), settings.layout,
       (v) => { settings.layout = v; persist(); start(); }).node,
+    choiceRow("Tiles", Object.entries(TILE_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.tiles,
+      (v) => { settings.tiles = v; persist(); renderBoard(); }).node,
     choiceRow("Indices", ON_OFF, settings.indices,
       (v) => { settings.indices = v; persist(); renderBoard(); }).node,
     choiceRow("Shade blocked", ON_OFF, settings.shade,
@@ -219,7 +222,7 @@ export function mountMahjong(root = document.body) {
     const nodes = drawOrder(left).map((t) => {
       const i = s.tiles.indexOf(t);
       const free = isFree(s, i);
-      const node = tileNode(t, { indices: settings.indices === "on", picked: i === picked });
+      const node = tileNode(t, { indices: settings.indices === "on", style: settings.tiles, picked: i === picked });
       node.setAttribute("data-i", i);
       node.setAttribute("class", "mj-tile");
       node.setAttribute("role", "button");

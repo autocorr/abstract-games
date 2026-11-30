@@ -129,3 +129,12 @@ test("the registry module has the rules and a thumbnail", () => {
   assert.equal(typeof registered.thumbnail, "function");
   assert.equal(typeof registered.newGame, "function");
 });
+
+test("tile styles each give every color the drawings use", async () => {
+  const { TILE_STYLES } = await import("../games/mahjong-solitaire/tiles.js");
+  const keys = Object.keys(TILE_STYLES.ivory).sort();
+  for (const [name, style] of Object.entries(TILE_STYLES)) {
+    assert.deepEqual(Object.keys(style).sort(), keys, name);
+    assert.equal(style.levels.length, 5, name);
+  }
+});

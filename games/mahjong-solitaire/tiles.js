@@ -24,6 +24,42 @@ export const TILE_STYLES = {
     ink: "#1d1d1f", red: "#c62828", green: "#2e7d32", blue: "#1f5fa8", leaf: "#5aa83a",
     purple: "#8e3fb0", orange: "#e08a00", sun: "#f4a300", gold: "#f4c430", autumn: "#b5541c", vein: "#6b2e0b",
   },
+  // Styles for the dark theme.
+  dusk: {
+    name: "Dusk",
+    levels: ["#a89f8a", "#b1a892", "#bab19b", "#c2b9a3", "#cac1ab"],
+    faceEdge: "#6f6650", body: "#5d5238", bodyEdge: "#2e2817", picked: "#e0bd4f",
+    ink: "#17171a", red: "#9e1c1c", green: "#1f5e26", blue: "#163f78", leaf: "#3d7a26",
+    purple: "#6a2a86", orange: "#a35f00", sun: "#b87800", gold: "#c99a1a", autumn: "#8a3d12", vein: "#4a1f08",
+  },
+  obsidian: {
+    name: "Obsidian",
+    levels: ["#23262d", "#292d35", "#2f343d", "#363b45", "#3d434e"],
+    faceEdge: "#4b515c", body: "#101216", bodyEdge: "#000000", picked: "#6b5512",
+    ink: "#e8eaef", red: "#ff6f61", green: "#4fc98b", blue: "#5aaaff", leaf: "#86d36b",
+    purple: "#c38bff", orange: "#ffa34d", sun: "#ffc24d", gold: "#ffd54f", autumn: "#e07a3f", vein: "#5a2208",
+  },
+  jade: {
+    name: "Jade",
+    levels: ["#103a30", "#134236", "#174a3d", "#1b5345", "#205c4d"],
+    faceEdge: "#2f6f5e", body: "#0a221c", bodyEdge: "#03100c", picked: "#6b5a1a",
+    ink: "#e9f3ea", red: "#ff8a73", green: "#a6f0c0", blue: "#8cc8ff", leaf: "#c9f29b",
+    purple: "#d6a2ff", orange: "#ffb357", sun: "#ffd166", gold: "#ffd166", autumn: "#ff9a5c", vein: "#7a3412",
+  },
+  midnight: {
+    name: "Midnight",
+    levels: ["#1a2140", "#1e2648", "#232c51", "#28325a", "#2e3964"],
+    faceEdge: "#3c4775", body: "#0b0f22", bodyEdge: "#000000", picked: "#5c4b16",
+    ink: "#e3e8ff", red: "#ff7a8a", green: "#5fd8a0", blue: "#80b4ff", leaf: "#9be07a",
+    purple: "#c9a0ff", orange: "#ffae5c", sun: "#ffd166", gold: "#ffd166", autumn: "#f08a4b", vein: "#4a1f08",
+  },
+  lacquer: {
+    name: "Lacquer",
+    levels: ["#1f1a19", "#241e1d", "#2a2321", "#302826", "#372e2b"],
+    faceEdge: "#5a2a22", body: "#7a1f17", bodyEdge: "#3a0d09", picked: "#5e4a14",
+    ink: "#f0d79a", red: "#ff6a55", green: "#6fd08f", blue: "#7ab7ff", leaf: "#a8de7a",
+    purple: "#d19bff", orange: "#ffad5a", sun: "#ffcf5c", gold: "#ffd56b", autumn: "#e88848", vein: "#5a2208",
+  },
 };
 export const DEFAULT_TILE_STYLE = "ivory";
 const styleOf = (key) => (typeof key === "object" ? key : TILE_STYLES[key] ?? TILE_STYLES[DEFAULT_TILE_STYLE]);
