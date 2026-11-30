@@ -497,7 +497,9 @@ placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
 node gets children only after 10 playouts, with the tree capped at 250,000
-nodes for memory.
+nodes for memory. Hex uses it with playouts that fill the board at random
+but save intruded bridges, scored by one search on the full board, and
+`aiMove` takes an immediate win or blocks the opponent's only one.
 Successive Chess uses `aiMove` for whether to roll again: MCTS judges it
 badly, because after rolling the mover's next move is a decision in the
 tree, whose exploration of poor moves drags its value down, but after
