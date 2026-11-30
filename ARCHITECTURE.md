@@ -22,7 +22,8 @@ common/
   fonts/                    Inter variable font (SIL OFL), subset by .tools/scripts/subset_inter.py
   theme.js                  the site-wide Theme setting (auto / light / dark)
   theme-init.js             classic script in each page head: applies the saved theme before paint
-  landing.js                mountLanding(entries): a landing page's cards, thumbnails, Theme and Cache
+  landing.js                mountLanding(entries): a landing page's cards, thumbnails, favorite
+                            stars (starred games first, saved site-wide), Theme and Cache
   offline.js                cacheSite(): the landing page's Cache link; registers sw.js, stores a copy
   engine.js                 helpers over the Game contract: move keys, option choices, replay,
                             playouts, cachedBoards(), CHANCE
