@@ -402,6 +402,7 @@ export function createRenderer(svg) {
         layers.images.appendChild(svgEl("image", {
           href: p.image, x: c.x - s / 2, y: c.y - s / 2, width: s, height: s,
           ...(turn ? { transform: `rotate(${turn} ${c.x} ${c.y})` } : {}),
+          ...(p.opacity != null ? { opacity: p.opacity } : {}),
         }));
         // A label goes in the cell's bottom-right corner (on screen), in the
         // player's colours with a halo so it reads on any square.
@@ -475,8 +476,9 @@ export function createRenderer(svg) {
 
   // pieces:   [{ id, player, label?, image?, rotate?, fill?, mark?, size?,
   //           shadow?, bar?, stroke? }]; image is a URL drawn in place of the disc (e.g. a
-  //           chess piece), without a drop shadow, turned by rotate degrees, with
-  //           any label small in the cell's bottom-right corner;
+  //           chess piece), without a drop shadow, turned by rotate degrees, faded to
+  //           opacity (0-1, default opaque), with any label small in the cell's
+  //           bottom-right corner;
   //           fill and mark colour a neutral piece (player null); size is the
   //           disc's diameter as a fraction of a cell (default 0.84);
   //           offset: [dx, dy] moves the disc off the cell's centre, in

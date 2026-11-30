@@ -240,6 +240,7 @@ export default {
                                     //   image: URL drawn instead of a disc (e.g. a chess piece);
                                     //   a neutral piece has player null and its own fill (and mark)
                                     //   rotate: degrees to turn an image (180: upside down);
+                                    //   opacity: 0-1 to fade an image (default opaque);
                                     //   size: disc diameter as a fraction of a cell (default 0.84);
                                     //   offset: [dx, dy], the disc's centre from the cell's, in
                                     //   cells (board axes), e.g. checkers along a point;
