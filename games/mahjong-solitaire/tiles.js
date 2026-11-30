@@ -227,6 +227,31 @@ const art = (t, indices, c) => {
   return cache.get(key).cloneNode(true);
 };
 
+// The outline of a tile's body: its rounded face swept DEPTH down and to the
+// right, so the rounded top right and bottom left corners join the back
+// corners along lines at 45 degrees, as on a real tile.
+const EDGE = 0.5;
+const RADIUS = 6;
+const BODY_PATH = (() => {
+  const [x0, y0, x1, y1, r, d] = [EDGE, EDGE, TILE_W - EDGE, TILE_H - EDGE, RADIUS, DEPTH];
+  const k = r * (1 - Math.SQRT1_2);   // a corner's 45-degree point, in from the box's corner
+  const f = (n) => +n.toFixed(2);
+  return [
+    `M${f(x0 + r)} ${f(y0)}H${f(x1 - r)}`,
+    `A${r} ${r} 0 0 1 ${f(x1 - k)} ${f(y0 + k)}`,
+    `L${f(x1 - k + d)} ${f(y0 + k + d)}`,
+    `A${r} ${r} 0 0 1 ${f(x1 + d)} ${f(y0 + r + d)}`,
+    `V${f(y1 - r + d)}`,
+    `A${r} ${r} 0 0 1 ${f(x1 - r + d)} ${f(y1 + d)}`,
+    `H${f(x0 + r + d)}`,
+    `A${r} ${r} 0 0 1 ${f(x0 + k + d)} ${f(y1 - k + d)}`,
+    `L${f(x0 + k)} ${f(y1 - k)}`,
+    `A${r} ${r} 0 0 1 ${f(x0)} ${f(y1 - r)}`,
+    `V${f(y0 + r)}`,
+    `A${r} ${r} 0 0 1 ${f(x0 + r)} ${f(y0)}Z`,
+  ].join("");
+})();
+
 // A whole tile as a <g> at its place: the body, the face and its drawing.
 // `style` is a key of TILE_STYLES or a style object; a picked tile is drawn
 // in the style's picked color.
@@ -234,12 +259,11 @@ export function tileNode(t, { indices = true, style = DEFAULT_TILE_STYLE, picked
   const c = styleOf(style);
   const face = picked ? c.picked : c.levels[Math.min(t.z, c.levels.length - 1)];
   const g = svgEl("g", { transform: `translate(${tileX(t)} ${tileY(t)})` });
-  const [w, h, d] = [TILE_W - 0.5, TILE_H - 0.5, DEPTH];
-  g.append(svgEl("path", {
-    d: `M3 0.5H${w - 3}L${w + d} ${d + 3}V${h + d}H${d + 3}L0.5 ${h - 3}Z`,
-    fill: c.body, stroke: c.bodyEdge, "stroke-width": 1, "stroke-linejoin": "round",
+  g.append(svgEl("path", { d: BODY_PATH, fill: c.body, stroke: c.bodyEdge, "stroke-width": 1 }));
+  g.append(svgEl("rect", {
+    x: EDGE, y: EDGE, width: TILE_W - 2 * EDGE, height: TILE_H - 2 * EDGE, rx: RADIUS,
+    fill: face, stroke: c.faceEdge, "stroke-width": 1, class: "mj-face",
   }));
-  g.append(svgEl("rect", { x: 0.5, y: 0.5, width: TILE_W - 1, height: TILE_H - 1, rx: 6, fill: face, stroke: c.faceEdge, "stroke-width": 1, class: "mj-face" }));
   g.append(art(t, indices, c));
   return g;
 }
