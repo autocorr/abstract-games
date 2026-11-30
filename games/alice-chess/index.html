@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alice Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    V. R. Parton invented <i>Alice Chess</i> in 1953, naming it for the heroine of Lewis Carroll's <i>Through the Looking-Glass</i>.
+    It is played on two boards, A and B, and every piece that moves passes through the looking glass to the other board.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    Here one board shows both: a square never holds a piece on each board.
+    Pieces on board B are drawn translucent.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i> on board A; board B begins empty.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move a piece as in <i>Chess</i> on the board it stands on, then transfer it to the same square on the other board.
+    <b>The square it transfers to must be empty.</b>
+  </p>
+  <p>
+    <b>Two boards:</b> Pieces on the other board play no part in a move: they neither block it nor can be captured.
+    A capture takes a piece on the mover's board, and the capturing piece then transfers as usual.
+  </p>
+  <p>
+    <b>Check:</b> A King is in check only from pieces on its own board.
+    Your move may not leave you in check on the board you moved on, before the transfer, nor on either board after it.
+    So a King can't escape check by transferring, and a piece pinned on its board stays pinned.
+  </p>
+  <p>
+    <b>Other rules:</b> Castle on board A as in <i>Chess</i>; the King and Rook both transfer, so their squares on board B must be empty.
+    A Pawn reaching the last rank promotes, and the new piece transfers.
+    There is no en passant.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmate.
+    Stalemate is a draw, as are 50 moves each without a capture or pawn move and the same position occurring three times.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    A piece that has just moved stands on the other board, out of reach of the pieces it moved among.
+    A check often comes from a piece arriving on your King's board, and a piece arriving there can also block one.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

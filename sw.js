@@ -56,6 +56,8 @@ const FILES = [
   "common/ui/settings.js",
   "common/ui/setup.js",
   "games.js",
+  "games/alice-chess/game.js",
+  "games/alice-chess/index.html",
   "games/aperture/game.js",
   "games/aperture/index.html",
   "games/backgammon/ai.js",
