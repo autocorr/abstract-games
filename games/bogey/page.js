@@ -64,6 +64,8 @@ export function mountBogey(root = document.body) {
   let selected = null;       // the hand index of the card you are placing
   let history = [];          // states before each play or discard this turn
   let message = "";
+  let note = "";             // the bogey's turn, told on the board itself
+  let fresh = 0;             // cards just drawn, at the end of the hand
   let newBest = false;
   let metrics = null;        // { layout, w, gap, maxColH, discardPile } from the last fit
 
@@ -78,7 +80,8 @@ export function mountBogey(root = document.body) {
   ui.table = h("div", { class: "bo-table" });
   ui.hand = h("div", { class: "bo-hand" });
   ui.actions = h("div", { class: "bo-actions" });
-  ui.tableWrap = h("div", { class: "board-wrap bo-wrap" }, ui.table, ui.hand, ui.actions);
+  ui.note = h("div", { class: "bo-note", "aria-live": "polite" });
+  ui.tableWrap = h("div", { class: "board-wrap bo-wrap" }, ui.table, ui.hand, ui.note, ui.actions);
   ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
 
   const stat = (label) => {
@@ -119,6 +122,8 @@ export function mountBogey(root = document.body) {
     selected = null;
     history = [];
     message = "";
+    note = "";
+    fresh = 0;
     newBest = false;
     render();
   }
@@ -133,6 +138,8 @@ export function mountBogey(root = document.body) {
   function onHandCard(i) {
     if (s.phase !== "play") return;
     selected = selected === i ? null : i;
+    note = "";
+    fresh = 0;
     render();
   }
 
@@ -141,10 +148,13 @@ export function mountBogey(root = document.body) {
     if (!card || !targets(s.columns, card).includes(col)) return;
     if (s.phase === "bogey") {
       message = `The bogey's ${cardText(card)} went to ${where(s.columns, col)}.`;
+      const held = s.hand.length;
       placeBogey(s, col, Math.random);
-      afterBogey();
+      afterBogey(held);
       return;
     }
+    note = "";
+    fresh = 0;
     const before = structuredClone(s);
     message = `You played the ${cardText(card)} to ${where(s.columns, col)}.`;
     play(s, selected, col);
@@ -160,6 +170,8 @@ export function mountBogey(root = document.body) {
     message = `You discarded the ${cardText(s.hand[selected])}.`;
     discard(s, selected);
     history.push(before);
+    note = "";
+    fresh = 0;
     selected = null;
     render();
   }
@@ -168,6 +180,8 @@ export function mountBogey(root = document.body) {
     if (!history.length || s.phase !== "play") return;
     s = history.pop();
     selected = null;
+    note = "";
+    fresh = 0;
     message = "Took back your last card.";
     render();
   }
@@ -177,26 +191,40 @@ export function mountBogey(root = document.body) {
     selected = null;
     history = [];
     const result = endTurn(s, Math.random);
+    fresh = 0;
     if (result === "skip") {
       message = "The deck and the discards are empty, so the bogey skips its turn.";
+      note = message;
     } else if (result === "lost") {
       message = `The bogey turned up the ${cardText(s.bogey)}, and it has nowhere to go.`;
+      note = message;
       finish();
     } else {
       const t = targets(s.columns, s.bogey);
       if (t.length === 1) {
         message = `The bogey's ${cardText(s.bogey)} went to ${where(s.columns, t[0])}, its only place.`;
+        const held = s.hand.length;
         placeBogey(s, t[0], Math.random);
-        afterBogey();
+        afterBogey(held);
         return;
       }
       message = "";
+      note = `The bogey turned up the ${cardText(s.bogey)}. Click a highlighted column for it.`;
     }
     render();
   }
 
-  function afterBogey() {
-    if (s.phase === "over") finish();
+  // After the bogey's card is placed: the game is won, or you have drawn
+  // back up for your next turn.
+  function afterBogey(held) {
+    if (s.phase === "over") {
+      finish();
+      note = "";
+    } else {
+      fresh = s.hand.length - held;
+      const drew = fresh ? ` You drew ${plural(fresh, "card")}.` : s.hand.length < s.handSize ? " There were no cards to draw." : "";
+      note = message + drew;
+    }
     render();
   }
 
@@ -292,7 +320,7 @@ export function mountBogey(root = document.body) {
       }
       hand.push(h("div", { class: "bo-slot" }, cardButton(card, {
         onclick: () => onHandCard(i), disabled: s.phase !== "play", selected: selected === i,
-        label: cardName(card),
+        label: cardName(card), extra: i >= s.hand.length - fresh ? " fresh" : "",
       })));
     }
     const deck = pile("Deck", s.deck.length, { card: s.phase === "bogey" || (s.phase === "over" && !s.won) ? s.bogey : null });
@@ -302,6 +330,7 @@ export function mountBogey(root = document.body) {
     }
     ui.hand.replaceChildren(...parts);
     ui.tableWrap.classList.toggle("finished", s.phase === "over");
+    ui.tableWrap.classList.toggle("bogey-turn", s.phase === "bogey");
   }
 
   function renderActions() {
@@ -315,6 +344,8 @@ export function mountBogey(root = document.body) {
         h("button", { class: "btn primary", onclick: onEndTurn }, "End turn"));
     }
     ui.actions.replaceChildren(...buttons);
+    ui.note.textContent = note;
+    ui.note.hidden = !note;
   }
 
   function render() {

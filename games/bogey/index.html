@@ -105,10 +105,16 @@
     text-align: center;
     white-space: nowrap;
   }
+  .bo-note { max-width: 36em; margin-top: 16px; text-align: center; font-size: 14px; font-weight: 600; }
+  .bo-note:not([hidden]) + .bo-actions { margin-top: 8px; }
+  .bo-wrap.bogey-turn .bo-hand-cards .bo-face { opacity: 0.45; }
+  .bo-card.fresh { animation: bo-fresh 1.6s ease; }
+  @keyframes bo-fresh { 0%, 40% { outline: 3px solid #009e73; outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
   .bo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 40px; margin-top: 18px; }
   .bo-wrap.finished .bo-hand { opacity: 0.8; }
   @media (prefers-reduced-motion: reduce) {
     .bo-card { transition: none; }
+    .bo-card.fresh { animation: none; }
   }
 
   .bo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
