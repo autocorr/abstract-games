@@ -33,6 +33,13 @@ const NARROW_RESERVE_PX = 110;
 
 const startsWith = (move, prefix) => prefix.every((id, i) => move[i] === id);
 
+// The magnifier shown above a finger dragging a stone (Confirm moves): its
+// diameter in px, how much it enlarges the board, and how far above the
+// touch point its bottom edge sits.
+const LOUPE_PX = 140;
+const LOUPE_ZOOM = 2;
+const LOUPE_LIFT = 56;
+
 // ---- mount -------------------------------------------------------------
 
 export function mount(game, { root = document.body } = {}) {
@@ -52,6 +59,8 @@ export function mount(game, { root = document.body } = {}) {
   let lineResult = null;   // outcome at the end of the line
   let lastInfo = null;
   let selection = [];
+  let pending = null;      // Confirm moves: the cell chosen for a stone, not yet played
+  let drag = null;         // Confirm moves: { pointerId, cells, touch } while a stone is dragged
   let thinking = false;
   let aiGeneration = 0;
   let chanceTimer = null;
@@ -116,6 +125,7 @@ export function mount(game, { root = document.body } = {}) {
     onPieceStyle(v) { settings.pieceStyle = v; persist(); render(); },
     onLabels(v) { settings.labels = v; persist(); render(); },
     onDecor(v) { settings.decor = v; persist(); showBoard(renderer.rotation); render(); },
+    onConfirm(v) { settings.confirm = v; persist(); pending = null; render(); },
     extraRows: [choiceRow("Theme", THEMES, loadTheme(), setTheme).node],
   });
   ui.optionControls = setup.optionControls;
@@ -192,6 +202,7 @@ export function mount(game, { root = document.body } = {}) {
       loadCursor();
     }
     selection = [];
+    pending = null;
     errorText = "";
     if (renderer.board !== board) showBoard(renderer.rotation);
     writeHash(settings.options, line);
@@ -226,6 +237,7 @@ export function mount(game, { root = document.body } = {}) {
       loadCursor();
     }
     selection = [];
+    pending = null;
     errorText = "";
     writeHash(settings.options, line);
     render();
@@ -247,6 +259,7 @@ export function mount(game, { root = document.body } = {}) {
     line = { moves: next.moves, cursor: next.cursor };
     lastInfo = info;
     selection = [];
+    pending = null;
     writeHash(settings.options, line);
     render();
     advance();
@@ -329,6 +342,12 @@ export function mount(game, { root = document.body } = {}) {
 
   function onCellClick(id) {
     if (!isHumanTurn()) return;
+    // Confirm moves: a tap only chooses the cell; Place plays it.
+    if (confirming() && placeable().has(id)) {
+      pending = id;
+      render();
+      return;
+    }
     const cellMoves = game.legalMoves(state).filter(Array.isArray);
 
     // Clicking the last selected cell again commits a complete move that is
@@ -357,6 +376,75 @@ export function mount(game, { root = document.body } = {}) {
     }
     selection = candidate;
     render();
+  }
+
+  // ---- Confirm moves (game.placementAid) ----
+  // A tap or a drag chooses the cell for a stone, shown there until Place
+  // plays it or Cancel drops it. A drag moves the stone with the pointer; on
+  // touch, a magnifier above the finger shows the board under it.
+
+  const confirming = () => !!game.placementAid && settings.confirm === "on";
+  // Cells a single-cell move may go to.
+  const placeable = () => new Set(isHumanTurn() ? game.legalMoves(state).filter((m) => Array.isArray(m) && m.length === 1).map((m) => m[0]) : []);
+
+  ui.loupe = h("div", { class: "loupe", hidden: true, "aria-hidden": "true" });
+  document.body.append(ui.loupe);
+  let loupeStale = true;   // the board has been redrawn since the loupe copied it
+
+  ui.board.addEventListener("pointerdown", (e) => {
+    if (!confirming() || e.button > 0) return;
+    const cells = placeable();
+    if (!cells.size) return;
+    drag = { pointerId: e.pointerId, cells, touch: e.pointerType !== "mouse" };
+    ui.board.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    dragTo(e);
+  });
+  ui.board.addEventListener("pointermove", (e) => {
+    if (drag && e.pointerId === drag.pointerId) dragTo(e);
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    ui.board.addEventListener(type, (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      drag = null;
+      ui.loupe.hidden = true;
+    });
+  }
+
+  // Move the dragged stone to the cell under the pointer, if it may go there.
+  function dragTo(e) {
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = hit && hit.closest(".cell");
+    if (cell && ui.board.contains(cell)) {
+      const id = Number(cell.dataset.id);
+      if (drag.cells.has(id) && id !== pending) {
+        pending = id;
+        render();
+      }
+    }
+    if (drag.touch) showLoupe(e.clientX, e.clientY);
+  }
+
+  // A copy of the board, enlarged around the touch point, above the finger
+  // (or below it near the top of the screen).
+  function showLoupe(x, y) {
+    const ctm = ui.board.getScreenCTM();
+    if (!ctm) return;
+    if (loupeStale || !ui.loupe.firstChild) {
+      const copy = ui.board.cloneNode(true);
+      copy.removeAttribute("aria-label");
+      copy.removeAttribute("role");
+      ui.loupe.replaceChildren(copy);
+      loupeStale = false;
+    }
+    const p = new DOMPoint(x, y).matrixTransform(ctm.inverse());
+    const w = LOUPE_PX / (Math.hypot(ctm.a, ctm.b) * LOUPE_ZOOM);
+    ui.loupe.firstChild.setAttribute("viewBox", `${p.x - w / 2} ${p.y - w / 2} ${w} ${w}`);
+    let top = y - LOUPE_LIFT - LOUPE_PX;
+    if (top < 4) top = y + LOUPE_LIFT;
+    const left = Math.max(4, Math.min(window.innerWidth - LOUPE_PX - 4, x - LOUPE_PX / 2));
+    ui.loupe.style.cssText = `left:${left}px;top:${top}px;width:${LOUPE_PX}px;height:${LOUPE_PX}px`;
+    ui.loupe.hidden = false;
   }
 
   // A hand slot: select it to drop that piece (its moves are [slot, to]),
@@ -403,18 +491,27 @@ export function mount(game, { root = document.body } = {}) {
       : [];
     const lastMove = line.moves[line.cursor - 1];
     const pieces = piecesOf(game, state, settings.pieceStyle, currentScheme());
+    const showPending = pending !== null && isHumanTurn();
+    if (showPending) pieces.push({ id: pending, player: game.toMove(state) });
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
       markers: lastMove === undefined ? [] : game.markers ? game.markers(state, lastMove, lastInfo) : defaultMarkers(),
-      selected: selection.filter((id) => id < board.size),   // not hand slots
+      selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
       targets,
     });
+    loupeStale = true;
     renderHands(legal);
     ui.board.classList.toggle("locked", !isHumanTurn());
+    ui.board.classList.toggle("placing", confirming());
 
     // Special (string) moves as buttons on a human turn.
     ui.actions.replaceChildren();
+    if (showPending) {
+      ui.actions.append(
+        h("button", { class: "btn primary", onclick: () => playMove([pending]) }, "Place"),
+        h("button", { class: "btn", onclick: () => { pending = null; render(); } }, "Cancel"));
+    }
     if (isHumanTurn()) {
       for (const m of legal.filter((x) => typeof x === "string")) {
         ui.actions.append(h("button", { class: "btn primary", onclick: () => playMove(m) }, moveLabel(game, state, m)));

@@ -369,6 +369,33 @@ svg.board, .game-card svg { filter: var(--board-filter); }
 .cell:hover { filter: brightness(1.15); }
 .board.locked .cell { cursor: default; }
 .board.locked .cell:hover { filter: none; }
+/* Confirm moves (see shell.js): the board takes drags, not scrolls, and a
+   magnifier follows a finger dragging a stone. */
+svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: none; }
+.loupe {
+  position: fixed;
+  z-index: 50;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+  border: 2px solid var(--accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.loupe svg.board { width: 100%; height: 100%; }
+/* The touch point, at the magnifier's centre. */
+.loupe::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1px solid #0e0f13;
+}
 
 /* ---- turn card -------------------------------------------------------- */
 

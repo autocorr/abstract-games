@@ -232,6 +232,10 @@ export default {
   pieceLabels,                      // e.g. "Group sizes": the pieces carry labels, and Setup
                                     //   offers Show / Hide for them (saved, no new game)
   pieceLabelsDefault,               // "off": the labels start hidden (default "on")
+  placementAid,                     // true: Setup offers Confirm moves (Off / On, saved, off by
+                                    //   default): a single-cell move is chosen by a tap or by
+                                    //   dragging a stone (with a magnifier above a finger), and
+                                    //   played with Place
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
   piecesOf(state, style, scheme),   // -> [{ id, player, label?, image? }]; default reads state.cells;
@@ -396,7 +400,7 @@ sections are open is saved site-wide. Settings are saved per game in
 `localStorage` (`common/ui/settings.js`); option changes start a new game
 at once, and a link's options become the saved ones. Display settings
 (colour scheme, piece style, Show / Hide for a game's `pieceLabels` and
-`optionalDecor`) only redraw, and stay out of the URL.
+`optionalDecor`, Confirm moves for a `placementAid` game) only redraw, and stay out of the URL.
 
 A board whose cells fill a rectangle (square grids) sits on a framing panel;
 other shapes (hexagons, diamonds, Cairo patches) are drawn straight on the
