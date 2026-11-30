@@ -16,7 +16,7 @@ export const INDEX_STRIP = 0.4;
 export const BACK_STRIP = 0.13;
 
 // Card styles, the first the default: the colors of the face and the back,
-// and the ink of each suit with two suit colors and with four. Orange
+// and the ink of each suit with two suit colors and with four. Day
 // uses the colorblind-safe Okabe-Ito palette; on Night's dark faces its vermilion and
 // blue are lifted a little to stay legible.
 const LIGHT = { face: "#fdfcf8", edge: "rgba(0, 0, 0, 0.25)", back: "#2d4a7a", backEdge: "#1b2f52", backLine: "#6382b5" };
@@ -28,7 +28,7 @@ export const CARD_STYLES = {
     two: two("#1d1d1f", "#c62828"), four: { S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" },
   },
   okabe: {
-    name: "Orange", ...LIGHT,
+    name: "Day", ...LIGHT,
     two: two("#1d1d1f", "#d55e00"), four: { S: "#1d1d1f", H: "#d55e00", D: "#0072b2", C: "#009e73" },
   },
   night: {
