@@ -6,7 +6,6 @@
 // beside it, and a large suit below.
 
 import { svgEl } from "../../common/ui/dom.js";
-import { isRed } from "./rules.js";
 
 export const CARD_W = 100;
 export const CARD_H = 140;
@@ -16,21 +15,30 @@ export const ASPECT = CARD_H / CARD_W;
 export const INDEX_STRIP = 0.4;
 export const BACK_STRIP = 0.13;
 
-// Card styles, the first the default: the ink of each suit, and optionally
-// the colors of the face and the back. The Okabe-Ito styles use that
-// colorblind-safe palette; on the dark Night faces its vermilion and blue are
-// lifted a little to stay legible.
+// Card styles, the first the default: the colors of the face and the back,
+// and the ink of each suit with two suit colors and with four. Okabe-Ito
+// uses that colorblind-safe palette; on Night's dark faces its vermilion and
+// blue are lifted a little to stay legible.
 const LIGHT = { face: "#fdfcf8", edge: "rgba(0, 0, 0, 0.25)", back: "#2d4a7a", backEdge: "#1b2f52", backLine: "#6382b5" };
 const NIGHT = { face: "#1c1f25", edge: "rgba(255, 255, 255, 0.22)", back: "#0b3a5c", backEdge: "#04192a", backLine: "#3a9ad9" };
-const suitInk = (inks) => (card) => inks[card.suit];
+const two = (black, red) => ({ S: black, C: black, H: red, D: red });
 export const CARD_STYLES = {
-  classic: { name: "Two colors", ...LIGHT, ink: (card) => (isRed(card) ? "#c62828" : "#1d1d1f") },
-  four: { name: "Four colors", ...LIGHT, ink: suitInk({ S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" }) },
-  okabe: { name: "Okabe-Ito", ...LIGHT, ink: suitInk({ S: "#1d1d1f", H: "#d55e00", D: "#0072b2", C: "#009e73" }) },
-  night: { name: "Night", ...NIGHT, ink: (card) => (isRed(card) ? "#e8692a" : "#3a9ad9") },
-  nightFour: { name: "Night, four colors", ...NIGHT, ink: suitInk({ S: "#d8dde6", H: "#e8692a", D: "#3a9ad9", C: "#1fb386" }) },
+  classic: {
+    name: "Classic", ...LIGHT,
+    two: two("#1d1d1f", "#c62828"), four: { S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" },
+  },
+  okabe: {
+    name: "Okabe-Ito", ...LIGHT,
+    two: two("#1d1d1f", "#d55e00"), four: { S: "#1d1d1f", H: "#d55e00", D: "#0072b2", C: "#009e73" },
+  },
+  night: {
+    name: "Night", ...NIGHT,
+    two: two("#3a9ad9", "#e8692a"), four: { S: "#d8dde6", H: "#e8692a", D: "#3a9ad9", C: "#1fb386" },
+  },
 };
 export const DEFAULT_CARD_STYLE = "classic";
+export const SUIT_COLORS = [2, 4];
+export const DEFAULT_SUIT_COLORS = 2;
 
 const styleOf = (key) => CARD_STYLES[key] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
 
@@ -50,9 +58,9 @@ function suit(s, x, y, size, color) {
 }
 
 // The face of `card` as a <g> in a CARD_W x CARD_H box at the origin.
-export function cardFace(card, styleKey = DEFAULT_CARD_STYLE) {
+export function cardFace(card, styleKey = DEFAULT_CARD_STYLE, suitColors = DEFAULT_SUIT_COLORS) {
   const style = styleOf(styleKey);
-  const ink = style.ink(card);
+  const ink = (suitColors === 4 ? style.four : style.two)[card.suit];
   const rank = LETTERS[card.rank] ?? String(card.rank);
   const g = svgEl("g");
   g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 9, fill: style.face, stroke: style.edge, "stroke-width": 2 }));
@@ -81,9 +89,9 @@ export function cardBack(styleKey = DEFAULT_CARD_STYLE) {
 }
 
 // A whole <svg> for one card, face up (or face down for null).
-export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE) {
+export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE, suitColors = DEFAULT_SUIT_COLORS) {
   const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: "sp-face", "aria-hidden": "true" });
-  svg.append(card ? cardFace(card, styleKey) : cardBack(styleKey));
+  svg.append(card ? cardFace(card, styleKey, suitColors) : cardBack(styleKey));
   return svg;
 }
 

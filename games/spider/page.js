@@ -13,7 +13,9 @@ import {
   COLUMNS, DEFAULT_SUITS, RUNS, SUIT_COUNTS, canDeal, canLift, canMove, cardName, deal, deals, move, newGame,
   runStart, targets,
 } from "./rules.js";
-import { ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, INDEX_STRIP, cardSvg } from "./cards.js";
+import {
+  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, cardSvg,
+} from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -50,7 +52,10 @@ function loadSettings() {
     best[n] = Number.isFinite(stored.best?.[n]) ? stored.best[n] : null;
   }
   return {
-    cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
+    // Earlier versions had four-color styles of their own.
+    cards: stored.cards in CARD_STYLES ? stored.cards : stored.cards === "nightFour" ? "night" : DEFAULT_CARD_STYLE,
+    suitColors: SUIT_COLORS.includes(stored.suitColors) ? stored.suitColors
+      : stored.cards === "four" || stored.cards === "nightFour" ? 4 : DEFAULT_SUIT_COLORS,
     suits: SUIT_COUNTS.includes(stored.suits) ? stored.suits : DEFAULT_SUITS,
     wins,
     best,
@@ -81,7 +86,7 @@ export function mountSpider(root = document.body) {
   let cycle = null;          // the last tap's move: { id, from, index, order, k, depth }
   let drag = null;           // a press on a card: { col, index, x, y, ... } and, once moving, its layer
   let suppressClickUntil = 0;
-  let metrics = null;        // { w, gap, colH } from the last fit
+  let metrics = null;        // { w, gap, maxColH, wide } from the last fit
 
   // ---- DOM ----
   root.classList.add("game");
@@ -114,11 +119,18 @@ export function mountSpider(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
+  // Four suit colors only differ from two in a Hard deal, so the row is off
+  // for the others.
+  const suitColorsRow = choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })),
+    settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); });
+  const syncSuitColors = () => suitColorsRow.control.disable(() => settings.suits !== 4);
+  syncSuitColors();
   const setupNode = h("div", { class: "setup" },
     choiceRow("Difficulty", DIFFICULTIES, settings.suits,
-      (v) => { settings.suits = Number(v); persist(); start(); }).node,
+      (v) => { settings.suits = Number(v); persist(); syncSuitColors(); start(); }).node,
     choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
       (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+    suitColorsRow.node,
     choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
   ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
   const rulesTemplate = document.getElementById("rules");
@@ -427,7 +439,21 @@ export function mountSpider(root = document.body) {
     return { d, u };
   }
 
-  function columnNode(i) {
+  const face = (card) => cardSvg(card, settings.cards, settings.suitColors);
+
+  // The column height: room for the longest column at full step (and at
+  // least a few cards more than the deal), up to the height there is.
+  function columnHeight() {
+    const cardH = metrics.w * ASPECT;
+    const full = (col) => {
+      const down = col.filter((c) => !c.up).length;
+      return cardH * (1 + down * BACK_STRIP + Math.max(0, col.length - down - 1) * INDEX_STRIP);
+    };
+    const least = cardH * (1 + 5 * BACK_STRIP + 4 * INDEX_STRIP);
+    return Math.floor(Math.min(metrics.maxColH, Math.max(least, ...s.columns.map(full))));
+  }
+
+  function columnNode(i, colH) {
     const m = metrics;
     const col = s.columns[i];
     const cardH = m.w * ASPECT;
@@ -437,16 +463,16 @@ export function mountSpider(root = document.body) {
       return node;
     }
     const down = col.filter((c) => !c.up).length;
-    const { d, u } = steps(down, col.length - down, cardH, m.colH);
+    const { d, u } = steps(down, col.length - down, cardH, colH);
     const start = runStart(col);
     let y = 0;
     col.forEach((card, j) => {
       const attrs = { class: "sp-card", style: `top: ${y}px`, "data-id": card.id, "data-col": i, "data-index": j };
       if (card.up && j >= start) {
         node.append(h("button", { type: "button", ...attrs, class: "sp-card lift", "aria-label": `Move the ${cardName(card)}` },
-          cardSvg(card, settings.cards)));
+          face(card)));
       } else {
-        node.append(h("div", attrs, cardSvg(card.up ? card : null, settings.cards)));
+        node.append(h("div", attrs, face(card.up ? card : null)));
       }
       y += card.up ? u : d;
     });
@@ -465,12 +491,12 @@ export function mountSpider(root = document.body) {
     const w = metrics.w;
     const n = deals(s);
     ui.stock.replaceChildren(...Array.from({ length: n }, (_, k) =>
-      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, cardSvg(null, settings.cards))));
+      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, face(null))));
     if (!n) ui.stock.append(h("div", { class: "sp-slot" }));
     ui.stock.disabled = !n || s.won;
     ui.stock.setAttribute("aria-label", n ? `Deal (${n} left)` : "Stock empty");
     ui.done.replaceChildren(...s.done.map((suit, k) =>
-      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, cardSvg({ suit, rank: 13 }, settings.cards))));
+      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, face({ suit, rank: 13 }))));
     if (!s.done.length) ui.done.append(h("div", { class: "sp-slot" }));
     ui.undo.disabled = !history.length;
   }
@@ -481,9 +507,10 @@ export function mountSpider(root = document.body) {
     const t = ui.tableWrap.style;
     t.setProperty("--sp-w", `${m.w}px`);
     t.setProperty("--sp-gap", `${m.gap}px`);
-    t.setProperty("--sp-col-h", `${m.colH}px`);
+    const colH = columnHeight();
+    t.setProperty("--sp-col-h", `${colH}px`);
     ui.layer.style.setProperty("--sp-w", `${m.w}px`);
-    const nodes = Array.from({ length: COLUMNS }, (_, i) => columnNode(i));
+    const nodes = Array.from({ length: COLUMNS }, (_, i) => columnNode(i, colH));
     if (s.won) {
       nodes.push(h("div", { class: "sp-win" },
         h("b", {}, "You win!"),
@@ -536,15 +563,15 @@ export function mountSpider(root = document.body) {
     const byH = (availH - 2 * gap) / (depth + ASPECT);
     const w = Math.floor(Math.max(MIN_CARD_W, Math.min(MAX_CARD_W, byW, byH)));
     const cardH = w * ASPECT;
-    // The columns take the rest of the height, so the bar sits low.
-    const colH = Math.floor(Math.max(cardH * 3, availH - cardH - 2 * gap));
-    return { w, gap, colH, wide };
+    // Columns may grow into the rest of the height.
+    const maxColH = Math.floor(Math.max(cardH * 3, availH - cardH - 3.5 * gap));
+    return { w, gap, maxColH, wide };
   }
 
   function fitTable() {
     const m = measure();
     if (!m) return;
-    if (metrics && m.w === metrics.w && m.colH === metrics.colH && m.gap === metrics.gap && m.wide === metrics.wide) return;
+    if (metrics && m.w === metrics.w && m.maxColH === metrics.maxColH && m.gap === metrics.gap && m.wide === metrics.wide) return;
     metrics = m;
     if (s && !drag) renderBoard();
   }
