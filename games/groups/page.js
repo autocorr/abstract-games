@@ -4,7 +4,7 @@
 // cards are in view, stops while paused or while the page is hidden, and
 // stops for good when no group is left.
 
-import { DECKS, FEATURES, TABLE_SIZE, feature, isGroup, isOver, newGame, pick } from "./rules.js";
+import { DECKS, FEATURES, TABLE_SIZE, dealMore, feature, isGroup, isOver, newGame, pick } from "./rules.js";
 import { SCHEMES, DEFAULT_SCHEME, cardSvg } from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
@@ -20,7 +20,8 @@ const MAX_CARD_W = 210;
 const FOUND_MS = 380;    // how long a found group shows before it is taken
 const WRONG_MS = 520;    // how long a wrong pick shakes before it clears
 
-// ---- settings: deck, scheme and best times, saved in localStorage ----
+// ---- settings: deck, auto-deal, scheme and best times (per deck and
+// auto-deal), saved in localStorage ----
 
 function loadSettings() {
   let stored = {};
@@ -31,6 +32,7 @@ function loadSettings() {
   }
   return {
     deck: stored.deck in DECKS ? stored.deck : "full",
+    autoDeal: stored.autoDeal === "off" ? "off" : "on",
     scheme: stored.scheme in SCHEMES ? stored.scheme : DEFAULT_SCHEME,
     best: stored.best && typeof stored.best === "object" ? stored.best : {},
   };
@@ -116,14 +118,18 @@ export function mountGroups(root = document.body) {
   ui.deck = stat("Deck");
   ui.status = h("div", { class: "status", "aria-live": "polite" });
   ui.pause = h("button", { class: "btn", onclick: () => setPaused(!paused) }, "Pause");
+  // Without auto-deal: claim there is no group and deal three more.
+  ui.deal = h("button", { class: "btn", onclick: onDeal }, "Deal three");
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Game" },
     h("div", { class: "g-stats" }, ui.time.node, ui.found.node, ui.wrong.node, ui.deck.node),
     ui.status,
-    h("div", { class: "turn-buttons" }, ui.pause, h("button", { class: "btn", onclick: () => start() }, "New game")));
+    h("div", { class: "turn-buttons" }, ui.deal, ui.pause, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
   const setupNode = h("div", { class: "setup" },
     choiceRow("Deck", Object.entries(DECKS).map(([value, d]) => ({ value, label: d.name })), settings.deck,
       (v) => { settings.deck = v; persist(); start(); }).node,
+    choiceRow("Auto-deal", [{ value: "on", label: "On" }, { value: "off", label: "Off" }], settings.autoDeal,
+      (v) => { settings.autoDeal = v; persist(); start(); }).node,
     choiceRow("Colors", Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.name })), settings.scheme,
       (v) => { settings.scheme = v; persist(); renderTable(); }).node,
     choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
@@ -143,7 +149,7 @@ export function mountGroups(root = document.body) {
   function start() {
     for (const t of timers) clearTimeout(t);
     timers = [];
-    s = newGame(settings.deck);
+    s = newGame(settings.deck, Math.random, { autoDeal: settings.autoDeal === "on" });
     selected = [];
     busy = false;
     elapsed = 0;
@@ -196,14 +202,28 @@ export function mountGroups(root = document.body) {
     }
   }
 
+  // Best times are kept per deck, and apart for dealing by hand.
+  const bestKey = () => s.deckKind + (s.autoDeal ? "" : "-manual");
+
+  function onDeal() {
+    if (busy || paused || finished || s.autoDeal || !s.deck.length) return;
+    const { ok } = dealMore(s);
+    message = ok ? "No group indeed, so three more cards were dealt." : "There is a group on the table: that counts as a wrong guess.";
+    if (ok) {
+      if (isOver(s)) finish();
+      renderTable();
+    }
+    render();
+  }
+
   function finish() {
     stopClock();
     finished = true;
     const time = Math.round(elapsed);
-    const best = settings.best[s.deckKind];
+    const best = settings.best[bestKey()];
     newBest = !best || time < best.time;
     if (newBest) {
-      settings.best[s.deckKind] = { time, wrong: s.wrong };
+      settings.best[bestKey()] = { time, wrong: s.wrong };
       persist();
     }
   }
@@ -255,6 +275,8 @@ export function mountGroups(root = document.body) {
     renderClock();
     ui.pause.textContent = paused ? "Resume" : "Pause";
     ui.pause.disabled = finished;
+    ui.deal.hidden = s.autoDeal;
+    ui.deal.disabled = finished || paused || !s.deck.length;
     ui.tableWrap.classList.toggle("paused", paused);
     ui.pauseCover.hidden = !paused;
     ui.tableWrap.classList.toggle("finished", finished);
@@ -263,21 +285,21 @@ export function mountGroups(root = document.body) {
 
   function statusNodes() {
     if (finished) {
-      const best = settings.best[s.deckKind];
+      const best = settings.best[bestKey()];
       const left = s.table.length;
       return [
         h("div", { class: "verdict" }, h("b", {}, `Done in ${formatTime(elapsed, true)}`)),
         h("div", { class: "scoreline" },
           `${plural(s.found.length, "group")} found, ${plural(s.wrong, "wrong guess", "wrong guesses")}` +
           (left ? `; no group among the last ${plural(left, "card")}.` : ".")),
-        h("div", { class: "scoreline" }, newBest ? "A new best time for this deck!" : `Best time for this deck: ${formatTime(best.time, true)}.`),
+        h("div", { class: "scoreline" }, newBest ? "A new best time with these settings!" : `Best time with these settings: ${formatTime(best.time, true)}.`),
       ];
     }
     if (paused) return [h("span", {}, "Paused. The cards are hidden until you resume.")];
-    const best = settings.best[s.deckKind];
+    const best = settings.best[bestKey()];
     return [
-      h("span", {}, message || "Pick three cards that form a group."),
-      best ? h("div", { class: "scoreline" }, `Best time for this deck: ${formatTime(best.time, true)}.`) : null,
+      h("span", {}, message || (s.autoDeal ? "Pick three cards that form a group." : "Pick three cards that form a group, or deal three more if there is none.")),
+      best ? h("div", { class: "scoreline" }, `Best time with these settings: ${formatTime(best.time, true)}.`) : null,
     ];
   }
 

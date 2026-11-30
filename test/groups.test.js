@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DECKS, TABLE_SIZE, feature, features, isGroup, completes, findGroups, hasGroup, newGame, isOver, pick,
+  DECKS, TABLE_SIZE, feature, features, isGroup, completes, findGroups, hasGroup, newGame, isOver, pick, dealMore,
 } from "../games/groups/rules.js";
 import { seededRng } from "../common/rng.js";
 import * as registered from "../games/groups/game.js";
@@ -119,5 +119,42 @@ test("the registry module has the rules and a thumbnail; schemes have three colo
   for (const scheme of Object.values(SCHEMES)) {
     assert.equal(new Set(scheme.colors).size, 3);
     assert.equal(scheme.colorNames.length, 3);
+  }
+});
+
+test("without auto-deal, dealing three more is a claim that there is no group", () => {
+  for (const deck of ["full", "easy"]) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = seededRng(seed);
+      const s = newGame(deck, rng, { autoDeal: false });
+      assert.equal(s.table.length, 12);
+      const total = s.table.length + s.deck.length;
+      let claims = 0;
+      while (!isOver(s)) {
+        if (hasGroup(s.table)) {
+          // A wrong claim now and then: counted, nothing dealt.
+          if (s.deck.length && rng() < 0.1) {
+            const table = s.table.slice();
+            assert.deepEqual(dealMore(s), { ok: false, extra: 0 });
+            assert.deepEqual(s.table, table);
+            claims++;
+          }
+          const groups = findGroups(s.table);
+          const n = s.table.length;
+          const deckEmpty = !s.deck.length;
+          assert.deepEqual(pick(s, groups[Math.floor(rng() * groups.length)]), { ok: true, extra: 0 });
+          // Cards are never added after a pick; a large table shrinks.
+          assert.equal(s.table.length, n > 12 || deckEmpty ? n - 3 : n);
+        } else {
+          const n = s.table.length;
+          assert.deepEqual(dealMore(s), { ok: true, extra: 3 });
+          assert.equal(s.table.length, n + 3);
+        }
+        assert.ok(s.table.length <= 21);
+      }
+      assert.equal(s.wrong, claims);
+      assert.equal(s.found.length * 3 + s.table.length, total);
+      assert.throws(() => dealMore(s));
+    }
   }
 });
