@@ -32,7 +32,7 @@ function loadSettings() {
   }
   return {
     deck: stored.deck in DECKS ? stored.deck : "full",
-    autoDeal: stored.autoDeal === "off" ? "off" : "on",
+    autoDeal: stored.autoDeal === "on" ? "on" : "off",
     scheme: stored.scheme in SCHEMES ? stored.scheme : DEFAULT_SCHEME,
     best: stored.best && typeof stored.best === "object" ? stored.best : {},
   };
