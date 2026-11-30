@@ -227,4 +227,12 @@ export const otherGames = [
     path: "games/coffeehouse/",
     module: "games/coffeehouse/game.js",
   },
+  {
+    id: "alice-chess",
+    title: "Alice Chess",
+    board: "Chessboard",
+    blurb: "Chess on two boards, shown as one: after each move, your piece passes through the looking glass to the same square on the other board. Pieces block, capture and give check only on their own board.",
+    path: "games/alice-chess/",
+    module: "games/alice-chess/game.js",
+  },
 ];
