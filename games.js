@@ -239,6 +239,15 @@ export const otherGames = [
     solitaire: true,
   },
   {
+    id: "mahjong-solitaire",
+    title: "Mahjong Solitaire",
+    board: "144 or 72 Mahjong tiles",
+    blurb: "Take matching pairs of tiles off a layered pile of Mahjong tiles. You may take a tile only when nothing lies on top of it and its left or right side is open.",
+    path: "games/mahjong-solitaire/",
+    module: "games/mahjong-solitaire/game.js",
+    solitaire: true,
+  },
+  {
     id: "turkish-checkers",
     title: "Turkish Checkers",
     board: "Chessboard",
