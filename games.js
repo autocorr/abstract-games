@@ -212,6 +212,15 @@ export const otherGames = [
     solitaire: true,
   },
   {
+    id: "scoundrel",
+    title: "Scoundrel",
+    board: "Deck of 44 cards",
+    blurb: "A solitaire dungeon crawl with a deck of cards: face three of each room's four cards, or avoid the room. A weapon softens the blows of the monsters you fight with it, but then it can fight only monsters no stronger than its last kill.",
+    path: "games/scoundrel/",
+    module: "games/scoundrel/game.js",
+    solitaire: true,
+  },
+  {
     id: "turkish-checkers",
     title: "Turkish Checkers",
     board: "Chessboard",
