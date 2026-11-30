@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Groups</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: cards in three rows (columns of three) or, on narrow
+     screens, three columns; page.js sets the card width and the layout. */
+  .g-wrap { position: relative; width: auto; }
+  .g-table { display: grid; gap: var(--g-gap, 10px); justify-content: center; }
+  .g-table.by-rows { grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-auto-columns: var(--g-card-w, 120px); }
+  .g-table:not(.by-rows) { grid-template-columns: repeat(3, var(--g-card-w, 120px)); }
+  .g-card {
+    width: var(--g-card-w, 120px);
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--g-card-w, 120px) * 0.067);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .g-card:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .g-face { display: block; width: 100%; height: 100%; }
+  .g-card.selected { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-2px); }
+  .g-card.found { outline: 3px solid #009e73; outline-offset: 2px; animation: g-found 0.38s ease forwards; }
+  .g-card.wrong { outline: 3px solid #d55e00; outline-offset: 2px; animation: g-shake 0.45s ease; }
+  @keyframes g-found { to { transform: scale(0.9); opacity: 0.35; } }
+  @keyframes g-shake {
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .g-card { transition: none; }
+    .g-card.found, .g-card.wrong { animation: none; }
+  }
+  .g-wrap.paused .g-table { visibility: hidden; }
+  .g-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .g-cover[hidden] { display: none; }
+  .g-cover p { margin: 0; }
+  .g-wrap.finished .g-card { cursor: default; opacity: 0.75; }
+  .g-wrap.finished .g-card:hover { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+
+  .g-stats { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: var(--space-2); }
+  .g-stat { display: flex; flex-direction: column; gap: 2px; }
+  .g-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .g-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .g-stat:first-child .g-stat-value { font-size: 24px; }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Geneticist Marsha Falco devised this card game in 1974, from cards she drew to record the traits of dogs in her research.
+    Usually a race between players to call out what they see, here it is a solitaire against the clock.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    Each card shows four <i>features</i>, each in one of three kinds:
+    (1) number: one, two or three symbols;
+    (2) shape: circles, triangles or squares;
+    (3) fill: solid, striped or open;
+    (4) color: one of three colors, which you choose in Setup.
+    The full deck has 81 cards, one for every combination.
+    The easy deck has only the 27 solid cards, so only three features vary.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Twelve cards are dealt face up from the shuffled deck, and the clock starts.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Find a <i>group</i> of three cards on the table, and then click its cards to pick them.
+  </p>
+  <p>
+    <b>Group:</b> Three cards form a group if, for each of the four features, they are <b>all the same or all different</b>.
+    For example, one solid black circle, two striped black triangles and three open black squares form a group: the colors are all the same, and the numbers, shapes and fills are all different.
+  </p>
+  <p>
+    <b>Take:</b> A group you pick is taken, and three cards from the deck take its place.
+  </p>
+  <p>
+    <b>Wrong guess:</b> Three cards that are not a group stay on the table, and count as a wrong guess.
+  </p>
+  <p>
+    <b>More cards:</b> Whenever the table holds no group, three more cards are dealt.
+    While the table holds more than twelve cards, a group taken is not replaced.
+  </p>
+  <p>
+    Pause hides the cards and stops the clock, as does leaving the page.
+    Play stops when the deck is empty and the table holds no group.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your score is your time, with your groups and wrong guesses counted beside it.
+    You win if you beat your best time for the deck.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    Any two cards are completed by exactly one card: look for that one on the table.
+    Scan one feature at a time, for example the cards of one color, or all the triangles.
+    Twenty cards may hold no group, but any twenty-one hold at least one.
+  </p>
+</template>
+
+<script type="module">
+  import { mountGroups } from "./page.js";
+  window.app = mountGroups();
+</script>
+</body>
+</html>

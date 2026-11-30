@@ -202,4 +202,13 @@ export const otherGames = [
     module: "games/backgammon/game.js",
     thumbnailPlies: 2,
   },
+  {
+    id: "groups",
+    title: "Groups",
+    board: "Deck of 81 cards",
+    blurb: "A solitaire against the clock: pick three cards whose number, shape, fill and color are each all the same or all different. Groups found and wrong guesses are counted.",
+    path: "games/groups/",
+    module: "games/groups/game.js",
+    solitaire: true,
+  },
 ];
