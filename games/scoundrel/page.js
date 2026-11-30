@@ -7,7 +7,7 @@ import {
   MAX_HEALTH, avoid, canAvoid, canUseWeapon, cardName, cardText, damage, kind, newGame, roomCards, score, take,
   toTake, won,
 } from "./rules.js";
-import { cardSvg } from "./cards.js";
+import { CARD_STYLES, DEFAULT_CARD_STYLE, cardSvg } from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -29,7 +29,10 @@ function loadSettings() {
   } catch {
     // Storage disabled or unreadable: start from the defaults.
   }
-  return { best: Number.isFinite(stored.best) ? stored.best : null };
+  return {
+    cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
+    best: Number.isFinite(stored.best) ? stored.best : null,
+  };
 }
 
 function saveSettings(settings) {
@@ -101,7 +104,10 @@ export function mountScoundrel(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" }, choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
+  const setupNode = h("div", { class: "setup" },
+    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
+      (v) => { settings.cards = v; persist(); renderTable(); }).node,
+    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
   ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
   const rulesTemplate = document.getElementById("rules");
   ui.rules = section("rules", "Rules", [
@@ -200,7 +206,7 @@ export function mountScoundrel(root = document.body) {
         type: "button", class: `sc-card${choosing ? " selected" : ""}`, disabled: s.over,
         "aria-label": `${cardName(card)}, a ${kind(card)}`, "aria-pressed": choosing ? "true" : null,
         onclick: () => onCard(i),
-      }, cardSvg(card)));
+      }, cardSvg(card, settings.cards)));
   }
 
   function weaponArea() {
@@ -210,7 +216,7 @@ export function mountScoundrel(root = document.body) {
       return area;
     }
     [s.weapon, ...s.slain].forEach((card, i) => {
-      const slot = h("div", { class: "sc-slot", style: `left: calc(${i} * var(--sc-step, 30px))`, "aria-label": cardName(card) }, cardSvg(card));
+      const slot = h("div", { class: "sc-slot", style: `left: calc(${i} * var(--sc-step, 30px))`, "aria-label": cardName(card) }, cardSvg(card, settings.cards, "corner"));
       if (i === 0) slot.append(h("span", { class: "sc-label" }, "Weapon"));
       area.append(slot);
     });
@@ -339,7 +345,7 @@ export function mountScoundrel(root = document.body) {
     // Monsters on the weapon fan out to the right within its columns.
     const span = (layout === "wide" ? 4 : 3) * m.w + (layout === "wide" ? 3 : 2) * m.gap;
     const n = s.slain.length;
-    const step = n ? Math.min(m.w * 0.32, (span - m.w) / n) : 0;
+    const step = n ? Math.min(m.w * 0.34, (span - m.w) / n) : 0;
     t.setProperty("--sc-step", `${step}px`);
   }
 

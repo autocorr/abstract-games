@@ -1,18 +1,46 @@
 // Scoundrel: drawing the cards as SVG. Suits are drawn as paths rather than
 // text, since some fonts and phones show the suit characters as emoji.
+//
+// Cards are colored by role (monster, weapon, potion) and show their game
+// value as a number (a Queen is 12). They come in two layouts: "center",
+// the value huge in the middle, for the room; and "corner", the value and
+// suit small in the top-left, for the weapon's fan, where only a strip of
+// each lower card shows.
 
 import { svgEl } from "../../common/ui/dom.js";
-import { isRed, rankText } from "./rules.js";
+import { kind } from "./rules.js";
 
 export const CARD_W = 100;
 export const CARD_H = 140;
 
-const INK = { red: "#c4202f", black: "#1d1f24" };
-const FACE = "#fbfaf6";
-const EDGE = "#c9c5bb";
 const BACK = "#7a2f2f";
 const BACK_EDGE = "#4f1c1c";
 const BACK_LINE = "#a65555";
+
+const ROLE_COLOR = { monster: "#3b3f48", weapon: "#1f6fb2", potion: "#c4202f" };
+const ROLE_TINT = { monster: "#e3e4e8", weapon: "#d9e8f6", potion: "#f8dcdf" };
+
+// Card styles, the first the default: the card's fill and edge, the ink for
+// its number and suit, and the faint ink of the large suit in a corner card.
+export const CARD_STYLES = {
+  classic: {
+    name: "Classic",
+    fill: (role) => ROLE_TINT[role],
+    edge: "rgba(0, 0, 0, 0.18)",
+    ink: (role) => ROLE_COLOR[role],
+    faint: (role) => `${ROLE_COLOR[role]}33`,
+  },
+  dark: {
+    name: "Dark",
+    fill: (role) => ROLE_COLOR[role],
+    edge: "rgba(0, 0, 0, 0.25)",
+    ink: () => "#ffffff",
+    faint: () => "rgba(255, 255, 255, 0.22)",
+  },
+};
+export const DEFAULT_CARD_STYLE = "classic";
+
+const LETTERS = { 11: "J", 12: "Q", 13: "K", 14: "A" };
 
 // Each suit in a 100 x 100 box.
 const SUIT_PATHS = {
@@ -27,38 +55,44 @@ function suit(s, x, y, size, color) {
   return svgEl("path", { d: SUIT_PATHS[s], fill: color, transform: `translate(${x} ${y}) scale(${size / 100})` });
 }
 
-function text(x, y, str, attrs) {
+// Bold text; `width` squeezes a two-digit number into the room of one.
+function text(x, y, str, size, fill, { anchor = "middle", width = null, opacity = null } = {}) {
   const t = svgEl("text", {
-    x, y, "text-anchor": "middle", "font-family": "Inter, system-ui, sans-serif", "font-weight": 700, ...attrs,
+    x, y, "text-anchor": anchor, "font-family": "Inter, system-ui, sans-serif", "font-weight": 800,
+    "font-size": size, fill,
   });
+  if (width && str.length > 1) {
+    t.setAttribute("textLength", width);
+    t.setAttribute("lengthAdjust", "spacingAndGlyphs");
+  }
+  if (opacity !== null) t.setAttribute("opacity", opacity);
   t.textContent = str;
   return t;
 }
 
-// The corner index: the rank over a small suit, centred at x.
-function index(card, color) {
+// The face of `card` as a <g> in a CARD_W x CARD_H box at the origin, in
+// the given style and layout ("center" or "corner"). A face card or Ace
+// shows its letter small beside its value.
+export function cardFace(card, styleKey = DEFAULT_CARD_STYLE, layout = "center") {
+  const style = CARD_STYLES[styleKey] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
+  const role = kind(card);
+  const ink = style.ink(role);
+  const value = String(card.rank);
+  const letter = LETTERS[card.rank];
   const g = svgEl("g");
-  const r = rankText(card.rank);
-  g.append(text(13, 27, r, { "font-size": r.length > 1 ? 21 : 24, fill: color, "letter-spacing": r.length > 1 ? -1.5 : 0 }));
-  g.append(suit(card.suit, 6, 32, 14, color));
-  return g;
-}
-
-// The face of `card` as a <g> in a CARD_W x CARD_H box at the origin: the
-// index in two corners, a large suit in the middle, and the value under it
-// for a face card or Ace.
-export function cardFace(card) {
-  const color = isRed(card) ? INK.red : INK.black;
-  const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: FACE, stroke: EDGE, "stroke-width": 2 }));
-  g.append(index(card, color));
-  const flip = index(card, color);
-  flip.setAttribute("transform", `rotate(180 ${CARD_W / 2} ${CARD_H / 2})`);
-  g.append(flip);
-  const big = 44;
-  const face = card.rank > 10;
-  g.append(suit(card.suit, (CARD_W - big) / 2, CARD_H / 2 - big / 2 - (face ? 9 : 0), big, color));
-  if (face) g.append(text(CARD_W / 2, CARD_H / 2 + 34, String(card.rank), { "font-size": 17, fill: color, opacity: 0.75 }));
+  g.append(svgEl("rect", {
+    x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: style.fill(role), stroke: style.edge, "stroke-width": 2,
+  }));
+  if (layout === "corner") {
+    g.append(text(17, 36, value, 32, ink, { width: 26 }));
+    g.append(suit(card.suit, 8, 42, 18, ink));
+    g.append(suit(card.suit, 42, 64, 48, style.faint(role)));
+    if (letter) g.append(text(88, 128, letter, 16, ink, { anchor: "end", opacity: 0.65 }));
+  } else {
+    g.append(text(50, 82, value, 70, ink, { width: 78 }));
+    g.append(suit(card.suit, 36, 96, 28, ink));
+    if (letter) g.append(text(87, 22, letter, 16, ink, { opacity: 0.65 }));
+  }
   return g;
 }
 
@@ -78,9 +112,9 @@ export function cardBack() {
 }
 
 // A whole <svg> for one card, face up (or face down for null).
-export function cardSvg(card, cls = "sc-face") {
-  const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: cls, "aria-hidden": "true" });
-  svg.append(card ? cardFace(card) : cardBack());
+export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE, layout = "center") {
+  const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: "sc-face", "aria-hidden": "true" });
+  svg.append(card ? cardFace(card, styleKey, layout) : cardBack());
   return svg;
 }
 
@@ -98,6 +132,6 @@ export function thumbnail(svg) {
   const place = (node, x, y) => { node.setAttribute("transform", `translate(${x} ${y})`); svg.append(node); };
   const y2 = CARD_H + gap * 3;
   room.forEach((c, i) => place(cardFace(c), i * (CARD_W + gap), 0));
-  stack.forEach((c, i) => place(cardFace(c), i * 32, y2));
+  stack.forEach((c, i) => place(cardFace(c, DEFAULT_CARD_STYLE, "corner"), i * 34, y2));
   place(cardBack(), 3 * (CARD_W + gap), y2);
 }
