@@ -219,4 +219,12 @@ export const otherGames = [
     path: "games/turkish-checkers/",
     module: "games/turkish-checkers/game.js",
   },
+  {
+    id: "coffeehouse",
+    title: "Coffeehouse",
+    board: "Chessboard",
+    blurb: "Crazyhouse with compulsory capture: pieces you capture go into your hand to drop back onto the board, and if you can capture, you must.",
+    path: "games/coffeehouse/",
+    module: "games/coffeehouse/game.js",
+  },
 ];
