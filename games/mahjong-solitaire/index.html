@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahjong Solitaire</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The pile: one SVG, sized by page.js to the largest that fits. */
+  .mj-wrap { position: relative; width: auto; display: flex; justify-content: center; touch-action: manipulation; }
+  .mj-board { display: block; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+  .mj-tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mj-blocked { filter: brightness(0.72); }
+  .mj-picked .mj-face { stroke: var(--accent); stroke-width: 3; }
+  .mj-hint .mj-face { stroke: var(--accent); stroke-width: 4; animation: mj-pulse 1s ease-in-out infinite alternate; }
+  @keyframes mj-pulse { to { stroke-opacity: 0.25; } }
+  .mj-win {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    font-size: 22px;
+  }
+  .mj-win[hidden] { display: none; }
+
+  .mj-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .mj-stat { display: flex; flex-direction: column; gap: 2px; }
+  .mj-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .mj-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .mj-hint .mj-face { animation: none; } }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Mahjong Solitaire</i> is played with the 144 tiles of a <i>Mahjong</i> set, stacked in a layered pile.
+    Brodie Lockard made it as a computer game in 1981, and it shares only its tiles with <i>Mahjong</i>, the Chinese game for four players.
+    You clear the pile by taking off matching pairs of tiles.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    A <i>Mahjong</i> set of 144 tiles: (<b>1</b>) three suits, Dots, Bamboo and Characters, numbered 1 to 9, four of each tile; (<b>2</b>) four of each Wind, East, South, West and North; (<b>3</b>) four of each Dragon, Red, Green and White; and (<b>4</b>) four Flowers and four Seasons, all different.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the tiles and stack them face up in the layout chosen in Setup.
+    Every deal here can be cleared.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Take off two matching free tiles at a time, until none are left.
+  </p>
+  <p>
+    <b>Matching:</b> Two tiles match if they are the same: the same suit and number, the same Wind or the same Dragon.
+    <b>Any Flower matches any other Flower, and any Season any other Season.</b>
+  </p>
+  <p>
+    <b>Free tiles:</b> A tile is free if no tile lies on top of it, even in part, and its left side or its right side is open.
+    A side is open if no tile on the same level touches it.
+  </p>
+  <p>
+    <b>Shuffling:</b> If you are stuck, you may shuffle the tiles left among their places.
+    The game counts your shuffles.
+  </p>
+  <p>
+    <b>Controls:</b> Tap a free tile to pick it, then a matching free tile to take both off.
+    Hint shows an open pair; press it again for the next one.
+    Undo takes back pairs and shuffles.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win once every tile is off the table.
+  </p>
+  <h3>Options</h3>
+  <p>
+    <b>Layout:</b> The Turtle is the traditional layout, five levels high with one tile at the top.
+    The Ziggurat is a stepped pyramid of four levels.
+  </p>
+  <p>
+    <b>Indices:</b> Characters, Winds, Flowers and Seasons show their number, or the Wind's initial, in the top left corner.
+  </p>
+  <p>
+    <b>Shade blocked:</b> Tiles that are not free are drawn darker.
+  </p>
+</template>
+
+<script type="module">
+  import { mountMahjong } from "./page.js";
+  window.app = mountMahjong();
+</script>
+</body>
+</html>
