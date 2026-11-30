@@ -92,3 +92,71 @@ test("a third repetition loses for White; quiet limit draws", () => {
   game.applyMove(t, path(t, "a1-a2"));
   assert.equal(t.winner, 0);
 });
+
+const { tacticalMoves } = internals;
+const names = (s, moves) => moves.map(([f, t]) => `${s.board.cells[f].tags.name}-${s.board.cells[t].tags.name}`).sort();
+
+test("AI: White takes an open lane to the edge", () => {
+  const s = position({ black: ["a1", "e1", "a5", "i5"], white: ["h8"], ship: "e5", turn: WHITE });
+  assert.deepEqual(names(s, tacticalMoves(s)), ["e5-e9"]);
+  assert.deepEqual(game.aiMove(s, { timeMs: 0, iterations: 50 }), path(s, "e5-e9"));
+});
+
+// The ship's moves to the edge in `s` (whoever is to move).
+function escapes(s) {
+  const u = game.clone(s);
+  u.turn = WHITE; u.moves = null;
+  const ship = u.cells.indexOf(WHITE | SHIP);
+  return game.legalMoves(u).filter(([a, b]) => a === ship && u.board.cells[b].tags.edges.length);
+}
+
+// Whether White, to move in `s`, can move the ship to a square with two lanes.
+function hasFork(s) {
+  const ship = s.cells.indexOf(WHITE | SHIP);
+  return game.legalMoves(s).some(([a, b]) => {
+    if (a !== ship) return false;
+    const w = game.clone(s);
+    game.applyMove(w, [a, b]);
+    return w.winner === null && escapes(w).length >= 2;
+  });
+}
+
+test("AI: Black doesn't open a lane for the ship, and blocks an open one", () => {
+  // e8 blocks the ship's lane north: moving it away would lose.
+  const s = position({ black: ["e8", "e2", "b5", "h5", "a1"], white: ["i9"], ship: "e5" });
+  const moves = tacticalMoves(s);
+  assert.ok(moves.length > 0);
+  const opens = (m) => { const u = game.clone(s); game.applyMove(u, m); return escapes(u).length > 0; };
+  assert.ok(opens(path(s, "e8-d8")));
+  assert.ok(!moves.some(opens), "no move opens the lane");
+  for (let i = 0; i < 5; i++) assert.ok(!opens(game.aiMove(s, { timeMs: 0, iterations: 200 })));
+  // An open lane north must be blocked.
+  const t = position({ black: ["e2", "b5", "h5", "a8"], white: ["i9"], ship: "e5" });
+  assert.equal(escapes(t).length, 1);
+  const blocks = tacticalMoves(t);
+  assert.ok(blocks.length > 0);
+  for (const m of blocks) {
+    const u = game.clone(t);
+    game.applyMove(u, m);
+    assert.equal(escapes(u).length, 0, `${names(t, [m])} leaves a lane`);
+  }
+});
+
+test("AI: Black avoids letting the ship reach a fork", () => {
+  // The ship can move only along the e-file; b3-b7 close the lanes west.
+  const s = position({ black: ["e8", "e2", "b3", "b4", "b6", "b7"], white: ["d5", "f5"], ship: "e5" });
+  const allow = (m) => { const u = game.clone(s); game.applyMove(u, m); return hasFork(u); };
+  assert.ok(allow(path(s, "b4-b5")), "b4-b5 opens row 4: a fork on e4");
+  assert.ok(allow(path(s, "e8-e9")), "e8-e9 lets the ship to e8: a fork on row 8");
+  for (const m of tacticalMoves(s)) {
+    const u = game.clone(s);
+    game.applyMove(u, m);
+    assert.ok(!escapes(u).length && !hasFork(u), `${names(s, [m])} allows the ship a lane or a fork`);
+  }
+});
+
+test("AI: Black closes the fourth side when it can", () => {
+  const s = position({ black: ["d5", "f5", "e6", "a4"], white: ["h8"], ship: "e5" });
+  assert.deepEqual(names(s, tacticalMoves(s)), ["a4-e4"]);
+  assert.deepEqual(game.aiMove(s, { timeMs: 0, iterations: 20 }), path(s, "a4-e4"));
+});
