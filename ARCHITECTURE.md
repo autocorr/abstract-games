@@ -56,6 +56,7 @@ common/
   render.js                 SVG renderer: cell, highlight, piece and marker layers
   chance-view.js            bag and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
+    outline.js              the outline designs inlined, pieceSvg() to recolor them
   pieces/triangles.js       triangle pieces pointing each side's way (Wavefunction Collapse,
                             Transmission)
   shell.js                  mount(game): builds the page UI around a Game
