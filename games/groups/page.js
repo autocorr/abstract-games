@@ -96,7 +96,7 @@ export function mountGroups(root = document.body) {
   root.classList.add("game");
   const ui = {};
   ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../other/", location.href).pathname }, "← Other games"),
+    h("a", { class: "back", href: new URL("../../", location.href).pathname + "other/" }, "← Other games"),
     h("h1", { class: "title" }, TITLE),
     blurb ? h("p", { class: "blurb" }, blurb) : null);
 
