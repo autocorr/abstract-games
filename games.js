@@ -230,6 +230,15 @@ export const otherGames = [
     solitaire: true,
   },
   {
+    id: "spider",
+    title: "Spider",
+    board: "Two decks of 52 cards",
+    blurb: "Build down by rank in any suit across ten columns, but only cards of one suit in sequence move together. You win by sorting all 104 cards into eight runs from King to Ace, each of one suit. Deals of one, two or four suits.",
+    path: "games/spider/",
+    module: "games/spider/game.js",
+    solitaire: true,
+  },
+  {
     id: "turkish-checkers",
     title: "Turkish Checkers",
     board: "Chessboard",
