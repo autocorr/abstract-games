@@ -22,9 +22,17 @@
 // square on the other board empty. Board B is a second set of piece types
 // (keys "AP" etc. on A, "BP" etc. on B) that each turn into the other when
 // they move (`becomes`), so the piece codes alone hold the whole position.
+//
+// The color schemes show which board a piece is on: "Translucent" (the
+// default) draws the usual pieces on a Lichess board, those on board B
+// translucent; "Colored" draws the outline Cburnett pieces in a dark shade
+// of their player's color on board A and a light shade on board B, on a
+// neutral gray board (Grounded Chess's palette), and names the players
+// after their colors.
 
-import { chessGame } from "../../common/chess/game.js";
+import { chessGame, BOARD_SCHEMES } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
+import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 import {
   WHITE, other, ownerOf, typeOf, attacked, pseudoMoves, castlingMoves, castleOf, playMove, turnedOver,
 } from "../../common/chess/rules.js";
@@ -131,13 +139,38 @@ function play(s, move) {
   return info;
 }
 
-// Pieces on board B are drawn translucent (a placeholder style).
+// Pieces on board B are drawn translucent in the default scheme.
 const B_OPACITY = 0.5;
+
+// The Colored scheme: each player's color in a dark shade (board A) and a
+// light one (board B), on a neutral "stone" board: [light, dark].
+const SIDES = [["Vermilion", "#d55e00", "#f7c09a"], ["Blue", "#0072b2", "#a6d3f0"]];
+const STONE = ["#e4e1da", "#a8a49c"];
+
+function coloredScheme() {
+  const players = {}, images = {};
+  SIDES.forEach(([name, dark, light], i) => {
+    const p = i + 1;
+    players[p] = { name, fill: dark, mark: "#ffffff" };
+    images[p] = {};
+    for (const t of BASE) {
+      images[p][BOARDS[A] + t.key] = pieceSvg(t.image, dark);
+      images[p][BOARDS[B] + t.key] = pieceSvg(t.image, light);
+    }
+  });
+  return { name: "Colored", players, images, cellFill: (cell) => STONE[cell.tags.dark ? 1 : 0] };
+}
+
+export const COLOR_SCHEMES = {
+  translucent: { ...BOARD_SCHEMES.brown, name: "Translucent" },
+  colored: coloredScheme(),
+};
 
 const game = chessGame({
   id: "alice-chess",
   title: "Alice Chess",
   url: import.meta.url,
+  colorSchemes: COLOR_SCHEMES,
   rules: () => RULES,
   setup: () => [
     ["AR", "AN", "AB", "AQ", "AK", "AB", "AN", "AR"],
@@ -150,7 +183,12 @@ const game = chessGame({
 });
 
 const piecesOf = game.piecesOf;
-game.piecesOf = (s) => piecesOf(s).map((p) => (boardOf(s, s.cells[p.id]) === B ? { ...p, opacity: B_OPACITY } : p));
+game.piecesOf = (s, style, scheme) => {
+  const images = scheme && scheme.images;
+  if (!images) return piecesOf(s).map((p) => (boardOf(s, s.cells[p.id]) === B ? { ...p, opacity: B_OPACITY } : p));
+  const types = s.board.chess.types;
+  return piecesOf(s).map((p) => ({ ...p, image: images[p.player][types[typeOf(s.cells[p.id])].key] }));
+};
 
 export default game;
 
