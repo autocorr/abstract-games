@@ -33,7 +33,7 @@ const FRAME_MARGIN = 0.07;
 // Coordinates, as Lichess marks a chessboard: column letters in the cells of
 // row 1 and row numbers in those of column a, small and set towards the
 // board's edge, in a darker shade of the cells (under the stones).
-const COORD_SIZE = 0.24;      // in cells
+const COORD_SIZE = 0.32;      // in cells
 const COORD_OFFSET = 0.27;    // from the cell's centre towards the edge, in cells
 const COORD_FILL = "rgba(58, 63, 74, 0.5)";
 
