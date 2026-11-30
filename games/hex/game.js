@@ -30,6 +30,13 @@ const PLAYERS = {
 // How far the frame reaches past the outermost cell corners, in cells.
 const FRAME_MARGIN = 0.07;
 
+// Coordinates, as Lichess marks a chessboard: column letters in the cells of
+// row 1 and row numbers in those of column a, small and set towards the
+// board's edge, in a darker shade of the cells (under the stones).
+const COORD_SIZE = 0.24;      // in cells
+const COORD_OFFSET = 0.27;    // from the cell's centre towards the edge, in cells
+const COORD_FILL = "rgba(58, 63, 74, 0.5)";
+
 const SIZES = Array.from({ length: 13 }, (_, i) => 7 + i);   // 7-19
 
 function buildBoard({ size }) {
@@ -40,7 +47,31 @@ function buildBoard({ size }) {
   board.north = northOf(board);
   // One shared (frozen) move per cell, so the AI's lists of moves stay small.
   board.moves = board.cells.map((c) => Object.freeze([c.id]));
+  board.coords = coordLabels(board);
   return extendView(board, Object.values(board.frame).flat());
+}
+
+// Label positions for the coordinates (see COORD_SIZE): each label moves
+// from its cell's centre straight out across the board's edge.
+function coordLabels(board) {
+  const n = board.n, u = board.unit;
+  const cell = (q, r) => board.cells[board.at(q, r)];
+  // The unit normal to the edge through `a` and `b` that points away from `inner`.
+  const outward = (a, b, inner) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+    if (nx * (inner.x - a.x) + ny * (inner.y - a.y) > 0) [nx, ny] = [-nx, -ny];
+    return [nx, ny];
+  };
+  const top = outward(cell(0, 0), cell(1, 0), cell(0, 1));    // row 1: letters
+  const left = outward(cell(0, 0), cell(0, 1), cell(1, 0));   // column a: numbers
+  const label = (c, [nx, ny], text) => ({ x: c.x + nx * COORD_OFFSET * u, y: c.y + ny * COORD_OFFSET * u, text });
+  const texts = [];
+  for (let i = 0; i < n; i++) {
+    const a = cell(i, 0), b = cell(0, i);
+    texts.push(label(a, top, a.tags.name.slice(0, 1)), label(b, left, b.tags.name.slice(1)));
+  }
+  return texts;
 }
 
 // The cell mirrored across the diagonal q = r, which swaps N/S with W/E.
@@ -129,6 +160,7 @@ export default withSwap({
     return [
       { polygons: [N, S], fill: PLAYERS[1].fill, stroke: "#0e0f13", width: 0.035 },
       { polygons: [W, E], fill: PLAYERS[2].fill, stroke: "#0e0f13", width: 0.035 },
+      { texts: board.coords, size: COORD_SIZE, fill: COORD_FILL },
     ];
   },
 });
