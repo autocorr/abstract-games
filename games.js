@@ -235,4 +235,12 @@ export const otherGames = [
     path: "games/alice-chess/",
     module: "games/alice-chess/game.js",
   },
+  {
+    id: "sea-battle-tafl",
+    title: "Sea Battle Tafl",
+    board: "9×9 square grid",
+    blurb: "A Tafl game: 16 attackers against 8 defenders escorting a treasure ship. Pieces move like Rooks and capture by sandwiching. The defenders win if the ship reaches the edge; the attackers must surround it on all four sides.",
+    path: "games/sea-battle-tafl/",
+    module: "games/sea-battle-tafl/game.js",
+  },
 ];
