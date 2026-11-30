@@ -100,6 +100,8 @@ const FILES = [
   "games/harbor-lights/patterns.js",
   "games/hemisphere/game.js",
   "games/hemisphere/index.html",
+  "games/hex/game.js",
+  "games/hex/index.html",
   "games/liquefaction/game.js",
   "games/liquefaction/index.html",
   "games/lottery-chess/game.js",

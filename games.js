@@ -270,4 +270,12 @@ export const otherGames = [
     path: "games/sea-battle-tafl/",
     module: "games/sea-battle-tafl/game.js",
   },
+  {
+    id: "hex",
+    title: "Hex",
+    board: "Hex rhombus",
+    blurb: "Place stones to connect your two opposite edges of the board. Stones never move or leave the board, and the game cannot end in a draw.",
+    path: "games/hex/",
+    module: "games/hex/game.js",
+  },
 ];
