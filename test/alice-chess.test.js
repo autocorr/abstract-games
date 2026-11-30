@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { boardOf, A, B } from "../games/alice-chess/game.js";
+import game, { boardOf, A, B, COLOR_SCHEMES } from "../games/alice-chess/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, WHITE, BLACK } from "../common/chess/rules.js";
 import { describeMove } from "../common/log.js";
@@ -126,4 +126,15 @@ test("board B pieces are drawn translucent", () => {
   const pieces = game.piecesOf(s);
   assert.ok(pieces.find((p) => p.id === sq(s.board, "e4")).opacity < 1);
   assert.equal(pieces.find((p) => p.id === sq(s.board, "d2")).opacity, undefined);
+});
+
+test("the Colored scheme names the players and shades pieces by board", () => {
+  const scheme = COLOR_SCHEMES.colored;
+  const s = newGame(game, {});
+  play(s, "e2-e4");
+  const pieces = game.piecesOf(s, undefined, scheme);
+  const img = (at) => pieces.find((p) => p.id === sq(s.board, at)).image;
+  assert.ok(pieces.every((p) => p.image.startsWith("data:image/svg+xml") && p.opacity === undefined));
+  assert.notEqual(img("e4"), img("d2"));   // a light Pawn on B, a dark one on A
+  assert.match(game.turnHint(s, scheme), /^Blue to move/);
 });
