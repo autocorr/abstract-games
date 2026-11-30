@@ -16,18 +16,23 @@ export const ASPECT = CARD_H / CARD_W;
 export const INDEX_STRIP = 0.4;
 export const BACK_STRIP = 0.13;
 
-const FACE = "#fdfcf8";
-const EDGE = "rgba(0, 0, 0, 0.25)";
-const BACK = "#2d4a7a";
-const BACK_EDGE = "#1b2f52";
-const BACK_LINE = "#6382b5";
-
-// Card styles, the first the default: the ink of each suit.
+// Card styles, the first the default: the ink of each suit, and optionally
+// the colors of the face and the back. The Okabe-Ito styles use that
+// colorblind-safe palette; on the dark Night faces its vermilion and blue are
+// lifted a little to stay legible.
+const LIGHT = { face: "#fdfcf8", edge: "rgba(0, 0, 0, 0.25)", back: "#2d4a7a", backEdge: "#1b2f52", backLine: "#6382b5" };
+const NIGHT = { face: "#1c1f25", edge: "rgba(255, 255, 255, 0.22)", back: "#0b3a5c", backEdge: "#04192a", backLine: "#3a9ad9" };
+const suitInk = (inks) => (card) => inks[card.suit];
 export const CARD_STYLES = {
-  classic: { name: "Two colors", ink: (card) => (isRed(card) ? "#c62828" : "#1d1d1f") },
-  four: { name: "Four colors", ink: (card) => ({ S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" })[card.suit] },
+  classic: { name: "Two colors", ...LIGHT, ink: (card) => (isRed(card) ? "#c62828" : "#1d1d1f") },
+  four: { name: "Four colors", ...LIGHT, ink: suitInk({ S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" }) },
+  okabe: { name: "Okabe-Ito", ...LIGHT, ink: suitInk({ S: "#1d1d1f", H: "#d55e00", D: "#0072b2", C: "#009e73" }) },
+  night: { name: "Night", ...NIGHT, ink: (card) => (isRed(card) ? "#e8692a" : "#3a9ad9") },
+  nightFour: { name: "Night, four colors", ...NIGHT, ink: suitInk({ S: "#d8dde6", H: "#e8692a", D: "#3a9ad9", C: "#1fb386" }) },
 };
 export const DEFAULT_CARD_STYLE = "classic";
+
+const styleOf = (key) => CARD_STYLES[key] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
 
 const LETTERS = { 1: "A", 11: "J", 12: "Q", 13: "K" };
 
@@ -46,11 +51,11 @@ function suit(s, x, y, size, color) {
 
 // The face of `card` as a <g> in a CARD_W x CARD_H box at the origin.
 export function cardFace(card, styleKey = DEFAULT_CARD_STYLE) {
-  const style = CARD_STYLES[styleKey] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
+  const style = styleOf(styleKey);
   const ink = style.ink(card);
   const rank = LETTERS[card.rank] ?? String(card.rank);
   const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 9, fill: FACE, stroke: EDGE, "stroke-width": 2 }));
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 9, fill: style.face, stroke: style.edge, "stroke-width": 2 }));
   const t = svgEl("text", {
     x: 4, y: 50, "font-family": "Inter, system-ui, sans-serif", "font-weight": 800, "font-size": 60, fill: ink,
   });
@@ -66,18 +71,19 @@ export function cardFace(card, styleKey = DEFAULT_CARD_STYLE) {
 }
 
 // A face-down card.
-export function cardBack() {
+export function cardBack(styleKey = DEFAULT_CARD_STYLE) {
+  const { back, backEdge, backLine } = styleOf(styleKey);
   const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 9, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
-  g.append(svgEl("rect", { x: 9, y: 9, width: CARD_W - 18, height: CARD_H - 18, rx: 5, fill: "none", stroke: BACK_LINE, "stroke-width": 3 }));
-  g.append(svgEl("path", { d: "M50 34L74 70L50 106L26 70Z", fill: "none", stroke: BACK_LINE, "stroke-width": 3 }));
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 9, fill: back, stroke: backEdge, "stroke-width": 2 }));
+  g.append(svgEl("rect", { x: 9, y: 9, width: CARD_W - 18, height: CARD_H - 18, rx: 5, fill: "none", stroke: backLine, "stroke-width": 3 }));
+  g.append(svgEl("path", { d: "M50 34L74 70L50 106L26 70Z", fill: "none", stroke: backLine, "stroke-width": 3 }));
   return g;
 }
 
 // A whole <svg> for one card, face up (or face down for null).
 export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE) {
   const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: "sp-face", "aria-hidden": "true" });
-  svg.append(card ? cardFace(card, styleKey) : cardBack());
+  svg.append(card ? cardFace(card, styleKey) : cardBack(styleKey));
   return svg;
 }
 

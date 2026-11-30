@@ -465,7 +465,7 @@ export function mountSpider(root = document.body) {
     const w = metrics.w;
     const n = deals(s);
     ui.stock.replaceChildren(...Array.from({ length: n }, (_, k) =>
-      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, cardSvg(null))));
+      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, cardSvg(null, settings.cards))));
     if (!n) ui.stock.append(h("div", { class: "sp-slot" }));
     ui.stock.disabled = !n || s.won;
     ui.stock.setAttribute("aria-label", n ? `Deal (${n} left)` : "Stock empty");
