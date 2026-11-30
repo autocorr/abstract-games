@@ -64,7 +64,7 @@ export function mountBogey(root = document.body) {
   let selected = null;       // the hand index of the card you are placing
   let history = [];          // states before each play or discard this turn
   let message = "";
-  let note = "";             // the bogey's turn, told on the board itself
+  let note = "";             // the bogey's card, told on the board itself
   let fresh = 0;             // cards just drawn, at the end of the hand
   let newBest = false;
   let metrics = null;        // { layout, w, gap, maxColH, discardPile } from the last fit
@@ -197,9 +197,10 @@ export function mountBogey(root = document.body) {
       note = message;
     } else if (result === "lost") {
       message = `The bogey turned up the ${cardText(s.bogey)}, and it has nowhere to go.`;
-      note = message;
+      note = `The bogey turned up the ${cardText(s.bogey)}.`;
       finish();
     } else {
+      note = `The bogey turned up the ${cardText(s.bogey)}.`;
       const t = targets(s.columns, s.bogey);
       if (t.length === 1) {
         message = `The bogey's ${cardText(s.bogey)} went to ${where(s.columns, t[0])}, its only place.`;
@@ -209,22 +210,15 @@ export function mountBogey(root = document.body) {
         return;
       }
       message = "";
-      note = `The bogey turned up the ${cardText(s.bogey)}. Click a highlighted column for it.`;
     }
     render();
   }
 
   // After the bogey's card is placed: the game is won, or you have drawn
-  // back up for your next turn.
+  // back up for your next turn (the cards drawn flash).
   function afterBogey(held) {
-    if (s.phase === "over") {
-      finish();
-      note = "";
-    } else {
-      fresh = s.hand.length - held;
-      const drew = fresh ? ` You drew ${plural(fresh, "card")}.` : s.hand.length < s.handSize ? " There were no cards to draw." : "";
-      note = message + drew;
-    }
+    if (s.phase === "over") finish();
+    else fresh = s.hand.length - held;
     render();
   }
 
