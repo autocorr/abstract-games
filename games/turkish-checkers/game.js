@@ -44,13 +44,20 @@ const colorSchemes = {
 };
 
 // Checkers drawn as images a full cell wide (45-unit square, as the Cburnett
-// pieces): a disc with an inner ring, and a crown on a king.
+// pieces): a disc with a gray inner ring; a king has a gold ring with a gold
+// star inside it instead.
+const GOLD = "#d4a017";
+const STAR = Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.4 : 8;
+  return `${(22.5 + r * Math.cos(a)).toFixed(2)},${(23 + r * Math.sin(a)).toFixed(2)}`;
+}).join(" ");
 function checker(player, king) {
-  const { fill, mark } = PLAYERS[player];
+  const { fill } = PLAYERS[player];
   const edge = player === WHITE ? "#0e0f13" : "#000";
   const inner = player === WHITE ? "#9a9a96" : "#5a5e66";
   const crown = king
-    ? `<path d="M14 29 L12.5 17 L18 22.5 L22.5 13.5 L27 22.5 L32.5 17 L31 29 Z" fill="${mark}" stroke="${mark}" stroke-width="1" stroke-linejoin="round"/>`
+    ? `<circle cx="22.5" cy="22.5" r="12" fill="none" stroke="${GOLD}" stroke-width="2"/>` +
+      `<polygon points="${STAR}" fill="${GOLD}" stroke="${GOLD}" stroke-width="1" stroke-linejoin="round"/>`
     : `<circle cx="22.5" cy="22.5" r="11" fill="none" stroke="${inner}" stroke-width="1.5"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<circle cx="22.5" cy="22.5" r="17.5" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>${crown}</svg>`;
