@@ -132,7 +132,7 @@ function play(s, move) {
 }
 
 // Pieces on board B are drawn translucent (a placeholder style).
-const B_OPACITY = 0.45;
+const B_OPACITY = 0.5;
 
 const game = chessGame({
   id: "alice-chess",
