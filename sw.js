@@ -107,6 +107,8 @@ const FILES = [
   "games/projection/index.html",
   "games/roost/game.js",
   "games/roost/index.html",
+  "games/sea-battle-tafl/game.js",
+  "games/sea-battle-tafl/index.html",
   "games/shaolin-king/game.js",
   "games/shaolin-king/index.html",
   "games/successive-chess/game.js",

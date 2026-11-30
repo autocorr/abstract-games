@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sea Battle Tafl</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In 1732 at the age of 25, the father of modern taxonomy, Carl Linnaeus, went on an expedition to catalog the plants and animals of Lapland.
+    There he discovered a version of the lost medieval Norse game <i>Tafl</i> still actively played by the local Sámi people.
+    This modern revision by Adam Bartley streamlines the rules and balances play.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 9×9 board.
+    The 16 attackers start in four arrowheads pointing in from the edges, and the 8 defenders fill the nine center squares around the treasure ship (marked with a gold star) on the center square.
+    Decide who will play first.
+    The first player takes the attackers (“Black”) and the second player takes the defenders and the treasure ship (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your pieces any number of empty spaces left, right, forward, or backward.
+  </p>
+  <p>
+    <b>Captures:</b> All pieces except the treasure ship are captured if “sandwiched” between two enemy pieces (diagonals don't count).
+    Only the piece you move makes a sandwich, and one move may capture several pieces.
+    A piece can, however, move <i>into</i> a sandwich without being captured.
+  </p>
+  <p>
+    <b>Treasure ship:</b> The treasure ship is <i>unarmed</i> and cannot capture pieces or assist in captures.
+    The attackers don't want to sink the treasure ship, and so unlike during standard captures <b>they must surround it on all four sides to capture it</b>.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    The attackers win if they capture the treasure ship.
+    The defenders win if the treasure ship reaches the edge of the board and escapes.
+    The attackers also win if they completely surround the treasure ship and all defenders, so that none of them can reach the edge.
+    You lose if you cannot move.
+    Stalling the game by repeating a position a third time results in a loss for the defenders and a win for the attackers.
+    The game is a draw if 100 moves each pass without a capture.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
