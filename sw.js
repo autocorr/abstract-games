@@ -70,6 +70,8 @@ const FILES = [
   "games/buoyancy-draw/index.html",
   "games/cliques/game.js",
   "games/cliques/index.html",
+  "games/coffeehouse/game.js",
+  "games/coffeehouse/index.html",
   "games/depletion/game.js",
   "games/depletion/index.html",
   "games/depletion/regions.js",
