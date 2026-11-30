@@ -242,7 +242,7 @@ export const otherGames = [
     id: "mahjong-solitaire",
     title: "Mahjong Solitaire",
     board: "144 or 72 Mahjong tiles",
-    blurb: "Take matching pairs of tiles off a layered pile of Mahjong tiles. You may take a tile only when nothing lies on top of it and its left or right side is open. Layouts for the full set of 144 tiles, and a shorter one for half a set.",
+    blurb: "Take matching pairs of tiles off a layered pile of Mahjong tiles. You may take a tile only when nothing lies on top of it and its left or right side is open.",
     path: "games/mahjong-solitaire/",
     module: "games/mahjong-solitaire/game.js",
     solitaire: true,
