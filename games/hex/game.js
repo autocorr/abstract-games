@@ -45,8 +45,9 @@ export default withSwap({
   // vertical.
   rotatable: -60,
   options: {
-    size: { label: "Board size", choices: SIZES, default: 11 },
+    size: { label: "Board size", choices: SIZES, default: 14, testDefault: true },
   },
+  placementAid: true,
 
   createBoard: cachedBoards((o) => `${o.size}`, buildBoard),
   initialState(board) {
