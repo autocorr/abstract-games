@@ -100,3 +100,22 @@ test("a game's aiMove decides where it returns a move, and mcts searches where i
   const { state } = replay(corner, {}, [[0], [3], [1], [4]]);
   assert.deepEqual(mcts(corner, state, { timeMs: 60000, iterations: 3000, rng: seededRng(1) }), [2]);
 });
+
+// RAVE: the same game with AMAF slots (a cell's owner at the end of a playout).
+const raveTtt = { ...ttt, amaf: { index: (m) => m[0], owners: (s) => s.cells } };
+const raveSearch = (moves, iterations = 3000, seed = 1) =>
+  mcts(raveTtt, replay(raveTtt, {}, moves).state, { timeMs: 60000, iterations, rng: seededRng(seed) });
+
+test("mcts with RAVE takes an immediate win and blocks an immediate loss", () => {
+  assert.deepEqual(raveSearch([[0], [3], [1], [4]]), [2]);
+  assert.deepEqual(raveSearch([[0], [4], [8], [5]]), [3]);
+});
+
+test("mcts with RAVE is reproducible and leaves the state alone", () => {
+  const { state } = replay(raveTtt, {}, [[0], [4]]);
+  const before = JSON.stringify(state.cells);
+  const a = mcts(raveTtt, state, { timeMs: 60000, iterations: 800, rng: seededRng(7) });
+  const b = mcts(raveTtt, state, { timeMs: 60000, iterations: 800, rng: seededRng(7) });
+  assert.deepEqual(a, b);
+  assert.equal(JSON.stringify(state.cells), before);
+});

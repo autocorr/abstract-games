@@ -274,6 +274,9 @@ export default {
   outcomeLines(state, outcome, scheme), // -> HTML lines shown under the game-over verdict
   playout(state, rng),              // faster rollout for MCTS; returns a winner
   aiMove(state, { timeMs, iterations, rng }), // the AI's move where the game decides
+  amaf: { index(move), owners(state) },       // RAVE in the search (see "AI"): a move's slot
+                                    //   (-1: none), and per slot the player who made that
+                                    //   move by the end of a playout
                                     //   it itself (e.g. a choice MCTS judges badly), or
                                     //   null to search as usual
 };
@@ -489,7 +492,13 @@ search runs on the main thread instead. A game
 can speed up rollouts by providing `playout(state, rng)`, and may make
 the AI's choice itself at some positions with `aiMove(state, { timeMs,
 iterations, rng })` (null to search), within the same time or iteration
-budget. Successive Chess uses it for whether to roll again: MCTS judges it
+budget. A game whose moves can be read off a playout's final position (a
+placement game: who owns each cell) can give `amaf`, and the search then
+uses RAVE: every node also keeps "all moves as first" statistics from the
+playouts through it, blended into selection with MoHex's weights, and a
+node gets children only after 10 playouts, with the tree capped at 250,000
+nodes for memory.
+Successive Chess uses `aiMove` for whether to roll again: MCTS judges it
 badly, because after rolling the mover's next move is a decision in the
 tree, whose exploration of poor moves drags its value down, but after
 stopping it is the opponent's.
