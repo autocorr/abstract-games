@@ -221,6 +221,15 @@ export const otherGames = [
     solitaire: true,
   },
   {
+    id: "bogey",
+    title: "The Bogey",
+    board: "Deck of 52 cards",
+    blurb: "Build columns of one suit in falling rank from a hand of five, holding or discarding the cards that don't fit yet. Between your turns the bogey plays the next card of the deck, and you lose if it has nowhere to go. You win by playing all 52 cards in twelve columns or fewer.",
+    path: "games/bogey/",
+    module: "games/bogey/game.js",
+    solitaire: true,
+  },
+  {
     id: "turkish-checkers",
     title: "Turkish Checkers",
     board: "Chessboard",
