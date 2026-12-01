@@ -11,8 +11,8 @@
 // touches the side scores one point per stone of the group standing on a
 // cell of the side's colour. A group touching several sides scores for each
 // (a corner cell lies on two). The turns, the end, the komi and the
-// two-stone swap opening are those of common/fill-scoring.js; komi is the
-// default here.
+// two-stone swap opening are those of common/fill-scoring.js; the swap is
+// the default here.
 
 import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
 import { extendView } from "../../common/board/graph.js";
@@ -51,7 +51,7 @@ const SIZES = [4, 5, 6, 7];
 // 4 on checkered sides 4-6 (side 5: 4.15 at 100k and 4.17 at 400k; side 7
 // was inconclusive). On the default board, side 5 with rosettes, 396 games
 // at 100,000 iterations gave Black a median margin of 5 (mean 3.96, se 0.81):
-// Black won 54.0% at komi 4.5 and 48.2% at 5.5, so the default is 5.5.
+// Black won 54.0% at komi 4.5 and 48.2% at 5.5, so the default komi is 5.5.
 const KOMIS = Array.from({ length: 21 }, (_, i) => i + 0.5);
 
 // How far the frame reaches past the outermost cell corners, in cells.
@@ -108,7 +108,7 @@ export default fillScoringGame({
   },
   komis: KOMIS,
   defaultKomi: 5.5,
-  defaultOpening: "komi",
+  defaultOpening: "swap",
   scores,
   colorSchemes: SCHEMES,
   pieceLabels: "Group points",
