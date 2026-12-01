@@ -73,14 +73,16 @@ function turtle() {
   return p;
 }
 
-// A small pile for a phone held upright: 6 by 7 tiles, then 4 by 5, then
-// 2 by 3, with 2 by 2 on top, half a tile out of line.
+// A small pile for a phone held upright: 6 by 7 tiles, with a band of 5 by
+// 4 half a tile out of line across the middle, so that it covers the ends of
+// the rows beneath it, then 4 by 2, with two tiles on top. Few tiles start
+// free, which keeps a game this short from being easy.
 function pagoda() {
   const p = [];
   block(p, 0, 0, 5, 0, 6);
-  block(p, 1, 1, 4, 1, 5);
-  block(p, 2, 2, 3, 2, 4);
-  block(p, 3, 2, 3, 2, 3, 0, 1);
+  block(p, 1, 0, 4, 0, 3, 1, 3);
+  block(p, 2, 1, 4, 0, 1, 0, 5);
+  p.push({ x: 3, y: 6, z: 3 }, { x: 7, y: 6, z: 3 });
   return p;
 }
 
