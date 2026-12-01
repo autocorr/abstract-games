@@ -222,12 +222,13 @@ export function mountMahjong(root = document.body) {
     const nodes = drawOrder(left).map((t) => {
       const i = s.tiles.indexOf(t);
       const free = isFree(s, i);
-      const node = tileNode(t, { indices: settings.indices === "on", style: settings.tiles, picked: i === picked });
+      const node = tileNode(t, {
+        indices: settings.indices === "on", style: settings.tiles, picked: i === picked, shaded: !free && settings.shade === "on",
+      });
       node.setAttribute("data-i", i);
       node.setAttribute("class", "mj-tile");
       node.setAttribute("role", "button");
       node.setAttribute("aria-label", `${tileName(t)}${free ? "" : ", blocked"}${i === picked ? ", picked" : ""}`);
-      if (!free && settings.shade === "on") node.classList.add("mj-blocked");
       if (i === picked) node.classList.add("mj-picked");
       if (shown.includes(i)) node.classList.add("mj-hint");
       return node;
