@@ -88,7 +88,7 @@ export function mountMahjong(root = document.body) {
     return { node: h("div", { class: "mj-stat" }, h("span", { class: "mj-stat-label" }, label), value), value };
   };
   ui.tiles = stat("Tiles");
-  ui.pairs = stat("Open pairs");
+  ui.pairs = stat("Pairs");
   ui.shuffles = stat("Shuffles");
   ui.wins = stat("Wins");
   ui.status = h("div", { class: "status", "aria-live": "polite" });
