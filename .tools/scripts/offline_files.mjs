@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 export const EXTENSIONS = [".html", ".js", ".css", ".svg", ".woff2"];
 
 export function siteFiles() {
-  const out = ["index.html", "games.js", "other/index.html"];
+  const out = ["index.html", "games.js"];
   const walk = (dir) => {
     for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;

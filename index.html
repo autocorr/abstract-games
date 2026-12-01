@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Abstract Games</title>
-<meta name="description" content="Playable original abstract strategy board games.">
+<meta name="description" content="Playable abstract strategy board games: originals, traditional games and games by other designers.">
 <meta name="color-scheme" content="dark light">
 <link rel="preload" href="common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="common/base.css">
@@ -16,12 +16,24 @@
   <header>
     <div>
       <h1>Abstract Games</h1>
-      <p>Original abstract strategy board games, playable in the browser against a friend or the computer.</p>
+      <p>Original abstract strategy board games, along with traditional games and games by other designers, playable in the browser against a friend or the computer.</p>
     </div>
     <div class="theme-row" id="theme"><span>Theme</span></div>
   </header>
   <main>
-    <ul id="games" class="game-list"></ul>
+    <section class="game-section" id="favorites" hidden>
+      <h2>Favorites</h2>
+      <ul class="favorite-list"></ul>
+    </section>
+    <section class="game-section" id="original">
+      <h2>Original games</h2>
+      <ul class="game-list"></ul>
+    </section>
+    <section class="game-section" id="other">
+      <h2>Other games</h2>
+      <p>Traditional games and games by other designers.</p>
+      <ul class="game-list"></ul>
+    </section>
   </main>
   <footer>
     <a href="https://github.com/autocorr/abstract-games">Source on GitHub</a> · MIT License

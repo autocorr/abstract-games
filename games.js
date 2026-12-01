@@ -1,7 +1,7 @@
-// Registry of games checked by the conformance tests: `games`, the original
-// games shown on the landing page (index.html), and `otherGames`, versions
-// of traditional games and games by other designers, shown only on
-// other/index.html. Paths are relative to the site root.
+// Registry of games, listed on the landing page (index.html) and checked by
+// the conformance tests: the original games, then (other: true) versions of
+// traditional games and games by other designers, which the landing page
+// lists in a section of their own. Paths are relative to the site root.
 // thumbnailPlies (optional): plies the landing-page thumbnail plays, per board
 // cell (default 1/4); raise it for games whose rolls or draws are plies.
 // solitaire (optional): a one-player game with its own page code instead of
@@ -189,12 +189,11 @@ export const games = [
     path: "games/harbor-lights/",
     module: "games/harbor-lights/game.js",
   },
-];
 
-// Traditional games and games by other designers (other/index.html).
-export const otherGames = [
+  // Traditional games and games by other designers.
   {
     id: "backgammon",
+    other: true,
     title: "Backgammon",
     board: "Backgammon board",
     blurb: "Race your 15 checkers around the board by the roll of two dice and bear them off before your opponent. A single checker can be hit and sent back to the start. Play one game, or a 7-point match with the doubling cube.",
@@ -204,6 +203,7 @@ export const otherGames = [
   },
   {
     id: "groups",
+    other: true,
     title: "Groups",
     board: "Deck of 81 cards",
     blurb: "A solitaire against the clock: pick three cards whose number, shape, fill and color are each all the same or all different. Groups found and wrong guesses are counted.",
@@ -213,6 +213,7 @@ export const otherGames = [
   },
   {
     id: "scoundrel",
+    other: true,
     title: "Scoundrel",
     board: "Deck of 44 cards",
     blurb: "A solitaire dungeon crawl with a deck of cards: face three of each room's four cards, or avoid the room. A weapon softens the blows of the monsters you fight with it, but then it can fight only monsters no stronger than its last kill.",
@@ -222,6 +223,7 @@ export const otherGames = [
   },
   {
     id: "bogey",
+    other: true,
     title: "The Bogey",
     board: "Deck of 52 cards",
     blurb: "Build columns of one suit in falling rank from a hand of five, holding or discarding the cards that don't fit yet. Between your turns the bogey plays the next card of the deck, and you lose if it has nowhere to go. You win by playing all 52 cards in twelve columns or fewer.",
@@ -231,6 +233,7 @@ export const otherGames = [
   },
   {
     id: "spider",
+    other: true,
     title: "Spider",
     board: "Two decks of 52 cards",
     blurb: "Build down by rank in any suit across ten columns, but only cards of one suit in sequence move together. You win by sorting all 104 cards into eight runs from King to Ace, each of one suit. Deals of one, two or four suits.",
@@ -240,6 +243,7 @@ export const otherGames = [
   },
   {
     id: "mahjong-solitaire",
+    other: true,
     title: "Mahjong Solitaire",
     board: "144 or 72 Mahjong tiles",
     blurb: "Take matching pairs of tiles off a layered pile of Mahjong tiles. You may take a tile only when nothing lies on top of it and its left or right side is open.",
@@ -249,6 +253,7 @@ export const otherGames = [
   },
   {
     id: "turkish-checkers",
+    other: true,
     title: "Turkish Checkers",
     board: "Chessboard",
     blurb: "Checkers move and capture straight forward or sideways rather than diagonally, and kings fly any distance like a Rook. You must take the route that captures the most pieces.",
@@ -257,6 +262,7 @@ export const otherGames = [
   },
   {
     id: "coffeehouse",
+    other: true,
     title: "Coffeehouse",
     board: "Chessboard",
     blurb: "Crazyhouse with compulsory capture: pieces you capture go into your hand to drop back onto the board, and if you can capture, you must.",
@@ -265,6 +271,7 @@ export const otherGames = [
   },
   {
     id: "alice-chess",
+    other: true,
     title: "Alice Chess",
     board: "Chessboard",
     blurb: "Chess on two boards, shown as one: after each move, your piece passes through the looking glass to the same square on the other board. Pieces block, capture and give check only on their own board.",
@@ -273,6 +280,7 @@ export const otherGames = [
   },
   {
     id: "sea-battle-tafl",
+    other: true,
     title: "Sea Battle Tafl",
     board: "9×9 square grid",
     blurb: "A Tafl game: 16 attackers against 8 defenders escorting a treasure ship. Pieces move like Rooks and capture by sandwiching. The defenders win if the ship reaches the edge; the attackers must surround it on all four sides.",
@@ -281,6 +289,7 @@ export const otherGames = [
   },
   {
     id: "hex",
+    other: true,
     title: "Hex",
     board: "Hex rhombus",
     blurb: "Place stones to connect your two opposite edges of the board. Stones never move or leave the board, and the game cannot end in a draw.",

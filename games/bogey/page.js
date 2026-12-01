@@ -12,7 +12,7 @@ import { CARD_STYLES, DEFAULT_CARD_STYLE, INDEX_STRIP, cardSvg } from "./cards.j
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { otherGames } from "../../games.js";
+import { games } from "../../games.js";
 
 const ID = "bogey";
 const TITLE = "The Bogey";
@@ -56,7 +56,7 @@ const where = (columns, col) => (col === columns.length ? "a new column" : `colu
 export function mountBogey(root = document.body) {
   const settings = loadSettings();
   const persist = () => saveSettings(settings);
-  const entry = otherGames.find((g) => g.id === ID);
+  const entry = games.find((g) => g.id === ID);
   const blurb = entry?.blurb ?? "";
   const wideQuery = window.matchMedia(WIDE_QUERY);
 
@@ -73,7 +73,7 @@ export function mountBogey(root = document.body) {
   root.classList.add("game");
   const ui = {};
   ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname + "other/" }, "← Other games"),
+    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
     h("h1", { class: "title" }, TITLE),
     blurb ? h("p", { class: "blurb" }, blurb) : null);
 

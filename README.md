@@ -27,8 +27,8 @@ GitHub Pages at <https://autocorr.github.io/abstract-games/>.
 
 ## Other games
 
-Traditional games and games by other designers, listed at [other/](other/)
-rather than on the main page:
+Traditional games and games by other designers, listed in their own section
+of the main page:
 
 - [Backgammon](games/backgammon/)
 

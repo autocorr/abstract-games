@@ -1,8 +1,9 @@
-// Landing pages: the site's index (index.html, the registry's `games`) and
-// the index of other, non-original games (other/index.html, `otherGames`).
-// mountLanding() fills in a card per game, each with a thumbnail and a
-// favorite star (starred games come first), plus the Theme control and the
-// Cache link of the footer.
+// The landing page (index.html): a card per game in the registry, each with
+// a thumbnail and a favorite star, in three sections: Favorites (the starred
+// games' titles as a compact list of links, shown once there is one),
+// Original games and Other games (other: true). A starred card stays in its
+// section. mountLanding() also adds the Theme control and the Cache link of
+// the footer.
 
 import { createRenderer } from "./render.js";
 import { newGame, piecesOf } from "./engine.js";
@@ -42,8 +43,9 @@ async function thumbnail(entry, svg) {
   renderer.draw({ pieces: shown, players: game.players, markers });
 }
 
-// Fill a landing page: cards for `games` in #games, the Theme control in
-// #theme and the Cache link (#cache, #cache-status) in the footer.
+// Fill the landing page: cards for `games` in the lists of the sections
+// #original and #other, links to the starred ones in #favorites, the Theme
+// control in #theme and the Cache link (#cache, #cache-status) in the footer.
 export function mountLanding(games) {
   const cacheText = document.getElementById("cache-status");
   const showCache = (text) => { cacheText.textContent = text ? `(${text})` : ""; };
@@ -54,48 +56,52 @@ export function mountLanding(games) {
   });
   document.getElementById("theme").append(segmented("Theme", THEMES, loadTheme(), setTheme).node);
 
-  const list = document.getElementById("games");
+  const list = (id) => document.getElementById(id).querySelector(".game-list");
+  const lists = { original: list("original"), other: list("other") };
+  const favoritesSection = document.getElementById("favorites");
+  const favoritesList = favoritesSection.querySelector(".favorite-list");
   const favorites = loadFavorites();
-  const items = games.map((entry) => {
+  const href = (entry) => new URL(entry.path, SITE_ROOT).pathname;
+
+  for (const entry of games) {
     const svg = svgEl("svg", { "aria-hidden": "true" });
-    const star = h("button", { class: "favorite", type: "button", onclick: () => toggle(entry.id, star) },
+    const star = h("button", { class: "favorite", type: "button", onclick: () => toggle(entry, star) },
       starIcon());
     showFavorite(star, entry, favorites.has(entry.id));
     // The title's link covers the whole card (base.css), so the star button
     // can sit inside the card without nesting inside a link.
-    const li = h("li", {},
+    lists[entry.other ? "other" : "original"].append(h("li", {},
       h("div", { class: "game-card" },
         svg,
         h("div", { class: "title-row" },
-          h("h2", {}, h("a", { href: new URL(entry.path, SITE_ROOT).pathname }, entry.title)),
+          h("h3", {}, h("a", { href: href(entry) }, entry.title)),
           star),
         h("div", { class: "board-kind" }, entry.board),
-        h("p", {}, entry.blurb)));
+        h("p", {}, entry.blurb))));
     thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
-    return { entry, li };
-  });
+  }
 
-  // Favorites first, each group in registry order.
-  const order = () => [
-    ...items.filter((it) => favorites.has(it.entry.id)),
-    ...items.filter((it) => !favorites.has(it.entry.id)),
-  ].map((it) => it.li);
-  list.append(...order());
+  // The starred games' titles, in registry order; hidden while there are none.
+  const showFavorites = () => {
+    const starred = games.filter((entry) => favorites.has(entry.id));
+    favoritesList.replaceChildren(...starred.map((entry) =>
+      h("li", {}, h("a", { href: href(entry) }, entry.title))));
+    favoritesSection.hidden = starred.length === 0;
+  };
+  showFavorites();
 
-  function toggle(id, star) {
-    const on = !favorites.has(id);
-    if (on) favorites.add(id);
-    else favorites.delete(id);
+  function toggle(entry, star) {
+    const on = !favorites.has(entry.id);
+    if (on) favorites.add(entry.id);
+    else favorites.delete(entry.id);
     saveFavorites(favorites);
-    showFavorite(star, items.find((it) => it.entry.id === id).entry, on);
-    reorder(list, order());
-    star.focus();
+    showFavorite(star, entry, on);
+    showFavorites();
   }
 }
 
 // ---- favorites ------------------------------------------------------------
-// Starred games, by id, saved for the whole site: one list serves both
-// landing pages, since game ids are unique across them.
+// Starred games, by id, saved for the whole site.
 
 const FAVORITES_KEY = "abstract-games:favorites";
 
@@ -126,21 +132,4 @@ function showFavorite(star, entry, on) {
   star.setAttribute("aria-pressed", String(on));
   star.setAttribute("aria-label", `Favorite ${entry.title}`);
   star.title = on ? "Unfavorite" : "Favorite";
-}
-
-// Put the list's items in `order`, sliding each from its old place (FLIP).
-function reorder(list, order) {
-  const before = new Map(order.map((li) => [li, li.getBoundingClientRect()]));
-  list.append(...order);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (const li of order) {
-    const was = before.get(li);
-    const now = li.getBoundingClientRect();
-    const dx = was.left - now.left;
-    const dy = was.top - now.top;
-    if (dx || dy) {
-      li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-        { duration: 280, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
-    }
-  }
 }
