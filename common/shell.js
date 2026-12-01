@@ -14,7 +14,7 @@ import { THEMES, loadTheme, setTheme } from "./theme.js";
 import { createLogView } from "./ui/move-list.js";
 import { playAndDescribe, logEntries, groupTurns, moveLabel, stepCursor } from "./log.js";
 import { timeline, isLive, jump, play, undoTarget } from "./timeline.js";
-import { games, otherGames } from "../games.js";
+import { games } from "../games.js";
 import {
   replay, resolveOptions, optionAllowed, optionActive, parseChoice, findLegalMove, piecesOf, sampleChance, currentPlayer, CHANCE,
 } from "./engine.js";
@@ -85,14 +85,12 @@ export function mount(game, { root = document.body } = {}) {
   root.classList.add("game");
   const ui = {};
   const entry = games.find((g) => g.id === game.id);
-  const otherEntry = otherGames.find((g) => g.id === game.id);
-  const blurb = (entry || otherEntry)?.blurb ?? "";
-  // The back link leads to the index that lists the game.
-  const gamesHref = new URL("../../", location.href).pathname + (otherEntry ? "other/" : "");
+  const blurb = entry?.blurb ?? "";
+  const gamesHref = new URL("../../", location.href).pathname;
   const wideQuery = window.matchMedia(WIDE_QUERY);
 
   ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: gamesHref }, otherEntry ? "← Other games" : "← Games"),
+    h("a", { class: "back", href: gamesHref }, "← Games"),
     h("h1", { class: "title" }, game.title),
     blurb ? h("p", { class: "blurb" }, blurb) : null);
 

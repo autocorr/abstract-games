@@ -145,7 +145,6 @@ const FILES = [
   "games/zone-y/game.js",
   "games/zone-y/index.html",
   "index.html",
-  "other/index.html",
 ];
 // END FILES
 
