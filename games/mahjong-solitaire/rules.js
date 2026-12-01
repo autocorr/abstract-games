@@ -73,14 +73,16 @@ function turtle() {
   return p;
 }
 
-// A small pile for a phone held upright: 6 by 7 tiles, then 4 by 5, then
-// 2 by 3, with 2 by 2 on top, half a tile out of line.
+// A small pile for a phone held upright: 6 by 7 tiles, with a band of 5 by
+// 4 half a tile out of line across the middle, so that it covers the ends of
+// the rows beneath it, then 4 by 2, with two tiles on top. Few tiles start
+// free, which keeps a game this short from being easy.
 function pagoda() {
   const p = [];
   block(p, 0, 0, 5, 0, 6);
-  block(p, 1, 1, 4, 1, 5);
-  block(p, 2, 2, 3, 2, 4);
-  block(p, 3, 2, 3, 2, 3, 0, 1);
+  block(p, 1, 0, 4, 0, 3, 1, 3);
+  block(p, 2, 1, 4, 0, 1, 0, 5);
+  p.push({ x: 3, y: 6, z: 3 }, { x: 7, y: 6, z: 3 });
   return p;
 }
 
@@ -93,11 +95,103 @@ function ziggurat() {
   return p;
 }
 
-// Each layout names the set of tiles it holds.
+// An easy layout: six small piles apart from each other, each 4 by 4 tiles,
+// then 3 by 2, with 2 on top, so that many short rows have open ends.
+function islands() {
+  const p = [];
+  for (const dy of [0, 10]) {
+    for (const dx of [0, 10, 20]) {
+      block(p, 0, 0, 3, 0, 3, dx, dy);
+      block(p, 1, 0, 2, 0, 1, dx + 1, dy + 2);
+      block(p, 2, 0, 1, 0, 0, dx + 2, dy + 3);
+    }
+  }
+  return p;
+}
+
+// A hard layout: 12 by 6 tiles under 11 by 5 half a tile out of line both
+// ways, which covers every tile of the ground floor, then 8 by 2, with one
+// tile on top.
+function citadel() {
+  const p = [];
+  block(p, 0, 0, 11, 0, 5);
+  block(p, 1, 0, 10, 0, 4, 1, 1);
+  block(p, 2, 2, 9, 0, 1, 0, 4);
+  p.push({ x: 11, y: 5, z: 3 });
+  return p;
+}
+
+// An easy layout for a phone held upright: four towers of 3 by 3 tiles with
+// 2 by 2 on top, joined in the middle by a bridge of 7 by 2 with 6 on top,
+// half a tile out of line.
+function towers() {
+  const p = [];
+  for (const [dx, dy] of [[0, 0], [8, 0], [0, 10], [8, 10]]) {
+    block(p, 0, 0, 2, 0, 2, dx, dy);
+    block(p, 1, 0, 1, 0, 1, dx + 1, dy + 1);
+  }
+  block(p, 0, 0, 6, 3, 4);
+  block(p, 1, 0, 5, 0, 0, 1, 7);
+  return p;
+}
+
+// An easy layout for a phone held upright: three pillars, each 2 tiles wide
+// and 7 high, with 2 by 4 and then 2 by 1 on top, half a tile apart.
+function pillars() {
+  const p = [];
+  for (const dx of [0, 5, 10]) {
+    block(p, 0, 0, 1, 0, 6, dx);
+    block(p, 1, 0, 1, 0, 3, dx, 3);
+    block(p, 2, 0, 1, 0, 0, dx, 6);
+  }
+  return p;
+}
+
+// Rows of `widths` tiles on level z, from row r0 down, each centered on the
+// line x = 6, so that rows of odd and even widths sit half a tile out of line.
+function centeredRows(out, z, r0, widths) {
+  widths.forEach((w, k) => block(out, z, 0, w - 1, r0 + k, r0 + k, 6 - w));
+}
+
+// A layout for a phone held upright, shaped like a paper lantern: rows of
+// 2, 4, 6, 6, 6, 6, 4 and 2 tiles, then rows of 3, 5, 5, 5, 5 and 3 half a
+// tile out of line, then 4 by 2, with two tiles on top.
+function lantern() {
+  const p = [];
+  centeredRows(p, 0, 0, [2, 4, 6, 6, 6, 6, 4, 2]);
+  centeredRows(p, 1, 1, [3, 5, 5, 5, 5, 3]);
+  centeredRows(p, 2, 3, [4, 4]);
+  block(p, 3, 0, 1, 0, 0, 4, 7);
+  return p;
+}
+
+// A hard layout for a phone held upright: two peaks joined by a row of 4
+// tiles. Each peak is 6 by 3 tiles, then 5 by 2 half a tile out of line,
+// then 4, with two tiles on top.
+function twins() {
+  const p = [];
+  for (const dy of [0, 8]) {
+    block(p, 0, 0, 5, 0, 2, 0, dy);
+    block(p, 1, 0, 4, 0, 1, 1, dy + 1);
+    block(p, 2, 0, 3, 0, 0, 2, dy + 2);
+    block(p, 3, 0, 1, 0, 0, 4, dy + 2);
+  }
+  block(p, 0, 1, 4, 3, 3);
+  return p;
+}
+
+// Each layout names the set of tiles it holds. They are listed from easier
+// to harder, those with the full set first.
 export const LAYOUTS = {
+  islands: { name: "Islands", set: "full", positions: islands() },
   turtle: { name: "Turtle", set: "full", positions: turtle() },
   ziggurat: { name: "Ziggurat", set: "full", positions: ziggurat() },
+  citadel: { name: "Citadel", set: "full", positions: citadel() },
+  towers: { name: "Towers", set: "half", positions: towers() },
+  pillars: { name: "Pillars", set: "half", positions: pillars() },
+  lantern: { name: "Lantern", set: "half", positions: lantern() },
   pagoda: { name: "Pagoda", set: "half", positions: pagoda() },
+  twins: { name: "Twins", set: "half", positions: twins() },
 };
 export const DEFAULT_LAYOUT = "turtle";
 

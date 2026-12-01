@@ -15,10 +15,12 @@ export const TILE_H = 80;
 export const DEPTH = 8;
 
 // Tile styles: the colors of the face (lighter with each level, so the
-// levels tell apart), the body, and the inks of the drawings.
+// levels tell apart), the body, and the inks of the drawings, with the
+// opacity of the veil over blocked tiles when they are shaded.
 export const TILE_STYLES = {
   ivory: {
     name: "Ivory",
+    shade: 0.45,
     levels: ["#f2ecdc", "#f7f2e5", "#fbf8ef", "#fdfcf6", "#ffffff"],
     faceEdge: "#8d8168", body: "#cdbb8c", bodyEdge: "#7a6a45", picked: "#ffd966",
     ink: "#1d1d1f", red: "#c62828", green: "#2e7d32", blue: "#1f5fa8", leaf: "#5aa83a",
@@ -27,6 +29,7 @@ export const TILE_STYLES = {
   // Styles for the dark theme.
   dusk: {
     name: "Dusk",
+    shade: 0.6,
     levels: ["#a89f8a", "#b1a892", "#bab19b", "#c2b9a3", "#cac1ab"],
     faceEdge: "#6f6650", body: "#5d5238", bodyEdge: "#2e2817", picked: "#e0bd4f",
     ink: "#17171a", red: "#9e1c1c", green: "#1f5e26", blue: "#163f78", leaf: "#3d7a26",
@@ -34,29 +37,33 @@ export const TILE_STYLES = {
   },
   obsidian: {
     name: "Obsidian",
-    levels: ["#23262d", "#292d35", "#2f343d", "#363b45", "#3d434e"],
-    faceEdge: "#4b515c", body: "#101216", bodyEdge: "#000000", picked: "#6b5512",
+    shade: 0.6,
+    levels: ["#32353c", "#383c43", "#3e424b", "#444952", "#4b505a"],
+    faceEdge: "#585d67", body: "#101216", bodyEdge: "#000000", picked: "#6b5512",
     ink: "#e8eaef", red: "#ff6f61", green: "#4fc98b", blue: "#5aaaff", leaf: "#86d36b",
     purple: "#c38bff", orange: "#ffa34d", sun: "#ffc24d", gold: "#ffd54f", autumn: "#e07a3f", vein: "#5a2208",
   },
   jade: {
     name: "Jade",
-    levels: ["#103a30", "#134236", "#174a3d", "#1b5345", "#205c4d"],
-    faceEdge: "#2f6f5e", body: "#0a221c", bodyEdge: "#03100c", picked: "#6b5a1a",
+    shade: 0.6,
+    levels: ["#21483e", "#244f44", "#27574b", "#2b5f52", "#306759"],
+    faceEdge: "#3e7969", body: "#0a221c", bodyEdge: "#03100c", picked: "#6b5a1a",
     ink: "#e9f3ea", red: "#ff8a73", green: "#a6f0c0", blue: "#8cc8ff", leaf: "#c9f29b",
     purple: "#d6a2ff", orange: "#ffb357", sun: "#ffd166", gold: "#ffd166", autumn: "#ff9a5c", vein: "#7a3412",
   },
   midnight: {
     name: "Midnight",
-    levels: ["#1a2140", "#1e2648", "#232c51", "#28325a", "#2e3964"],
-    faceEdge: "#3c4775", body: "#0b0f22", bodyEdge: "#000000", picked: "#5c4b16",
+    shade: 0.6,
+    levels: ["#2a314d", "#2e3555", "#323b5d", "#374066", "#3d476f"],
+    faceEdge: "#4a547f", body: "#0b0f22", bodyEdge: "#000000", picked: "#5c4b16",
     ink: "#e3e8ff", red: "#ff7a8a", green: "#5fd8a0", blue: "#80b4ff", leaf: "#9be07a",
     purple: "#c9a0ff", orange: "#ffae5c", sun: "#ffd166", gold: "#ffd166", autumn: "#f08a4b", vein: "#4a1f08",
   },
   lacquer: {
     name: "Lacquer",
-    levels: ["#1f1a19", "#241e1d", "#2a2321", "#302826", "#372e2b"],
-    faceEdge: "#5a2a22", body: "#7a1f17", bodyEdge: "#3a0d09", picked: "#5e4a14",
+    shade: 0.6,
+    levels: ["#2f2a29", "#332e2d", "#393231", "#3e3735", "#453d3a"],
+    faceEdge: "#663931", body: "#7a1f17", bodyEdge: "#3a0d09", picked: "#5e4a14",
     ink: "#f0d79a", red: "#ff6a55", green: "#6fd08f", blue: "#7ab7ff", leaf: "#a8de7a",
     purple: "#d19bff", orange: "#ffad5a", sun: "#ffcf5c", gold: "#ffd56b", autumn: "#e88848", vein: "#5a2208",
   },
@@ -254,8 +261,10 @@ const BODY_PATH = (() => {
 
 // A whole tile as a <g> at its place: the body, the face and its drawing.
 // `style` is a key of TILE_STYLES or a style object; a picked tile is drawn
-// in the style's picked color.
-export function tileNode(t, { indices = true, style = DEFAULT_TILE_STYLE, picked = false } = {}) {
+// in the style's picked color, and a shaded one under a dark veil of the
+// style's shade opacity, strong enough to dim the bright drawings of the
+// dark styles.
+export function tileNode(t, { indices = true, style = DEFAULT_TILE_STYLE, picked = false, shaded = false } = {}) {
   const c = styleOf(style);
   const face = picked ? c.picked : c.levels[Math.min(t.z, c.levels.length - 1)];
   const g = svgEl("g", { transform: `translate(${tileX(t)} ${tileY(t)})` });
@@ -265,6 +274,9 @@ export function tileNode(t, { indices = true, style = DEFAULT_TILE_STYLE, picked
     fill: face, stroke: c.faceEdge, "stroke-width": 1, class: "mj-face",
   }));
   g.append(art(t, indices, c));
+  if (shaded) {
+    g.append(svgEl("path", { d: BODY_PATH, fill: "#000", "fill-opacity": c.shade, class: "mj-shade" }));
+  }
   return g;
 }
 

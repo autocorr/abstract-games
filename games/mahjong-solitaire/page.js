@@ -38,7 +38,7 @@ function loadSettings() {
   return {
     layout: stored.layout in LAYOUTS ? stored.layout : DEFAULT_LAYOUT,
     tiles: stored.tiles in TILE_STYLES ? stored.tiles : DEFAULT_TILE_STYLE,
-    indices: stored.indices === "off" ? "off" : "on",
+    indices: stored.indices === "on" ? "on" : "off",
     shade: stored.shade === "on" ? "on" : "off",
     wins,
   };
@@ -88,7 +88,7 @@ export function mountMahjong(root = document.body) {
     return { node: h("div", { class: "mj-stat" }, h("span", { class: "mj-stat-label" }, label), value), value };
   };
   ui.tiles = stat("Tiles");
-  ui.pairs = stat("Open pairs");
+  ui.pairs = stat("Pairs");
   ui.shuffles = stat("Shuffles");
   ui.wins = stat("Wins");
   ui.status = h("div", { class: "status", "aria-live": "polite" });
@@ -222,12 +222,13 @@ export function mountMahjong(root = document.body) {
     const nodes = drawOrder(left).map((t) => {
       const i = s.tiles.indexOf(t);
       const free = isFree(s, i);
-      const node = tileNode(t, { indices: settings.indices === "on", style: settings.tiles, picked: i === picked });
+      const node = tileNode(t, {
+        indices: settings.indices === "on", style: settings.tiles, picked: i === picked, shaded: !free && settings.shade === "on",
+      });
       node.setAttribute("data-i", i);
       node.setAttribute("class", "mj-tile");
       node.setAttribute("role", "button");
       node.setAttribute("aria-label", `${tileName(t)}${free ? "" : ", blocked"}${i === picked ? ", picked" : ""}`);
-      if (!free && settings.shade === "on") node.classList.add("mj-blocked");
       if (i === picked) node.classList.add("mj-picked");
       if (shown.includes(i)) node.classList.add("mj-hint");
       return node;
