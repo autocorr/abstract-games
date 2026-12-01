@@ -20,7 +20,7 @@ export const DEPTH = 8;
 export const TILE_STYLES = {
   ivory: {
     name: "Ivory",
-    shade: 0.3,
+    shade: 0.45,
     levels: ["#f2ecdc", "#f7f2e5", "#fbf8ef", "#fdfcf6", "#ffffff"],
     faceEdge: "#8d8168", body: "#cdbb8c", bodyEdge: "#7a6a45", picked: "#ffd966",
     ink: "#1d1d1f", red: "#c62828", green: "#2e7d32", blue: "#1f5fa8", leaf: "#5aa83a",
@@ -29,7 +29,7 @@ export const TILE_STYLES = {
   // Styles for the dark theme.
   dusk: {
     name: "Dusk",
-    shade: 0.45,
+    shade: 0.6,
     levels: ["#a89f8a", "#b1a892", "#bab19b", "#c2b9a3", "#cac1ab"],
     faceEdge: "#6f6650", body: "#5d5238", bodyEdge: "#2e2817", picked: "#e0bd4f",
     ink: "#17171a", red: "#9e1c1c", green: "#1f5e26", blue: "#163f78", leaf: "#3d7a26",
@@ -37,7 +37,7 @@ export const TILE_STYLES = {
   },
   obsidian: {
     name: "Obsidian",
-    shade: 0.55,
+    shade: 0.7,
     levels: ["#23262d", "#292d35", "#2f343d", "#363b45", "#3d434e"],
     faceEdge: "#4b515c", body: "#101216", bodyEdge: "#000000", picked: "#6b5512",
     ink: "#e8eaef", red: "#ff6f61", green: "#4fc98b", blue: "#5aaaff", leaf: "#86d36b",
@@ -45,7 +45,7 @@ export const TILE_STYLES = {
   },
   jade: {
     name: "Jade",
-    shade: 0.55,
+    shade: 0.7,
     levels: ["#103a30", "#134236", "#174a3d", "#1b5345", "#205c4d"],
     faceEdge: "#2f6f5e", body: "#0a221c", bodyEdge: "#03100c", picked: "#6b5a1a",
     ink: "#e9f3ea", red: "#ff8a73", green: "#a6f0c0", blue: "#8cc8ff", leaf: "#c9f29b",
@@ -53,7 +53,7 @@ export const TILE_STYLES = {
   },
   midnight: {
     name: "Midnight",
-    shade: 0.55,
+    shade: 0.7,
     levels: ["#1a2140", "#1e2648", "#232c51", "#28325a", "#2e3964"],
     faceEdge: "#3c4775", body: "#0b0f22", bodyEdge: "#000000", picked: "#5c4b16",
     ink: "#e3e8ff", red: "#ff7a8a", green: "#5fd8a0", blue: "#80b4ff", leaf: "#9be07a",
@@ -61,7 +61,7 @@ export const TILE_STYLES = {
   },
   lacquer: {
     name: "Lacquer",
-    shade: 0.55,
+    shade: 0.7,
     levels: ["#1f1a19", "#241e1d", "#2a2321", "#302826", "#372e2b"],
     faceEdge: "#5a2a22", body: "#7a1f17", bodyEdge: "#3a0d09", picked: "#5e4a14",
     ink: "#f0d79a", red: "#ff6a55", green: "#6fd08f", blue: "#7ab7ff", leaf: "#a8de7a",

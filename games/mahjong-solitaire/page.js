@@ -38,7 +38,7 @@ function loadSettings() {
   return {
     layout: stored.layout in LAYOUTS ? stored.layout : DEFAULT_LAYOUT,
     tiles: stored.tiles in TILE_STYLES ? stored.tiles : DEFAULT_TILE_STYLE,
-    indices: stored.indices === "off" ? "off" : "on",
+    indices: stored.indices === "on" ? "on" : "off",
     shade: stored.shade === "on" ? "on" : "off",
     wins,
   };
