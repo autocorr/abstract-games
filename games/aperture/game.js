@@ -20,8 +20,8 @@
 // portals too: en passant is open on the square a double step passed over,
 // and takes the pawn that made it. Castling is as in chess, but no portal
 // may stand between the King and the Rook or on their destinations;
-// castling leaves the portal on the King's square. Stalemate draws, as do
-// 50 moves each without a capture or pawn move.
+// castling leaves the portal on the King's square. Stalemate loses; 50
+// moves each without a capture or pawn move draw.
 //
 // Swap (pie rule, common/swap.js, optional, off by default): after White's
 // first move, Black may swap instead of moving. The position is reflected
@@ -52,6 +52,7 @@ const RULES = {
     { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
     { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
   ],
+  stalemate: "loss",
 };
 
 // The longest path any line can take: every square once.
@@ -302,6 +303,7 @@ const base = chessGame({
   inCheck,
   play,
   notation: moveNotation,
+  reasons: { stalemate: (loser) => `${loser} is stalemated.` },
   // Each portal: its square tinted in its color, and a ring.
   positionMarkers(s) {
     const out = [];

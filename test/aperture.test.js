@@ -140,3 +140,11 @@ test("swapping makes White's opening Black's, and White moves next", () => {
   assert.deepEqual(targets(s, "d2"), []);
   assert.ok(!game.legalMoves(s).includes("swap"));
 });
+
+test("stalemate loses", () => {
+  const s = position({ g1: "wK", f2: "wP", g2: "wP", h4: "wP", c5: "wQ", h5: "bP", a8: "bK" }, { portals: { 1: "e2", 2: "h7" } });
+  play(s, "c5-b6");
+  assert.equal(s.moves.length, 0);
+  assert.equal(s.winner, WHITE);
+  assert.equal(s.reason, "stalemate");
+});
