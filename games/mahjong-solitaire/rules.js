@@ -95,10 +95,53 @@ function ziggurat() {
   return p;
 }
 
+// An easy layout: six small piles apart from each other, each 4 by 4 tiles,
+// then 3 by 2, with 2 on top, so that many short rows have open ends.
+function islands() {
+  const p = [];
+  for (const dy of [0, 10]) {
+    for (const dx of [0, 10, 20]) {
+      block(p, 0, 0, 3, 0, 3, dx, dy);
+      block(p, 1, 0, 2, 0, 1, dx + 1, dy + 2);
+      block(p, 2, 0, 1, 0, 0, dx + 2, dy + 3);
+    }
+  }
+  return p;
+}
+
+// A hard layout: 12 by 6 tiles under 11 by 5 half a tile out of line both
+// ways, which covers every tile of the ground floor, then 8 by 2, with one
+// tile on top.
+function citadel() {
+  const p = [];
+  block(p, 0, 0, 11, 0, 5);
+  block(p, 1, 0, 10, 0, 4, 1, 1);
+  block(p, 2, 2, 9, 0, 1, 0, 4);
+  p.push({ x: 11, y: 5, z: 3 });
+  return p;
+}
+
+// An easy layout for a phone held upright: four towers of 3 by 3 tiles with
+// 2 by 2 on top, joined in the middle by a bridge of 7 by 2 with 6 on top,
+// half a tile out of line.
+function towers() {
+  const p = [];
+  for (const [dx, dy] of [[0, 0], [8, 0], [0, 10], [8, 10]]) {
+    block(p, 0, 0, 2, 0, 2, dx, dy);
+    block(p, 1, 0, 1, 0, 1, dx + 1, dy + 1);
+  }
+  block(p, 0, 0, 6, 3, 4);
+  block(p, 1, 0, 5, 0, 0, 1, 7);
+  return p;
+}
+
 // Each layout names the set of tiles it holds.
 export const LAYOUTS = {
+  islands: { name: "Islands", set: "full", positions: islands() },
   turtle: { name: "Turtle", set: "full", positions: turtle() },
   ziggurat: { name: "Ziggurat", set: "full", positions: ziggurat() },
+  citadel: { name: "Citadel", set: "full", positions: citadel() },
+  towers: { name: "Towers", set: "half", positions: towers() },
   pagoda: { name: "Pagoda", set: "half", positions: pagoda() },
 };
 export const DEFAULT_LAYOUT = "turtle";
