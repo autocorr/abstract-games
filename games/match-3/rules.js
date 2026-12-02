@@ -17,7 +17,7 @@
 export const SIZE = 8;
 export const CELLS = SIZE * SIZE;
 export const KIND_COUNTS = [5, 6, 7];
-export const DEFAULT_KINDS = 6;
+export const DEFAULT_KINDS = 7;
 export const POINTS = 10;   // per piece cleared, times the cascade level
 
 export const MODES = {

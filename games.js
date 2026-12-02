@@ -256,7 +256,7 @@ export const games = [
     other: true,
     title: "Match-3",
     board: "8×8 board",
-    blurb: "Swap two neighboring pieces to line up three or more of a kind, which clears them; new pieces fall in, and cascades score more. Longer matches leave pieces that clear a line, the pieces around them, or every piece of a kind.",
+    blurb: "Swap two neighboring pieces to line up three or more of a kind. Longer matches leave special pieces that clear more.",
     path: "games/match-3/",
     module: "games/match-3/game.js",
     solitaire: true,
