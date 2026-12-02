@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Match-3</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The board: a square of 8x8 cells, its side set by page.js; each piece
+     is placed by a transform of whole cells. */
+  .m3-wrap { position: relative; width: auto; touch-action: none; }
+  .m3-board {
+    --m3-cell: calc(var(--m3-side, 400px) / 8);
+    position: relative;
+    width: var(--m3-side, 400px);
+    height: var(--m3-side, 400px);
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--panel-2);
+    background-image: conic-gradient(var(--panel-hover) 25%, transparent 25% 50%, var(--panel-hover) 50% 75%, transparent 75%);
+    background-size: calc(var(--m3-cell) * 2) calc(var(--m3-cell) * 2);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+  .m3-piece {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--m3-cell);
+    height: var(--m3-cell);
+    padding: calc(var(--m3-cell) * 0.07);
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .m3-face { display: block; width: 100%; height: 100%; overflow: visible; }
+  .m3-piece.selected::before, .m3-piece.hint::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 22%;
+    border: 3px solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .m3-piece.hint::before { animation: m3-hint 0.9s ease-in-out infinite alternate; }
+  @keyframes m3-hint { from { opacity: 0.25; } to { opacity: 1; } }
+  .m3-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--m3-cell);
+    height: var(--m3-cell);
+    box-sizing: border-box;
+    border: 2px dashed var(--text);
+    border-radius: 22%;
+    pointer-events: none;
+    display: none;
+  }
+  .m3-board.keyed .m3-cursor { display: block; }
+  .m3-pop {
+    position: absolute;
+    z-index: 3;
+    translate: -50% -50%;
+    font-weight: 800;
+    font-size: calc(var(--m3-cell) * 0.42);
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .m3-piece.hint::before { animation: none; }
+  }
+  .m3-wrap.paused .m3-board > * { visibility: hidden; }
+  .m3-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .m3-cover[hidden] { display: none; }
+  .m3-cover p { margin: 0; }
+  .m3-end {
+    z-index: 4;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    border-radius: var(--radius-md);
+  }
+  .m3-end b { font-size: 26px; }
+  .m3-end p { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+  .m3-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .m3-stat { display: flex; flex-direction: column; gap: 2px; }
+  .m3-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .m3-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .m3-stat:first-child .m3-stat-value { font-size: 24px; }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Match-3</i> games go back to <i>Shariki</i>, written by Eugene Alemzhin in 1994, and became famous with the computer games of the early 2000s.
+    Here the pieces are simple shapes, each in its own color.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    An 8×8 board full of pieces of five, six or seven kinds, which you choose in Setup.
+    The kinds are circle, square, triangle, diamond, star, plus and crescent; with fewer kinds, the last ones are left out.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board is filled at random, with no three of a kind in a line and at least one move.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On your turn, <i>swap</i> two neighboring pieces to make a <i>match</i>.
+  </p>
+  <p>
+    <b>Swap:</b> Drag a piece onto its neighbor, or tap one and then the other.
+    Pieces are neighbors if they are next to each other in a row or column, not diagonally.
+    <b>A swap must line up three or more of a kind</b> in a row or column, or it is undone.
+  </p>
+  <p>
+    <b>Match:</b> The lined-up pieces are cleared, and score 10 points each.
+    The pieces above fall into the gaps, and new pieces fall in from the top.
+  </p>
+  <p>
+    <b>Cascades:</b> If the falling pieces line up three or more of a kind, they are cleared too, and so on.
+    Each level of a cascade multiplies the points: twice for the second, three times for the third, and so on.
+  </p>
+  <p>
+    <b>Special pieces:</b> A longer match leaves a special piece of its kind, on the piece you moved if it was part of the match.
+    (1) Four in a line leave a <i>line piece</i>, marked with a white stripe; when it is cleared, it clears its whole row or column, the way its stripe runs.
+    (2) Two lines crossing in an L, T or + shape leave a <i>bomb</i>, marked with a white ring; when it is cleared, it clears the eight pieces around it.
+    (3) Five or more in a line leave an <i>orb</i>, a gray sphere of no kind.
+    Swap an orb with any piece to clear every piece of that kind; two orbs swapped clear the whole board.
+    An orb cleared in any other way clears every piece of the most common kind.
+    Special pieces cleared by other special pieces go off as well.
+  </p>
+  <p>
+    <b>Undo and Hint:</b> Undo takes back a swap, except in Timed games.
+    Hint shows a swap that makes a match.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your aim is the highest score; the best score is kept for each mode and number of kinds.
+    In <i>Classic</i>, the game ends when no swap makes a match.
+    In <i>Timed</i>, you have 90 seconds, and in <i>Moves</i>, 30 swaps; in both, a board with no move left is mixed up for you.
+  </p>
+</template>
+
+<script type="module">
+  import { mountMatch3 } from "./page.js";
+  window.app = mountMatch3();
+</script>
+</body>
+</html>

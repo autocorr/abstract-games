@@ -86,8 +86,8 @@ export function pieceFace(p) {
   }
   const kind = KINDS[p.kind];
   if (p.special === "bomb") {
-    g.append(svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: "#ffffff", "stroke-width": 6 }),
-      svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: EDGE, "stroke-width": 1.5 }));
+    g.append(svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: EDGE, "stroke-width": 9 }),
+      svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: "#ffffff", "stroke-width": 5.5 }));
   }
   const shape = SHAPES[kind.name]();
   for (const [k, v] of Object.entries({ fill: kind.color, stroke: EDGE, "stroke-width": 3, "stroke-linejoin": "round" })) {
