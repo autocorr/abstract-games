@@ -1,9 +1,11 @@
 // Match-3: drawing the pieces as SVG, and the landing-page thumbnail. Each
 // kind has its own shape and its own Okabe-Ito color (chosen to stay apart
 // under the common color-vision deficiencies), so either tells them apart.
-// With fewer kinds, the last ones are left out. Special pieces add a white
-// mark: a stripe along the line a line piece clears, a ring around a bomb;
-// an orb is a gray sphere with no shape.
+// With fewer kinds, the last ones are left out. Special pieces add marks
+// in the margin around the shape, so they never cover it: chevrons at both
+// ends of the line a line piece clears, corner brackets around the 3x3 a
+// bomb clears. The marks take the color --m3-mark (black on a light board,
+// white on a dark one). An orb is a gray sphere with a white sparkle.
 
 import { svgEl } from "../../common/ui/dom.js";
 import { SIZE, newGame } from "./rules.js";
@@ -73,31 +75,37 @@ const SHAPES = {
 
 const EDGE = "rgba(0, 0, 0, 0.45)";
 
-// A piece as a <g> in a PIECE x PIECE box at the origin.
-export function pieceFace(p) {
+// The marks: drawn for a row piece (turned for a column piece) and for a
+// bomb, in the margin outside the shape's 10..90 extent.
+const MARK = "var(--m3-mark, #000)";
+const CHEVRONS = ["5,42 -2,50 5,58", "11,42 4,50 11,58", "95,42 102,50 95,58", "89,42 96,50 89,58"];
+const CORNERS = "M-2 16V-2H16M84 -2H102V16M102 84V102H84M16 102H-2V84";
+const markAttrs = (width, color) => ({
+  fill: "none", "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round", style: `stroke: ${color}`,
+});
+
+// A piece as a <g> in a PIECE x PIECE box at the origin; `markColor`
+// overrides the marks' color.
+export function pieceFace(p, markColor = MARK) {
   const g = svgEl("g");
   if (p.special === "orb") {
     g.append(
-      svgEl("circle", { cx: 50, cy: 50, r: 36, fill: "#b8b8b8", stroke: EDGE, "stroke-width": 3 }),
-      svgEl("circle", { cx: 50, cy: 50, r: 24, fill: "#dcdcdc" }),
-      svgEl("circle", { cx: 50, cy: 50, r: 12, fill: "#ffffff" }),
-      svgEl("circle", { cx: 39, cy: 37, r: 6, fill: "#ffffff", opacity: 0.9 }));
+      svgEl("circle", { cx: 50, cy: 50, r: 38, fill: "#9aa0a8", stroke: EDGE, "stroke-width": 3 }),
+      svgEl("path", { d: "M50 18Q55 45 82 50Q55 55 50 82Q45 55 18 50Q45 45 50 18Z", fill: "#ffffff" }));
     return g;
   }
   const kind = KINDS[p.kind];
-  if (p.special === "bomb") {
-    g.append(svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: EDGE, "stroke-width": 9 }),
-      svgEl("circle", { cx: 50, cy: 50, r: 46, fill: "none", stroke: "#ffffff", "stroke-width": 5.5 }));
-  }
   const shape = SHAPES[kind.name]();
   for (const [k, v] of Object.entries({ fill: kind.color, stroke: EDGE, "stroke-width": 3, "stroke-linejoin": "round" })) {
     shape.setAttribute(k, v);
   }
   g.append(shape);
   if (p.special === "row" || p.special === "col") {
-    const bar = p.special === "row" ? { x: 12, y: 43, width: 76, height: 14 } : { x: 43, y: 12, width: 14, height: 76 };
-    g.append(svgEl("rect", { ...bar, rx: 7, fill: "#ffffff", stroke: EDGE, "stroke-width": 2 }));
+    const marks = svgEl("g", { class: "m3-mark", ...(p.special === "col" ? { transform: "rotate(90 50 50)" } : {}) });
+    for (const points of CHEVRONS) marks.append(svgEl("polyline", { points, ...markAttrs(3.5, markColor) }));
+    g.append(marks);
   }
+  if (p.special === "bomb") g.append(svgEl("path", { d: CORNERS, class: "m3-mark", ...markAttrs(4, markColor) }));
   return g;
 }
 
@@ -118,7 +126,7 @@ export function thumbnail(svg) {
   svg.setAttribute("viewBox", `-10 -10 ${side + 20} ${side + 20}`);
   svg.append(svgEl("rect", { x: -6, y: -6, width: side + 12, height: side + 12, rx: 24, fill: "#3a3f4a" }));
   s.board.forEach((p, i) => {
-    const g = pieceFace(p);
+    const g = pieceFace(p, "#ffffff");
     g.setAttribute("transform", `translate(${(i % SIZE) * PIECE} ${Math.floor(i / SIZE) * PIECE})`);
     svg.append(g);
   });
