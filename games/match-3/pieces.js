@@ -116,18 +116,25 @@ export function pieceSvg(p) {
   return svg;
 }
 
-// The landing-page thumbnail: a seeded board with a few special pieces.
+// The landing-page thumbnail: a seeded board with a few special pieces, on
+// the light board (thumbnails keep their colors in either theme).
 export function thumbnail(svg) {
   const s = newGame({ seed: 11 });
   s.board[19] = { ...s.board[19], special: "row" };
   s.board[42] = { ...s.board[42], special: "bomb" };
   s.board[29] = { id: 0, kind: -1, special: "orb" };
   const side = SIZE * PIECE;
-  svg.setAttribute("viewBox", `-10 -10 ${side + 20} ${side + 20}`);
-  svg.append(svgEl("rect", { x: -6, y: -6, width: side + 12, height: side + 12, rx: 24, fill: "#3a3f4a" }));
+  svg.setAttribute("viewBox", `-4 -4 ${side + 8} ${side + 8}`);
+  svg.append(svgEl("rect", { x: -2, y: -2, width: side + 4, height: side + 4, rx: 20, fill: "#f5f1e8", stroke: "#d8d2c4", "stroke-width": 4 }));
   s.board.forEach((p, i) => {
-    const g = pieceFace(p, "#ffffff");
-    g.setAttribute("transform", `translate(${(i % SIZE) * PIECE} ${Math.floor(i / SIZE) * PIECE})`);
+    const x = (i % SIZE) * PIECE;
+    const y = Math.floor(i / SIZE) * PIECE;
+    if ((i % SIZE + Math.floor(i / SIZE)) % 2) svg.append(svgEl("rect", { x, y, width: PIECE, height: PIECE, fill: "#ebe5d7" }));
+  });
+  // Pieces sit inside their cells with the game's 7% margin.
+  s.board.forEach((p, i) => {
+    const g = pieceFace(p, "#000000");
+    g.setAttribute("transform", `translate(${(i % SIZE) * PIECE + 7} ${Math.floor(i / SIZE) * PIECE + 7}) scale(0.86)`);
     svg.append(g);
   });
 }
