@@ -242,6 +242,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "freecell",
+    other: true,
+    title: "FreeCell",
+    board: "Deck of 52 cards",
+    blurb: "Build down in alternating colors across eight columns of face-up cards, with four free cells that hold one card each. Several cards move together only as far as the free cells and empty columns allow. You win by moving all 52 cards to the foundations, Ace to King by suit.",
+    path: "games/freecell/",
+    module: "games/freecell/game.js",
+    solitaire: true,
+  },
+  {
     id: "mahjong-solitaire",
     other: true,
     title: "Mahjong Solitaire",
