@@ -15,10 +15,10 @@ export const PIECE = 100;   // a piece's box, centered on (50, 50)
 export const KINDS = [
   { name: "circle", color: "#d55e00" },     // vermilion
   { name: "square", color: "#0072b2" },     // blue
-  { name: "triangle", color: "#009e73" },   // green
-  { name: "diamond", color: "#f0e442" },    // yellow
-  { name: "star", color: "#cc79a7" },       // purple
-  { name: "plus", color: "#56b4e9" },       // sky
+  { name: "leaf", color: "#009e73" },       // green
+  { name: "star", color: "#f0e442" },       // yellow
+  { name: "diamond", color: "#cc79a7" },    // purple
+  { name: "triangle", color: "#56b4e9" },   // sky
   { name: "crescent", color: "#e69f00" },   // orange
 ];
 
@@ -69,7 +69,7 @@ const SHAPES = {
   triangle: () => svgEl("polygon", { points: "50,13 89,80 11,80" }),
   diamond: () => svgEl("polygon", { points: "50,10 82,50 50,90 18,50" }),
   star: () => svgEl("polygon", { points: starPoints(42, 18) }),
-  plus: () => svgEl("path", { d: "M38 14H62V38H86V62H62V86H38V62H14V38H38Z" }),
+  leaf: () => svgEl("path", { d: "M16 84C16 40 40 16 84 16C84 60 60 84 16 84Z" }),
   crescent: () => svgEl("path", { d: crescentPath() }),
 };
 
