@@ -68,6 +68,7 @@ export function mountWordChains(root = document.body) {
   const wideQuery = window.matchMedia(WIDE_QUERY);
 
   let dict = null;           // the word lists, once loaded
+  let loadError = null;      // why they could not be loaded
   let s = null;              // the rules state
   let gen = 0;               // bumped by a new game, which stops any animation
   let busy = false;          // a word is animating
@@ -490,6 +491,7 @@ export function mountWordChains(root = document.body) {
         settings.bestWord ? h("div", { class: "scoreline" }, `Best word ever: ${upper(settings.bestWord.word)}, ${num(settings.bestWord.points)}.`) : null,
       ];
     }
+    if (loadError) return [h("span", {}, `The word list could not be loaded (${loadError}).`)];
     if (!dict) return [h("span", {}, "Loading the word list…")];
     return [h("span", {}, message || "Spell a word along touching tiles: tap them in order, or drag across them.")];
   }
@@ -534,8 +536,8 @@ export function mountWordChains(root = document.body) {
     marks();
     render();
   }).catch((err) => {
-    message = "";
-    ui.status.replaceChildren(h("span", {}, `The word list could not be loaded (${err.message}).`));
+    loadError = err.message || String(err);
+    render();
   });
 
   return {
