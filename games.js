@@ -281,6 +281,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "tripeaks",
+    other: true,
+    title: "TriPeaks",
+    board: "Deck of 52 cards",
+    blurb: "Play uncovered cards from three peaks onto the waste pile, one rank above or below its top card, with King and Ace next to each other. Covered cards stay face down. You win by clearing all 28 cards.",
+    path: "games/tripeaks/",
+    module: "games/tripeaks/game.js",
+    solitaire: true,
+  },
+  {
     id: "bogey",
     other: true,
     title: "The Bogey",
