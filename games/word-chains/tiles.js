@@ -2,9 +2,10 @@
 // Tiles are flat-topped hexagons with the letter in the middle and its value
 // as 0-3 dots below it. Each special tile has its own color (from the
 // Okabe-Ito palette, chosen to stay apart under the common color-vision
-// deficiencies) and its own badge shape above the letter, so either tells it
-// apart: green a circle, gold a square, sapphire a diamond, diamond a
-// hexagon, and a burning tile an upward triangle on a vermilion face.
+// deficiencies), and each gem its own badge shape above the letter, so
+// either tells it apart: green a circle, gold (orange) a square, sapphire
+// (sky blue) a diamond, diamond (purple) a hexagon. A burning tile has a
+// vermilion face with a white letter.
 
 import { svgEl } from "../../common/ui/dom.js";
 import { COLS, ROWS, at, colOf, rowOf, tierOf, newGame, letterText } from "./rules.js";
@@ -31,8 +32,8 @@ export const hexPoints = (cx, cy, r) =>
 // outside the page, keeps these.
 export const COLORS = {
   face: "#fbf7ee", edge: "#d6cfbf", ink: "#23262d", dot: "#8c8474",
-  green: "#009e73", gold: "#e69f00", sapphire: "#0072b2", diamond: "#6f7a87",
-  "green-tint": "#d6efe6", "gold-tint": "#fbe9c6", "sapphire-tint": "#d0e3f1", "diamond-tint": "#e6e9ee",
+  green: "#009e73", gold: "#e69f00", sapphire: "#56b4e9", diamond: "#cc79a7",
+  "green-tint": "#d6efe6", "gold-tint": "#fbe9c6", "sapphire-tint": "#dcedf9", "diamond-tint": "#f5e2ec",
   fire: "#d55e00", "fire-edge": "#a94600", "fire-ink": "#ffffff",
 };
 const paint = (name) => `var(--wc-${name}, ${COLORS[name]})`;
@@ -52,12 +53,11 @@ export function tileName(t) {
 function badge(kind) {
   const y = -R * 0.56;
   const s = R * 0.12;
-  const fill = style({ fill: paint(kind === "fire" ? "fire-ink" : kind) });
+  const fill = style({ fill: paint(kind) });
   if (kind === "green") return svgEl("circle", { cx: 0, cy: y, r: s, style: fill });
   if (kind === "gold") return svgEl("rect", { x: -s, y: y - s, width: 2 * s, height: 2 * s, style: fill });
   if (kind === "sapphire") return svgEl("polygon", { points: `0,${f(y - s * 1.35)} ${f(s * 1.1)},${y} 0,${f(y + s * 1.35)} ${f(-s * 1.1)},${y}`, style: fill });
   if (kind === "diamond") return svgEl("polygon", { points: hexPoints(0, y, s * 1.25), style: fill });
-  if (kind === "fire") return svgEl("polygon", { points: `0,${f(y - s * 1.3)} ${f(s * 1.15)},${f(y + s * 0.8)} ${f(-s * 1.15)},${f(y + s * 0.8)}`, style: fill });
   return null;
 }
 
@@ -80,7 +80,7 @@ export function tileFace(t) {
   const label = svgEl("text", {
     x: 0, y: R * 0.08, "text-anchor": "middle", "dominant-baseline": "middle",
     "font-family": "Inter, system-ui, sans-serif", "font-weight": 700,
-    "font-size": t.letter === "q" ? R * 0.68 : R * 0.82, style: style({ fill: paint(fire ? "fire-ink" : "ink") }),
+    "font-size": t.letter === "q" ? R * 0.8 : R * 0.82, "letter-spacing": t.letter === "q" ? "-0.03em" : 0, style: style({ fill: paint(fire ? "fire-ink" : "ink") }),
   });
   label.textContent = text;
   g.append(label);
