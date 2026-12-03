@@ -1,8 +1,9 @@
 // Word Chains: the rules. A board of 56 hexagonal letter tiles in 7 columns
 // of 8, every other column half a tile lower, so each tile touches up to six
-// others. Spell a word of three or more letters along a path of touching
-// tiles; its tiles are cleared, the tiles above fall, and new tiles fall in
-// from the top.
+// others. Spell a word along a path of three or more touching tiles (the Qu
+// tile counts as two letters, but "qua" on two tiles is too short); its
+// tiles are cleared, the tiles above fall, and new tiles fall in from the
+// top.
 //
 // Burning tiles fall in now and then once you reach level 2, more often at
 // higher levels and after short, low-scoring words; the difficulty brings
@@ -22,7 +23,7 @@ import { allWords, childOf, edgeFor, hasWord, isWordEnd, rootOf } from "../../co
 export const COLS = 7;
 export const ROWS = 8;
 export const CELLS = COLS * ROWS;
-export const MIN_LETTERS = 3;
+export const MIN_TILES = 3;
 export const MAX_LETTERS = 16;
 
 export const colOf = (i) => Math.floor(i / ROWS);
@@ -161,7 +162,6 @@ export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, difficulty = D
     board: Array(CELLS).fill(null),
     score: 0,
     words: 0,
-    turn: 0,
     level: 1,
     progress: 0,         // letters used toward the next level
     bonusWord: null,
@@ -183,8 +183,8 @@ export function checkPath(s, path, dict) {
   if (!path.length) return "empty";
   if (new Set(path).size !== path.length || path.some((i) => !s.board[i])) return "bad";
   for (let k = 1; k < path.length; k++) if (!touching(path[k - 1], path[k])) return "bad";
+  if (path.length < MIN_TILES) return "short";
   const text = pathText(s, path);
-  if (text.length < MIN_LETTERS) return "short";
   if (text.length > MAX_LETTERS || !hasWord(dict.words, text)) return "unknown";
   return null;
 }
@@ -254,7 +254,7 @@ function burn(s) {
   }
   if (burned.length) collapse(s, burned);
   for (const t of s.board) delete t.fresh;
-  s.warned = s.board.filter((t, i) => t.kind === "fire" && rowOf(i) === ROWS - 1).map((t) => t.id);
+  s.warned = endangered(s);
   return burned;
 }
 
@@ -281,7 +281,6 @@ export function playWord(s, path, dict) {
   }
   s.score += points + bonus;
   s.words++;
-  s.turn++;
   if (!s.bestWord || points + bonus > s.bestWord.points) s.bestWord = { word: text, points: points + bonus };
   const levelBefore = s.level;
   s.progress += text.length;
@@ -341,7 +340,6 @@ export function scramble(s) {
   const afterScramble = structuredClone(s.board);
   let burned = [];
   if (fires.length) {
-    s.turn++;
     burned = burn(s);
     igniteTop(s, SCRAMBLE_FIRES);
   }
@@ -350,16 +348,13 @@ export function scramble(s) {
 
 // ---- finding words ----
 
-// Every word on the board: [{ path, word, points }], best first. With
-// `limit`, stops after that many paths have been tried.
-export function findWords(s, dict, { limit = Infinity } = {}) {
+// Every word on the board: [{ path, word, points }], best first.
+export function findWords(s, dict) {
   const d = dict.words;
   const found = new Map();   // word -> best { path, word, points }
   const used = new Uint8Array(CELLS);
   const path = [];
-  let tries = 0;
   const go = (i, node, text) => {
-    if (tries++ > limit) return;
     const letters = letterText(s.board[i].letter);
     let e = 0;
     let n = node;
@@ -371,7 +366,7 @@ export function findWords(s, dict, { limit = Infinity } = {}) {
     const word = text + letters;
     used[i] = 1;
     path.push(i);
-    if (isWordEnd(e) && word.length >= MIN_LETTERS) {
+    if (isWordEnd(e) && path.length >= MIN_TILES) {
       const points = wordPoints(s, path);
       const was = found.get(word);
       if (!was || points > was.points) found.set(word, { path: path.slice(), word, points });
@@ -388,9 +383,11 @@ export function findWords(s, dict, { limit = Infinity } = {}) {
 // row if there is one, else the best on the board; null if none.
 export function hintWord(s, dict) {
   const all = findWords(s, dict);
-  const danger = new Set(s.board.map((t, i) => (t.kind === "fire" && rowOf(i) === ROWS - 1 ? i : -1)).filter((i) => i >= 0));
-  return all.find((w) => w.path.some((i) => danger.has(i))) ?? all[0] ?? null;
+  const danger = new Set(endangered(s));
+  return all.find((w) => w.path.some((i) => danger.has(s.board[i].id))) ?? all[0] ?? null;
 }
 
-// The burning tiles on the bottom row.
-export const endangered = (s) => s.board.filter((t, i) => t.kind === "fire" && rowOf(i) === ROWS - 1).map((t) => t.id);
+// The ids of the burning tiles on the bottom row.
+export function endangered(s) {
+  return s.board.filter((t, i) => t.kind === "fire" && rowOf(i) === ROWS - 1).map((t) => t.id);
+}

@@ -5,15 +5,16 @@
 // Pick a word by tapping tiles one after another or by dragging across
 // them. Tapping the last tile of a word plays it (as Submit and Enter do);
 // tapping it when it is no word steps back, tapping the first tile clears
-// the word, and tapping a tile between cuts the word back to it. Each tile is an SVG group keyed by its id, so
-// cleared tiles shrink away and the rest fall into place, one stage after
-// another (the word, then the burning).
+// the word, and tapping a tile between cuts the word back to it. Each tile
+// is an SVG group keyed by its id, so cleared tiles shrink away and the
+// rest fall into place, one stage after another (the word, then the
+// burning).
 
 import {
-  CELLS, ROWS, DEFAULT_DIFFICULTY, DIFFICULTIES, at, checkPath, endangered, hintWord, levelGoal, makeDictionary, newGame, pathText, playWord,
-  rowOf, scramble, touching, wordPoints, BONUS_POINTS,
+  BONUS_POINTS, CELLS, DEFAULT_DIFFICULTY, DIFFICULTIES, ROWS, checkPath, endangered, hintWord, levelGoal,
+  makeDictionary, newGame, pathText, playWord, rowOf, scramble, touching, wordPoints,
 } from "./rules.js";
-import { BOARD_H, BOARD_W, R, cellCenter, tileFace, tileName } from "./tiles.js";
+import { BOARD_H, BOARD_W, R, cellCenter, hexPoints, tileFace, tileName } from "./tiles.js";
 import { COMMON_URL, WORDS_URL, loadDawg } from "../../common/words/dawg.js";
 import { h, section, svgEl } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
@@ -106,7 +107,7 @@ export function mountWordChains(root = document.body) {
   ui.svg.append(ui.cells, ui.tiles, ui.hintTrail, ui.trail, ui.pops);
   for (let i = 0; i < CELLS; i++) {
     const [x, y] = cellCenter(i);
-    ui.cells.append(svgEl("polygon", { points: hexAt(x, y, R * 0.97) }));
+    ui.cells.append(svgEl("polygon", { points: hexPoints(x, y, R * 0.97) }));
   }
   ui.svg.addEventListener("pointerdown", onPointerDown);
   ui.svg.addEventListener("keydown", onKey);
@@ -159,10 +160,6 @@ export function mountWordChains(root = document.body) {
   ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
   root.append(ui.page);
 
-  function hexAt(x, y, r) {
-    return Array.from({ length: 6 }, (_, k) => `${(x + r * Math.cos((k * Math.PI) / 3)).toFixed(2)},${(y + r * Math.sin((k * Math.PI) / 3)).toFixed(2)}`).join(" ");
-  }
-
   // ---- play ----
 
   function start() {
@@ -184,7 +181,6 @@ export function mountWordChains(root = document.body) {
 
   async function play(cells) {
     const my = gen;
-    const before = structuredClone(s);
     const result = playWord(s, cells, dict);
     if (!result) return;
     busy = true;
@@ -197,7 +193,7 @@ export function mountWordChains(root = document.body) {
     if (result.gem) notes.push(`A ${result.gem} tile${result.gem === "green" ? " falls in" : " appears"}.`);
     if (result.fire) notes.push(result.fire === 1 ? "A burning tile falls in." : `${result.fire} burning tiles fall in.`);
     message = `${upper(result.word)} scores ${num(result.points)}.${notes.length ? ` ${notes.join(" ")}` : ""}`;
-    popScore(before, cells, result.points + result.bonus);
+    popScore(cells, result.points + result.bonus);
     render();
     await playStages(result.stages, my);
     if (my !== gen) return;
@@ -224,11 +220,11 @@ export function mountWordChains(root = document.body) {
     render();
   }
 
-  // Show each stage: its cleared tiles shrink away, then the board settles.
+  // Show each stage: its cleared tiles shrink away, then the board settles
+  // (and tiles that changed, such as ones catching fire, are redrawn).
   async function playStages(stages, my) {
     for (const stage of stages) {
       if (my !== gen) return;
-      if (!stage.gone.length && stages.indexOf(stage) > 0) continue;
       for (const id of stage.gone) {
         const rec = els.get(id);
         if (!rec) continue;
@@ -238,7 +234,7 @@ export function mountWordChains(root = document.body) {
       if (stage.gone.length) await wait(ms(CLEAR_MS));
       if (my !== gen) return;
       const longest = layout(stage.board);
-      await wait(ms(FALL_MS + longest * FALL_ROW_MS));
+      if (longest || stage.gone.length) await wait(ms(FALL_MS + longest * FALL_ROW_MS));
     }
   }
 
@@ -258,7 +254,6 @@ export function mountWordChains(root = document.body) {
     }
     if (changed) persist();
   }
-
 
   function showHint() {
     if (busy || s.over || !dict) return;
@@ -351,6 +346,7 @@ export function mountWordChains(root = document.body) {
   }
 
   function onKey(e) {
+    if (!playable()) return;
     if (e.key === "Enter") submit();
     else if (e.key === "Escape") path = [];
     else if (e.key === "Backspace") path.pop();
@@ -428,7 +424,7 @@ export function mountWordChains(root = document.body) {
   }
 
   // The points of a word, floating up from the middle of its tiles.
-  function popScore(before, cells, points) {
+  function popScore(cells, points) {
     if (reducedMotion()) return;
     const pts = cells.map(cellCenter);
     const x = pts.reduce((t, p) => t + p[0], 0) / pts.length;
@@ -479,7 +475,7 @@ export function mountWordChains(root = document.body) {
     ui.word.replaceChildren(
       h("span", { class: "wc-word-text" }, word ? upper(word) : " "),
       ...(word ? [h("span", { class: "wc-word-score" },
-        !dict ? "loading words…" : why === null ? num(wordPoints(s, path)) : why === "short" ? "three letters or more" : "not a word")] : []));
+        !dict ? "loading words…" : why === null ? num(wordPoints(s, path)) : why === "short" ? "three tiles or more" : "not a word")] : []));
     ui.word.classList.toggle("valid", why === null);
     const nextBonus = BONUS_POINTS[Math.min(s.bonusCount, BONUS_POINTS.length - 1)];
     ui.bonus.replaceChildren(...(s.bonusWord

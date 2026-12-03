@@ -69,6 +69,17 @@ test("the Qu tile counts as two letters", () => {
   assert.equal(wordPoints(s, path), 400);
 });
 
+test("a word needs three tiles, so Qu cannot make a three-letter word on two", () => {
+  const cols = quiet();
+  cols[0] = "eeeeeeqa";   // "qua" on two tiles
+  cols[1] = "eeeeeeit";
+  const s = fromCols(cols);
+  assert.equal(checkPath(s, [at(0, 6), at(0, 7)], dict), "short");
+  assert.ok(!findWords(s, dict).some((w) => w.path.length < 3));
+  // Three tiles with Qu are fine: q-i-t is "quit".
+  assert.equal(checkPath(s, [at(0, 6), at(1, 6), at(1, 7)], dict), null);
+});
+
 test("scores grow with length and rarer letters, and gems multiply them", () => {
   const s = fromCols(["fanieeee", "eeeeeeee", ...quiet().slice(2)]);
   const fan = [at(0, 0), at(0, 1), at(0, 2)];
