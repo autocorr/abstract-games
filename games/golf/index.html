@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Golf</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/cards/waste.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Golf</i> is a solitaire game played with one deck of cards.
+    It takes its name from its scoring: as in a round of golf, the lowest score wins.
+    Every card in the layout is face up from the start, so you can plan long runs of plays.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    One standard deck of 52 cards, without its Jokers.
+    Ace is low and King is high, and they are not next to each other.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the cards and deal seven columns of five cards face up, each card overlapping the one above it.
+    The other 17 cards form the <i>stock</i>, face down.
+    Turn the stock's top card face up beside it to start the <i>waste</i> pile.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Move cards from the layout onto the waste, one at a time.
+  </p>
+  <p>
+    <b>Playing:</b> You may move the last card of any column onto the waste if it is one rank above or below the waste's top card, in any suit.
+    For example, a 7 may go on a 6 or an 8.
+    <b>Nothing may be played on a King</b>, unless you choose a more lenient rule for Kings in Setup.
+  </p>
+  <p>
+    <b>Stock:</b> At any time, you may turn the stock's top card onto the waste.
+  </p>
+  <p>
+    <b>Controls:</b> Tap the last card of a column to play it, or tap the stock to turn its next card.
+    Undo takes back plays, but not a card turned from the stock.
+  </p>
+  <p>
+    The game ends when the stock is empty and no card can be played.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you clear all 35 cards from the layout.
+    Otherwise your score is the number of cards left in the layout, and the lower the better.
+  </p>
+</template>
+
+<script type="module">
+  import { mountWasteSolitaire } from "../../common/cards/waste-page.js";
+  import { OPTIONS, SPEC } from "./rules.js";
+  window.app = mountWasteSolitaire({ id: "golf", title: "Golf", spec: SPEC, options: OPTIONS });
+</script>
+</body>
+</html>
