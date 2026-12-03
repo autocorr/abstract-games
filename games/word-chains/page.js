@@ -11,10 +11,10 @@
 // burning).
 
 import {
-  BONUS_POINTS, CELLS, DEFAULT_DIFFICULTY, DIFFICULTIES, ROWS, checkPath, endangered, hintWord, levelGoal,
+  BONUS_POINTS, CELLS, DEFAULT_DIFFICULTY, DIFFICULTIES, checkPath, colOf, endangered, hintWord, levelGoal,
   makeDictionary, newGame, pathText, playWord, rowOf, scramble, touching, wordPoints,
 } from "./rules.js";
-import { BOARD_H, BOARD_W, R, cellCenter, hexPoints, tileFace, tileName } from "./tiles.js";
+import { BOARD_H, BOARD_W, HEX_H, R, cellCenter, hexPoints, tileFace, tileName } from "./tiles.js";
 import { COMMON_URL, WORDS_URL, loadDawg } from "../../common/words/dawg.js";
 import { h, section, svgEl } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
@@ -44,11 +44,14 @@ function loadSettings() {
   }
   // best: the best score for each difficulty (once a single number, the Standard one).
   const best = Number.isFinite(stored.best) ? { [DEFAULT_DIFFICULTY]: stored.best }
-    : stored.best && typeof stored.best === "object" ? stored.best : {};
+    : stored.best && typeof stored.best === "object"
+      ? Object.fromEntries(Object.entries(stored.best).filter(([d, n]) => d in DIFFICULTIES && Number.isFinite(n)))
+      : {};
+  const word = stored.bestWord;
   return {
     difficulty: stored.difficulty in DIFFICULTIES ? stored.difficulty : DEFAULT_DIFFICULTY,
     best,
-    bestWord: stored.bestWord && typeof stored.bestWord.word === "string" ? stored.bestWord : null,
+    bestWord: word && typeof word.word === "string" && Number.isFinite(word.points) ? word : null,
   };
 }
 
@@ -199,7 +202,7 @@ export function mountWordChains(root = document.body) {
     if (my !== gen) return;
     busy = false;
     recordBest();
-    if (!s.over && endangered(s).length) message += " A burning tile is on the bottom row: use it in your next word, or the game ends.";
+    warnDanger();
     render();
   }
 
@@ -217,7 +220,12 @@ export function mountWordChains(root = document.body) {
     if (my !== gen) return;
     busy = false;
     recordBest();
+    warnDanger();
     render();
+  }
+
+  function warnDanger() {
+    if (!s.over && endangered(s).length) message += " A burning tile is on the bottom row: use it in your next word, or the game ends.";
   }
 
   // Show each stage: its cleared tiles shrink away, then the board settles
@@ -394,7 +402,7 @@ export function mountWordChains(root = document.body) {
   function layout(board) {
     const newIn = {};
     for (let i = 0; i < CELLS; i++) {
-      const c = Math.floor(i / ROWS);
+      const c = colOf(i);
       if (!els.has(board[i].id)) newIn[c] = (newIn[c] ?? 0) + 1;
     }
     let longest = 0;
@@ -403,12 +411,11 @@ export function mountWordChains(root = document.body) {
       const was = had ? Number(els.get(t.id).el.dataset.cell) : null;
       const el = tileEl(t, cell);
       el.style.transform = placeOf(cell);
-      const c = Math.floor(cell / ROWS);
-      const rows = had ? rowOf(cell) - rowOf(was) : newIn[c];
+      const rows = had ? rowOf(cell) - rowOf(was) : newIn[colOf(cell)];
       if (reducedMotion() || rows <= 0) return;
       longest = Math.max(longest, rows);
       const [x, y] = cellCenter(cell);
-      const from = `translate(${x.toFixed(2)}px, ${(y - rows * (BOARD_H / (ROWS + 0.5))).toFixed(2)}px)`;
+      const from = `translate(${x.toFixed(2)}px, ${(y - rows * HEX_H).toFixed(2)}px)`;
       el.animate([{ transform: from }, { transform: placeOf(cell) }],
         { duration: FALL_MS + rows * FALL_ROW_MS, easing: "cubic-bezier(.5,0,.9,.6)", fill: "backwards" });
     });

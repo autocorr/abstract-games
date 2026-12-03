@@ -91,7 +91,7 @@ export function tileFace(t) {
   return g;
 }
 
-// The landing-page thumbnail: a seeded board with a few special tiles and a word picked out.
+// The landing-page thumbnail: a seeded board with a few special tiles.
 export function thumbnail(svg) {
   const s = newGame({ seed: 21 });
   s.board[at(1, 2)].kind = "green";

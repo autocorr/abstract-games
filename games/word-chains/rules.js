@@ -289,7 +289,7 @@ export function playWord(s, path, dict) {
 
   const ids = path.map((i) => s.board[i].id);
   const fresh = collapse(s, ids);
-  const gem = gemFor(text.length, points);
+  let gem = gemFor(text.length, points);
   const chance = fireChance(s.level, text.length, points, s.difficulty);
   const spare = fresh.slice();
   let fire = 0;
@@ -300,10 +300,11 @@ export function playWord(s, path, dict) {
     t.fresh = true;
     fire++;
   }
-  if (gem === "green" && spare.length) spare[Math.floor(rand(s) * spare.length)].kind = "green";
-  else if (gem && gem !== "green") {
-    const plain = s.board.filter((t) => t.kind === "plain");
-    if (plain.length) pick(s, plain).kind = gem;
+  // A gem with no tile to take it (every new tile burning, or no plain tile left) is lost.
+  if (gem) {
+    const open = gem === "green" ? spare : s.board.filter((t) => t.kind === "plain");
+    if (open.length) pick(s, open).kind = gem;
+    else gem = null;
   }
   const afterWord = structuredClone(s.board);
   const burned = burn(s);
@@ -366,7 +367,7 @@ export function findWords(s, dict) {
     const word = text + letters;
     used[i] = 1;
     path.push(i);
-    if (isWordEnd(e) && path.length >= MIN_TILES) {
+    if (isWordEnd(e) && path.length >= MIN_TILES && word.length <= MAX_LETTERS) {
       const points = wordPoints(s, path);
       const was = found.get(word);
       if (!was || points > was.points) found.set(word, { path: path.slice(), word, points });
