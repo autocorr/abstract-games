@@ -96,6 +96,7 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
     return { node: h("div", { class: "ws-stat" }, h("span", { class: "ws-stat-label" }, label), value), value };
   };
   ui.left = stat("Left");
+  ui.left.node.title = "Cards left in the layout";
   ui.stockStat = stat("Stock");
   ui.wins = stat("Wins");
   ui.best = stat("Best");
@@ -284,7 +285,7 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
   function render() {
     renderBoard();
     const left = cardsLeft(s);
-    ui.left.value.replaceChildren(String(left), h("small", {}, ` / ${spec.slots.length}`));
+    ui.left.value.textContent = String(left);
     ui.stockStat.value.textContent = String(s.stock.length);
     ui.wins.value.replaceChildren(String(settings.wins), h("small", {}, ` / ${settings.played}`));
     ui.best.value.textContent = settings.best === null ? "—" : String(settings.best);
