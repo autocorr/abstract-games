@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klondike</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: the stock, the waste and the foundations, the seven columns,
+     then a bar with the deal number and Undo. page.js sets the card width,
+     the gap and the column height. */
+  .kl-wrap { width: auto; display: flex; flex-direction: column; gap: var(--kl-gap, 6px); touch-action: manipulation; }
+  .kl-top, .kl-table {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, var(--kl-w, 60px));
+    gap: var(--kl-gap, 6px);
+  }
+  .kl-top { margin-bottom: calc(var(--kl-gap, 6px) * 1.5); }
+  .kl-table { height: var(--kl-col-h, 400px); }
+  .kl-col, .kl-pile { position: relative; border-radius: calc(var(--kl-w, 60px) * 0.09); }
+  .kl-col { height: 100%; }
+  .kl-pile { width: var(--kl-w, 60px); aspect-ratio: 5 / 7; }
+  .kl-col.kl-over, .kl-pile.kl-over { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .kl-stock {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kl-stock:disabled { cursor: default; }
+  .kl-stock:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .kl-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: var(--kl-w, 60px);
+    aspect-ratio: 5 / 7;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--kl-w, 60px) * 0.09);
+    font: inherit;
+    color: inherit;
+  }
+  button.kl-card { cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .kl-face { display: block; width: 100%; height: 100%; border-radius: calc(var(--kl-w, 60px) * 0.09); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+  /* Only a stacked pile's top card casts a shadow, or the pile darkens. */
+  [data-pile="home"] .kl-card:not(:last-child) .kl-face,
+  [data-pile="stock"] .kl-card:not(:last-child) .kl-face,
+  .kl-card[data-flat] .kl-face { box-shadow: none; }
+  .kl-lifted { visibility: hidden; }
+  .kl-slot {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--kl-w, 60px);
+    aspect-ratio: 5 / 7;
+    border: 2px dashed var(--line-strong);
+    border-radius: calc(var(--kl-w, 60px) * 0.09);
+  }
+  .kl-home { border-style: solid; color: var(--line-strong); }
+  .kl-redeal { font-size: calc(var(--kl-w, 60px) * 0.5); line-height: 1; color: var(--text-dim); }
+  .kl-mark { display: block; width: 100%; height: 100%; }
+  .kl-win {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    font-size: 22px;
+  }
+
+  .kl-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--kl-gap, 6px); }
+  .kl-deal { font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+  .kl-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .kl-drag { position: fixed; width: var(--kl-w, 60px); }
+  .kl-drag .kl-card { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); }
+
+  .kl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .kl-stat { display: flex; flex-direction: column; gap: 2px; }
+  .kl-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .kl-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kl-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Klondike</i> is a solitaire game played with one deck of cards.
+    It is named after the Klondike Gold Rush of the 1890s, and Microsoft Windows made it the best-known solitaire of all.
+    Most cards start face down, so you uncover the deal as you play.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    One standard deck of 52 cards, without its Jokers.
+    Ace is low: the ranks run King, Queen, Jack, 10 down to 2, then Ace.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the cards and deal 28 of them into seven columns, holding one to seven cards from left to right.
+    Turn the last card of each column face up.
+    The other 24 cards are the <i>stock</i>, face down.
+    Beside the stock is the <i>waste</i>, and beyond it four empty <i>foundations</i>, one for each suit.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    <b>Drawing:</b> Turn over the next card of the stock onto the waste, or the next three in the three-card game.
+    Only the top card of the waste may be played.
+    Once the stock is empty, turn the waste over to make a new stock, as often as you like.
+  </p>
+  <p>
+    <b>Building:</b> You may move a face-up card onto the last card of a column that is one rank higher and of the other color, red on black or black on red.
+    The face-up cards below it move with it.
+    <b>Only a King, with any cards below it, may move to an empty column.</b>
+    When the last card of a column is face down, turn it face up.
+  </p>
+  <p>
+    <b>Foundations:</b> You may move an Ace to its foundation, and then the 2 to King of its suit, in order.
+    The top card of a foundation may move back to a column.
+  </p>
+  <p>
+    <b>Controls:</b> Tap the stock to draw.
+    Tap a card to move it, with the cards below it, to the best place; tap it again to try the next place.
+    Drag cards to choose the place yourself.
+    Cards that no other card can still go on move to the foundations by themselves, and once the stock and the waste are empty and every card is face up, all of them do.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win once all 52 cards are on the foundations.
+  </p>
+</template>
+
+<script type="module">
+  import { mountKlondike } from "./page.js";
+  window.app = mountKlondike();
+</script>
+</body>
+</html>

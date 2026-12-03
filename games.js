@@ -261,6 +261,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "klondike",
+    other: true,
+    title: "Klondike",
+    board: "Deck of 52 cards",
+    blurb: "Build down in alternating colors across seven columns of face-down cards, drawing from the stock one or three cards at a time. You win by moving all 52 cards to the foundations, Ace to King by suit.",
+    path: "games/klondike/",
+    module: "games/klondike/game.js",
+    solitaire: true,
+  },
+  {
     id: "spider",
     other: true,
     title: "Spider",
