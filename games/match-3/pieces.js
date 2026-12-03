@@ -1,11 +1,11 @@
 // Match-3: drawing the pieces as SVG, and the landing-page thumbnail. Each
 // kind has its own shape and its own Okabe-Ito color (chosen to stay apart
 // under the common color-vision deficiencies), so either tells them apart.
-// With fewer kinds, the last ones are left out. Special pieces add marks
-// in the margin around the shape, so they never cover it: chevrons at both
-// ends of the line a line piece clears, corner brackets around the 3x3 a
-// bomb clears. The marks take the color --m3-mark (black on a light board,
-// white on a dark one). An orb is a gray sphere with a white sparkle.
+// With fewer kinds, the last ones are left out. Special pieces sit on a
+// diagonally hatched area behind the shape, so it is never covered: a band
+// across the cell along the line a line piece clears, a diamond for a bomb.
+// The hatching takes the color --m3-mark (black on a light board, white on
+// a dark one). An orb is a gray sphere with a white sparkle.
 
 import { svgEl } from "../../common/ui/dom.js";
 import { SIZE, newGame } from "./rules.js";
@@ -75,17 +75,39 @@ const SHAPES = {
 
 const EDGE = "rgba(0, 0, 0, 0.45)";
 
-// The marks: drawn for a row piece (turned for a column piece) and for a
-// bomb, in the margin outside the shape's 10..90 extent.
+// The hatching behind special pieces, drawn in the whole cell's box (the
+// piece itself is inset 7% in it). Its lines x - y = c, c a multiple of
+// HATCH, which divides 100, lie on one diagonal grid across the board, so
+// neighboring marks join up.
 const MARK = "var(--m3-mark, #000)";
-const CHEVRONS = ["5,42 -2,50 5,58", "11,42 4,50 11,58", "95,42 102,50 95,58", "89,42 96,50 89,58"];
-const CORNERS = "M-2 16V-2H16M84 -2H102V16M102 84V102H84M16 102H-2V84";
-const markAttrs = (width, color) => ({
-  fill: "none", "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round", style: `stroke: ${color}`,
-});
+const INSET = 7;
+const HATCH = 12.5;
+const BAND = 44;   // the line piece's band, as a share of the cell
+const CELL_TO_FACE = `scale(${PIECE / (PIECE - 2 * INSET)}) translate(${-INSET} ${-INSET})`;
+const AREAS = {
+  row: () => svgEl("rect", { x: 0, y: 50 - BAND / 2, width: 100, height: BAND }),
+  col: () => svgEl("rect", { x: 50 - BAND / 2, y: 0, width: BAND, height: 100 }),
+  bomb: () => svgEl("polygon", { points: "50,0 100,50 50,100 0,50" }),
+};
+let clips = 0;
+
+function hatching(special, markColor) {
+  const id = `m3-hatch-${++clips}`;
+  const clip = svgEl("clipPath", { id });
+  clip.append(AREAS[special]());
+  const lines = svgEl("g", {
+    "clip-path": `url(#${id})`, "stroke-width": 2.5, "stroke-opacity": 0.6, style: `stroke: ${markColor}`,
+  });
+  for (let c = -100; c <= 100; c += HATCH) lines.append(svgEl("line", { x1: c - 5, y1: -5, x2: c + 105, y2: 105 }));
+  const g = svgEl("g", { class: "m3-mark", transform: CELL_TO_FACE });
+  const defs = svgEl("defs");
+  defs.append(clip);
+  g.append(defs, lines);
+  return g;
+}
 
 // A piece as a <g> in a PIECE x PIECE box at the origin; `markColor`
-// overrides the marks' color.
+// overrides the hatching's color.
 export function pieceFace(p, markColor = MARK) {
   const g = svgEl("g");
   if (p.special === "orb") {
@@ -94,18 +116,13 @@ export function pieceFace(p, markColor = MARK) {
       svgEl("path", { d: "M50 18Q55 45 82 50Q55 55 50 82Q45 55 18 50Q45 45 50 18Z", fill: "#ffffff" }));
     return g;
   }
+  if (p.special) g.append(hatching(p.special, markColor));
   const kind = KINDS[p.kind];
   const shape = SHAPES[kind.name]();
   for (const [k, v] of Object.entries({ fill: kind.color, stroke: EDGE, "stroke-width": 3, "stroke-linejoin": "round" })) {
     shape.setAttribute(k, v);
   }
   g.append(shape);
-  if (p.special === "row" || p.special === "col") {
-    const marks = svgEl("g", { class: "m3-mark", ...(p.special === "col" ? { transform: "rotate(90 50 50)" } : {}) });
-    for (const points of CHEVRONS) marks.append(svgEl("polyline", { points, ...markAttrs(3.5, markColor) }));
-    g.append(marks);
-  }
-  if (p.special === "bomb") g.append(svgEl("path", { d: CORNERS, class: "m3-mark", ...markAttrs(4, markColor) }));
   return g;
 }
 
@@ -131,10 +148,10 @@ export function thumbnail(svg) {
     const y = Math.floor(i / SIZE) * PIECE;
     if ((i % SIZE + Math.floor(i / SIZE)) % 2) svg.append(svgEl("rect", { x, y, width: PIECE, height: PIECE, fill: "#ebe5d7" }));
   });
-  // Pieces sit inside their cells with the game's 7% margin.
+  // Pieces sit inside their cells with the game's margin.
   s.board.forEach((p, i) => {
     const g = pieceFace(p, "#000000");
-    g.setAttribute("transform", `translate(${(i % SIZE) * PIECE + 7} ${Math.floor(i / SIZE) * PIECE + 7}) scale(0.86)`);
+    g.setAttribute("transform", `translate(${(i % SIZE) * PIECE + INSET} ${Math.floor(i / SIZE) * PIECE + INSET}) scale(${(PIECE - 2 * INSET) / PIECE})`);
     svg.append(g);
   });
 }

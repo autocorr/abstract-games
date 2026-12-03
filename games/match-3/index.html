@@ -30,7 +30,7 @@
     outline: none;
     cursor: pointer;
   }
-  /* The special pieces' marks: black on the light board, white on the dark. */
+  /* The hatching behind special pieces: black on the light board, white on the dark. */
   :root { --m3-mark: #ffffff; }
   @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --m3-mark: #000000; } }
   :root[data-theme="light"] { --m3-mark: #000000; }
@@ -152,8 +152,8 @@
   </p>
   <p>
     <b>Special pieces:</b> A longer match leaves a special piece of its kind, on the piece you moved if it was part of the match.
-    (1) Four in a line leave a <i>line piece</i>, marked with chevrons at both ends; when it is cleared, it clears its whole row or column, the way its chevrons point.
-    (2) Two lines crossing in an L, T or + shape leave a <i>bomb</i>, marked with corner brackets; when it is cleared, it clears the eight pieces around it.
+    (1) Four in a line leave a <i>line piece</i>, on a hatched band; when it is cleared, it clears its whole row or column, the way its band runs.
+    (2) Two lines crossing in an L, T or + shape leave a <i>bomb</i>, on a hatched diamond; when it is cleared, it clears the eight pieces around it.
     (3) Five or more in a line leave an <i>orb</i>, a gray sphere with a white sparkle, of no kind.
     Swap an orb with any piece to clear every piece of that kind; two orbs swapped clear the whole board.
     An orb cleared in any other way clears every piece of the most common kind.
