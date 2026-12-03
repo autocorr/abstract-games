@@ -215,7 +215,7 @@ export function mountWordChains(root = document.body) {
     path = [];
     hint = null;
     marks();
-    message = result.costly ? "Scrambled. The burning tiles burned, and one more caught fire." : "Scrambled.";
+    message = result.costly ? "Scrambled. The burning tiles burned, and tiles on the top row caught fire." : "Scrambled.";
     render();
     await playStages(result.stages, my);
     if (my !== gen) return;

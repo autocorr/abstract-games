@@ -5,8 +5,8 @@
 // from the top.
 //
 // Burning tiles fall in now and then once you reach level 2, more often at
-// higher levels and after low-scoring words; the difficulty brings them
-// sooner, or (Relaxed) never. After each word, every burning tile
+// higher levels and after short, low-scoring words; the difficulty brings
+// them sooner, or (Relaxed) never. After each word, every burning tile
 // burns away the tile below it and sinks into its place (a gem tile takes
 // more than one turn to burn). A burning tile that reaches the bottom row
 // must be used in the next word, or the game ends. Long, high-scoring words
@@ -85,21 +85,36 @@ export const DIFFICULTIES = {
 };
 export const DEFAULT_DIFFICULTY = "standard";
 
-// Burning tiles: each tile falling in after a word catches fire with this
-// chance. It grows with the level (from level 2, sooner at harder
-// difficulties) and falls with the word's score: the lowest-scoring word
-// (three plain letters, MIN_POINTS) has the full chance, and higher scores
-// taper toward FIRE.floor of it, never to nothing.
+// Burning tiles. After a word, the game draws up to fireCap(level) times
+// (1 at levels 2-5, 2 at 6-9, 3 from 10); each draw that succeeds sets one
+// of the tiles falling in to fill the gaps on fire. A draw's chance grows
+// with the level (from level 2, sooner at harder difficulties) and falls
+// steeply with the word's length, (3 / letters) cubed, and with its score:
+// the lowest-scoring word (three plain letters, MIN_POINTS) has the full
+// chance, and higher scores taper toward FIRE.floor of it.
 export const MIN_POINTS = 150;
-export const FIRE = { start: 0.06, step: 0.005, cap: 0.18, floor: 0.04 };
+export const FIRE = { start: 0.06, step: 0.005, cap: 0.18, scale: 12, lengthPower: 3, floor: 0.25 };
+export const SCRAMBLE_FIRES = 3;   // tiles of the top row set on fire by a scramble with fire on the board
 
-export function fireChance(level, points, difficulty = DEFAULT_DIFFICULTY) {
+const fireLevel = (level, difficulty) => {
   const ahead = DIFFICULTIES[difficulty].ahead;
-  if (ahead === null) return 0;
-  const l = level + ahead;
+  return ahead === null ? 0 : level + ahead;
+};
+
+// How many draws a word gets.
+export function fireCap(level, difficulty = DEFAULT_DIFFICULTY) {
+  const l = fireLevel(level, difficulty);
+  return l < 2 ? 0 : Math.min(3, 1 + Math.floor((l - 2) / 4));
+}
+
+// The chance of each draw after a word of `letters` letters scoring `points`.
+export function fireChance(level, letters, points, difficulty = DEFAULT_DIFFICULTY) {
+  const l = fireLevel(level, difficulty);
   if (l < 2) return 0;
   const base = Math.min(FIRE.cap, FIRE.start + FIRE.step * (l - 2));
-  return base * (FIRE.floor + (1 - FIRE.floor) * Math.min(1, MIN_POINTS / points));
+  const length = Math.pow(3 / Math.max(3, letters), FIRE.lengthPower);
+  const score = FIRE.floor + (1 - FIRE.floor) * Math.min(1, MIN_POINTS / points);
+  return Math.min(1, FIRE.scale * base * length * score);
 }
 
 // ---- random numbers (mulberry32, as in common/rng.js, kept in the state) ----
@@ -276,17 +291,15 @@ export function playWord(s, path, dict) {
   const ids = path.map((i) => s.board[i].id);
   const fresh = collapse(s, ids);
   const gem = gemFor(text.length, points);
-  const chance = fireChance(s.level, points, s.difficulty);
-  const spare = [];
+  const chance = fireChance(s.level, text.length, points, s.difficulty);
+  const spare = fresh.slice();
   let fire = 0;
-  for (const t of fresh) {
-    if (rand(s) < chance) {
-      t.kind = "fire";
-      t.fresh = true;
-      fire++;
-    } else {
-      spare.push(t);
-    }
+  for (let k = fireCap(s.level, s.difficulty); k > 0 && spare.length; k--) {
+    if (rand(s) >= chance) continue;
+    const t = spare.splice(Math.floor(rand(s) * spare.length), 1)[0];
+    t.kind = "fire";
+    t.fresh = true;
+    fire++;
   }
   if (gem === "green" && spare.length) spare[Math.floor(rand(s) * spare.length)].kind = "green";
   else if (gem && gem !== "green") {
@@ -301,8 +314,23 @@ export function playWord(s, path, dict) {
   };
 }
 
+// Set `n` tiles on fire, each in the highest row that still has a tile not
+// burning: the top row until it is all burning, then the second, and so on.
+export function igniteTop(s, n) {
+  for (let k = 0; k < n; k++) {
+    let open = [];
+    for (let row = 0; row < ROWS && !open.length; row++) open = s.board.filter((t, i) => t.kind !== "fire" && rowOf(i) === row);
+    if (!open.length) return;
+    const t = pick(s, open);
+    t.kind = "fire";
+    t.wear = 0;
+  }
+}
+
 // Give every tile a new letter; gems become plain tiles. With burning tiles
-// on the board it costs a turn: they burn, and one more catches fire.
+// on the board it costs a turn: they burn, and then SCRAMBLE_FIRES tiles of
+// the top row catch fire (of the second row only once the top row is all
+// burning), which burn from the next turn.
 export function scramble(s) {
   if (s.over) return null;
   const fires = s.board.filter((t) => t.kind === "fire");
@@ -315,12 +343,7 @@ export function scramble(s) {
   if (fires.length) {
     s.turn++;
     burned = burn(s);
-    const top = s.board.filter((t, i) => t.kind !== "fire" && rowOf(i) < 2);
-    if (top.length) {
-      const t = pick(s, top);
-      t.kind = "fire";
-      t.wear = 0;
-    }
+    igniteTop(s, SCRAMBLE_FIRES);
   }
   return { costly: fires.length > 0, stages: [{ gone: [], board: afterScramble }, { gone: burned, board: structuredClone(s.board) }] };
 }

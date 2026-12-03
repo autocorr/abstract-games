@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WORDS_URL, COMMON_URL, fromBytes } from "../common/words/dawg.js";
 import {
   COLS, ROWS, CELLS, at, colOf, rowOf, neighbors, touching, newGame, makeDictionary, checkPath, wordPoints,
-  playWord, scramble, findWords, hintWord, gemFor, fireChance, levelGoal, BONUS_POINTS, GEMS, DIFFICULTIES,
+  playWord, scramble, findWords, hintWord, gemFor, fireChance, fireCap, levelGoal, BONUS_POINTS, GEMS, DIFFICULTIES, SCRAMBLE_FIRES, igniteTop,
 } from "../games/word-chains/rules.js";
 import * as registered from "../games/word-chains/game.js";
 
@@ -149,14 +149,18 @@ test("a burning tile does not burn another, and gems take longer to burn", () =>
 });
 
 test("levels, burning-tile odds and bonus words", () => {
-  assert.equal(fireChance(1, 150), 0);
-  assert.ok(fireChance(2, 150) > 0);
-  assert.ok(fireChance(9, 150) > fireChance(2, 150));
-  // The lowest-scoring word has the full chance; higher scores taper to a floor above zero.
-  assert.ok(fireChance(5, 150) > fireChance(5, 300));
-  assert.ok(fireChance(5, 300) > fireChance(5, 3000));
-  assert.ok(fireChance(5, 100000) > 0);
-  assert.equal(fireChance(5, 100), fireChance(5, 150));
+  assert.equal(fireChance(1, 3, 150), 0);
+  assert.equal(fireCap(1), 0);
+  assert.ok(fireChance(2, 3, 150) > 0);
+  assert.ok(fireChance(9, 3, 150) > fireChance(2, 3, 150));
+  // Short words are punished: the chance falls steeply with length, and with score.
+  assert.ok(fireChance(5, 3, 300) > fireChance(5, 4, 300));
+  assert.ok(fireChance(5, 4, 300) > 2 * fireChance(5, 6, 300));
+  assert.ok(fireChance(5, 3, 150) > fireChance(5, 3, 300));
+  assert.ok(fireChance(5, 8, 100000) > 0);
+  assert.equal(fireChance(5, 3, 100), fireChance(5, 3, 150));
+  // One draw a word at first, up to three.
+  assert.deepEqual([2, 5, 6, 9, 10, 40].map((l) => fireCap(l)), [1, 1, 2, 2, 3, 3]);
   const s = newGame({ seed: 3 });
   assert.equal(s.bonusWord, null);
   let words = 0;
@@ -171,13 +175,16 @@ test("levels, burning-tile odds and bonus words", () => {
 });
 
 test("difficulties bring burning tiles never, from level 2, or levels ahead", () => {
-  for (let level = 1; level < 30; level++) for (const pts of [150, 400, 5000]) assert.equal(fireChance(level, pts, "relaxed"), 0);
-  assert.equal(fireChance(1, 150, "standard"), 0);
+  for (let level = 1; level < 30; level++) {
+    for (const pts of [150, 400, 5000]) assert.equal(fireChance(level, 3, pts, "relaxed"), 0);
+    assert.equal(fireCap(level, "relaxed"), 0);
+  }
+  assert.equal(fireChance(1, 3, 150, "standard"), 0);
   const { hard, veryHard } = DIFFICULTIES;
-  assert.equal(fireChance(1, 150, "hard"), fireChance(1 + hard.ahead, 150, "standard"));
-  assert.equal(fireChance(1, 150, "veryHard"), fireChance(1 + veryHard.ahead, 150, "standard"));
-  assert.ok(fireChance(1, 150, "veryHard") > fireChance(1, 150, "hard"));
-  assert.equal(fireChance(60, 150, "veryHard"), fireChance(60, 150, "standard"), "the same cap");
+  assert.equal(fireChance(1, 4, 300, "hard"), fireChance(1 + hard.ahead, 4, 300, "standard"));
+  assert.equal(fireChance(1, 4, 300, "veryHard"), fireChance(1 + veryHard.ahead, 4, 300, "standard"));
+  assert.equal(fireCap(1, "veryHard"), fireCap(1 + veryHard.ahead, "standard"));
+  assert.ok(fireChance(1, 4, 300, "veryHard") > fireChance(1, 4, 300, "hard"));
   assert.equal(newGame({ seed: 1, difficulty: "hard" }).difficulty, "hard");
   assert.equal(newGame({ seed: 1, difficulty: "nonsense" }).difficulty, "standard");
   assert.deepEqual(Object.keys(DIFFICULTIES), ["relaxed", "standard", "hard", "veryHard"]);
@@ -191,16 +198,19 @@ test("difficulties bring burning tiles never, from level 2, or levels ahead", ()
   assert.ok(s.level > 5 && !s.over);
 });
 
-test("each tile falling in may catch fire, so one word can bring several", () => {
+test("a word brings at most the cap of burning tiles, among the tiles that fill the gaps", () => {
   let most = 0;
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 80; seed++) {
     const s = newGame({ seed, difficulty: "veryHard" });
     s.level = 30;
+    const before = new Set(s.board.map((t) => t.id));
     const w = findWords(s, dict).at(-1);
     const r = playWord(s, w.path, dict);
-    const fires = s.board.filter((t) => t.kind === "fire").length;
-    assert.equal(r.fire, fires, "nothing else was burning");
-    most = Math.max(most, fires);
+    const fires = s.board.filter((t) => t.kind === "fire");
+    assert.equal(r.fire, fires.length, "nothing else was burning");
+    assert.ok(fires.length <= fireCap(30, "veryHard"));
+    assert.ok(fires.every((t) => !before.has(t.id)), "only new tiles catch fire");
+    most = Math.max(most, fires.length);
   }
   assert.ok(most >= 2);
 });
@@ -230,7 +240,21 @@ test("scramble gives new letters, keeps burning tiles and costs a turn only with
   const r2 = scramble(s);
   assert.equal(r2.costly, true);
   assert.equal(s.board[at(3, 2)].id, fire, "the fire burned a row down");
-  assert.equal(s.board.filter((t) => t.kind === "fire").length, 2);
+  const lit = s.board.filter((t, i) => t.kind === "fire" && t.id !== fire);
+  assert.equal(lit.length, SCRAMBLE_FIRES);
+  assert.ok(s.board.every((t, i) => t.kind !== "fire" || t.id === fire || rowOf(i) === 0), "new fire on the top row");
+  // They burn from the next turn, not this one.
+  for (let c = 0; c < COLS; c++) if (s.board[at(c, 0)].kind === "fire") assert.equal(s.board[at(c, 1)].wear, 0);
+});
+
+test("a scramble sets the second row on fire only once the top row is all burning", () => {
+  const s = newGame({ seed: 6 });
+  for (let c = 0; c < COLS - 2; c++) s.board[at(c, 0)].kind = "fire";
+  igniteTop(s, 3);   // two top-row tiles left, then one in the second row
+  const fireRows = (row) => s.board.filter((t, i) => t.kind === "fire" && rowOf(i) === row).length;
+  assert.equal(fireRows(0), COLS);
+  assert.equal(fireRows(1), 1);
+  assert.equal(s.board.filter((t) => t.kind === "fire").length, COLS + 1);
 });
 
 test("hints find the best word, preferring one that saves a burning tile", () => {
