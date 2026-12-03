@@ -5,8 +5,8 @@
 // from the top.
 //
 // Burning tiles fall in now and then once you reach level 2, more often at
-// higher levels and after short words; the difficulty brings them sooner,
-// or (Relaxed) never. After each word, every burning tile
+// higher levels and after low-scoring words; the difficulty brings them
+// sooner, or (Relaxed) never. After each word, every burning tile
 // burns away the tile below it and sinks into its place (a gem tile takes
 // more than one turn to burn). A burning tile that reaches the bottom row
 // must be used in the next word, or the game ends. Long, high-scoring words
@@ -80,19 +80,26 @@ export const levelGoal = (level) => 20 + 5 * level;
 export const DIFFICULTIES = {
   relaxed: { name: "Relaxed", ahead: null },
   standard: { name: "Standard", ahead: 0 },
-  hard: { name: "Hard", ahead: 3 },
-  veryHard: { name: "Very hard", ahead: 6 },
+  hard: { name: "Hard", ahead: 5 },
+  veryHard: { name: "Very hard", ahead: 12 },
 };
 export const DEFAULT_DIFFICULTY = "standard";
 
-// The chance that a word brings in a burning tile.
-export function fireChance(level, letters, difficulty = DEFAULT_DIFFICULTY) {
+// Burning tiles: each tile falling in after a word catches fire with this
+// chance. It grows with the level (from level 2, sooner at harder
+// difficulties) and falls with the word's score: the lowest-scoring word
+// (three plain letters, MIN_POINTS) has the full chance, and higher scores
+// taper toward FIRE.floor of it, never to nothing.
+export const MIN_POINTS = 150;
+export const FIRE = { start: 0.06, step: 0.005, cap: 0.18, floor: 0.04 };
+
+export function fireChance(level, points, difficulty = DEFAULT_DIFFICULTY) {
   const ahead = DIFFICULTIES[difficulty].ahead;
-  if (ahead === null || letters >= 5) return 0;
+  if (ahead === null) return 0;
   const l = level + ahead;
   if (l < 2) return 0;
-  const p = Math.min(0.6, 0.15 + 0.05 * (l - 2));
-  return letters === 3 ? p : p / 2;
+  const base = Math.min(FIRE.cap, FIRE.start + FIRE.step * (l - 2));
+  return base * (FIRE.floor + (1 - FIRE.floor) * Math.min(1, MIN_POINTS / points));
 }
 
 // ---- random numbers (mulberry32, as in common/rng.js, kept in the state) ----
@@ -269,12 +276,17 @@ export function playWord(s, path, dict) {
   const ids = path.map((i) => s.board[i].id);
   const fresh = collapse(s, ids);
   const gem = gemFor(text.length, points);
-  const fire = rand(s) < fireChance(s.level, text.length, s.difficulty);
-  const spare = fresh.slice();
-  if (fire) {
-    const t = spare.splice(Math.floor(rand(s) * spare.length), 1)[0];
-    t.kind = "fire";
-    t.fresh = true;
+  const chance = fireChance(s.level, points, s.difficulty);
+  const spare = [];
+  let fire = 0;
+  for (const t of fresh) {
+    if (rand(s) < chance) {
+      t.kind = "fire";
+      t.fresh = true;
+      fire++;
+    } else {
+      spare.push(t);
+    }
   }
   if (gem === "green" && spare.length) spare[Math.floor(rand(s) * spare.length)].kind = "green";
   else if (gem && gem !== "green") {

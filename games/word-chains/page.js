@@ -195,7 +195,7 @@ export function mountWordChains(root = document.body) {
     if (result.bonus) notes.push(`Bonus word! +${num(result.bonus)}.`);
     if (result.levelUp) notes.push(`Level ${s.level}!`);
     if (result.gem) notes.push(`A ${result.gem} tile${result.gem === "green" ? " falls in" : " appears"}.`);
-    if (result.fire) notes.push("A burning tile falls in.");
+    if (result.fire) notes.push(result.fire === 1 ? "A burning tile falls in." : `${result.fire} burning tiles fall in.`);
     message = `${upper(result.word)} scores ${num(result.points)}.${notes.length ? ` ${notes.join(" ")}` : ""}`;
     popScore(before, cells, result.points + result.bonus);
     render();
