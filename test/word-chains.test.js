@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WORDS_URL, COMMON_URL, fromBytes } from "../common/words/dawg.js";
 import {
   COLS, ROWS, CELLS, at, colOf, rowOf, neighbors, touching, newGame, makeDictionary, checkPath, wordPoints,
-  playWord, scramble, findWords, hintWord, gemFor, fireChance, levelGoal, BONUS_POINTS, GEMS,
+  playWord, scramble, findWords, hintWord, gemFor, fireChance, levelGoal, BONUS_POINTS, GEMS, DIFFICULTIES,
 } from "../games/word-chains/rules.js";
 import * as registered from "../games/word-chains/game.js";
 
@@ -164,6 +164,27 @@ test("levels, burning-tile odds and bonus words", () => {
   assert.ok(s.bonusWord && dict.bonusPool.includes(s.bonusWord));
   assert.ok(levelGoal(2) > levelGoal(1));
   assert.deepEqual(BONUS_POINTS.slice(0, 2), [1000, 2000]);
+});
+
+test("difficulties bring burning tiles never, from level 2, or levels ahead", () => {
+  for (let level = 1; level < 30; level++) for (const n of [3, 4]) assert.equal(fireChance(level, n, "relaxed"), 0);
+  assert.equal(fireChance(1, 3, "standard"), 0);
+  assert.equal(fireChance(1, 3, "hard"), fireChance(4, 3, "standard"));
+  assert.equal(fireChance(1, 3, "veryHard"), fireChance(7, 3, "standard"));
+  assert.ok(fireChance(1, 3, "veryHard") > fireChance(1, 3, "hard"));
+  assert.equal(fireChance(20, 3, "veryHard"), fireChance(20, 3, "standard"), "the same cap");
+  assert.equal(fireChance(1, 5, "veryHard"), 0);
+  assert.equal(newGame({ seed: 1, difficulty: "hard" }).difficulty, "hard");
+  assert.equal(newGame({ seed: 1, difficulty: "nonsense" }).difficulty, "standard");
+  assert.deepEqual(Object.keys(DIFFICULTIES), ["relaxed", "standard", "hard", "veryHard"]);
+  // A relaxed game of short words never sees fire.
+  const s = newGame({ seed: 4, difficulty: "relaxed" });
+  for (let k = 0; k < 120; k++) {
+    const ws = findWords(s, dict);
+    playWord(s, ws[ws.length - 1].path, dict);
+    assert.ok(!s.board.some((t) => t.kind === "fire"));
+  }
+  assert.ok(s.level > 5 && !s.over);
 });
 
 test("spelling the bonus word scores its bonus", () => {

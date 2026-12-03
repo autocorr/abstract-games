@@ -5,7 +5,8 @@
 // from the top.
 //
 // Burning tiles fall in now and then once you reach level 2, more often at
-// higher levels and after short words. After each word, every burning tile
+// higher levels and after short words; the difficulty brings them sooner,
+// or (Relaxed) never. After each word, every burning tile
 // burns away the tile below it and sinks into its place (a gem tile takes
 // more than one turn to burn). A burning tile that reaches the bottom row
 // must be used in the next word, or the game ends. Long, high-scoring words
@@ -73,10 +74,24 @@ export const BONUS_POINTS = [1000, 2000, 4000, 6000, 10000];   // then 10,000 ea
 // Letters used in words to finish a level.
 export const levelGoal = (level) => 20 + 5 * level;
 
+// Difficulties: how many levels ahead the burning tiles come, as if the
+// game had started that much later (null: never). The level itself, bonus
+// words and scoring are the same in all of them.
+export const DIFFICULTIES = {
+  relaxed: { name: "Relaxed", ahead: null },
+  standard: { name: "Standard", ahead: 0 },
+  hard: { name: "Hard", ahead: 3 },
+  veryHard: { name: "Very hard", ahead: 6 },
+};
+export const DEFAULT_DIFFICULTY = "standard";
+
 // The chance that a word brings in a burning tile.
-export function fireChance(level, letters) {
-  if (level < 2 || letters >= 5) return 0;
-  const p = Math.min(0.6, 0.15 + 0.05 * (level - 2));
+export function fireChance(level, letters, difficulty = DEFAULT_DIFFICULTY) {
+  const ahead = DIFFICULTIES[difficulty].ahead;
+  if (ahead === null || letters >= 5) return 0;
+  const l = level + ahead;
+  if (l < 2) return 0;
+  const p = Math.min(0.6, 0.15 + 0.05 * (l - 2));
   return letters === 3 ? p : p / 2;
 }
 
@@ -116,9 +131,10 @@ export function makeDictionary(words, common) {
 
 // ---- a new game ----
 
-export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0 } = {}) {
+export function newGame({ seed = (Math.random() * 2 ** 32) >>> 0, difficulty = DEFAULT_DIFFICULTY } = {}) {
   const s = {
     seed: seed >>> 0,
+    difficulty: difficulty in DIFFICULTIES ? difficulty : DEFAULT_DIFFICULTY,
     nextId: 1,
     board: Array(CELLS).fill(null),
     score: 0,
@@ -253,7 +269,7 @@ export function playWord(s, path, dict) {
   const ids = path.map((i) => s.board[i].id);
   const fresh = collapse(s, ids);
   const gem = gemFor(text.length, points);
-  const fire = rand(s) < fireChance(s.level, text.length);
+  const fire = rand(s) < fireChance(s.level, text.length, s.difficulty);
   const spare = fresh.slice();
   if (fire) {
     const t = spare.splice(Math.floor(rand(s) * spare.length), 1)[0];

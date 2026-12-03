@@ -10,7 +10,7 @@
 // another (the word, then the burning).
 
 import {
-  CELLS, ROWS, at, checkPath, endangered, hintWord, levelGoal, makeDictionary, newGame, pathText, playWord,
+  CELLS, ROWS, DEFAULT_DIFFICULTY, DIFFICULTIES, at, checkPath, endangered, hintWord, levelGoal, makeDictionary, newGame, pathText, playWord,
   rowOf, scramble, touching, wordPoints, BONUS_POINTS,
 } from "./rules.js";
 import { BOARD_H, BOARD_W, R, cellCenter, tileFace, tileName } from "./tiles.js";
@@ -41,8 +41,12 @@ function loadSettings() {
   } catch {
     // Storage disabled or unreadable: start from nothing.
   }
+  // best: the best score for each difficulty (once a single number, the Standard one).
+  const best = Number.isFinite(stored.best) ? { [DEFAULT_DIFFICULTY]: stored.best }
+    : stored.best && typeof stored.best === "object" ? stored.best : {};
   return {
-    best: Number.isFinite(stored.best) ? stored.best : null,
+    difficulty: stored.difficulty in DIFFICULTIES ? stored.difficulty : DEFAULT_DIFFICULTY,
+    best,
     bestWord: stored.bestWord && typeof stored.bestWord.word === "string" ? stored.bestWord : null,
   };
 }
@@ -140,7 +144,10 @@ export function mountWordChains(root = document.body) {
     h("div", { class: "turn-buttons" }, ui.submit, ui.clear, ui.hint, ui.scramble,
       h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" }, choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
+  const setupNode = h("div", { class: "setup" },
+    choiceRow("Difficulty", Object.entries(DIFFICULTIES).map(([value, d]) => ({ value, label: d.name })), settings.difficulty,
+      (v) => { settings.difficulty = v; persist(); start(); }).node,
+    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
   ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
   const rulesTemplate = document.getElementById("rules");
   ui.rules = section("rules", "Rules", [
@@ -160,7 +167,7 @@ export function mountWordChains(root = document.body) {
 
   function start() {
     gen++;
-    s = newGame();
+    s = newGame({ difficulty: settings.difficulty });
     busy = false;
     path = [];
     hint = null;
@@ -195,8 +202,8 @@ export function mountWordChains(root = document.body) {
     await playStages(result.stages, my);
     if (my !== gen) return;
     busy = false;
-    if (s.over) finish();
-    else if (endangered(s).length) message += " A burning tile is on the bottom row: use it in your next word, or the game ends.";
+    recordBest();
+    if (!s.over && endangered(s).length) message += " A burning tile is on the bottom row: use it in your next word, or the game ends.";
     render();
   }
 
@@ -213,7 +220,7 @@ export function mountWordChains(root = document.body) {
     await playStages(result.stages, my);
     if (my !== gen) return;
     busy = false;
-    if (s.over) finish();
+    recordBest();
     render();
   }
 
@@ -235,13 +242,23 @@ export function mountWordChains(root = document.body) {
     }
   }
 
-  function finish() {
-    const score = s.score;
-    newBest = score > 0 && (settings.best === null || score > settings.best);
-    if (newBest) settings.best = score;
-    if (s.bestWord && (!settings.bestWord || s.bestWord.points > settings.bestWord.points)) settings.bestWord = { ...s.bestWord };
-    persist();
+  const bestScore = () => settings.best[s.difficulty] ?? null;
+
+  // Keep the best score (for this difficulty) and best word as soon as they are beaten.
+  function recordBest() {
+    let changed = false;
+    if (s.score > 0 && (bestScore() === null || s.score > bestScore())) {
+      settings.best[s.difficulty] = s.score;
+      newBest = true;
+      changed = true;
+    }
+    if (s.bestWord && (!settings.bestWord || s.bestWord.points > settings.bestWord.points)) {
+      settings.bestWord = { ...s.bestWord };
+      changed = true;
+    }
+    if (changed) persist();
   }
+
 
   function showHint() {
     if (busy || s.over || !dict) return;
@@ -453,8 +470,9 @@ export function mountWordChains(root = document.body) {
     ui.progress.setAttribute("aria-valuenow", String(s.progress));
     ui.progress.setAttribute("aria-valuemax", String(goal));
     ui.progress.title = `${s.progress} of ${goal} letters to level ${s.level + 1}`;
-    ui.best.value.textContent = settings.best === null ? "—" : num(settings.best);
-    ui.best.node.title = settings.bestWord ? `Best word: ${upper(settings.bestWord.word)}, ${num(settings.bestWord.points)}` : "";
+    ui.best.value.textContent = bestScore() === null ? "—" : num(bestScore());
+    ui.best.node.title = `Best score on ${DIFFICULTIES[s.difficulty].name}`
+      + (settings.bestWord ? `; best word: ${upper(settings.bestWord.word)}, ${num(settings.bestWord.points)}` : "");
 
     const word = path.length ? pathText(s, path) : "";
     const why = dict && path.length ? checkPath(s, path, dict) : "empty";
@@ -489,7 +507,7 @@ export function mountWordChains(root = document.body) {
     if (s.over && !busy) {
       return [
         h("div", { class: "verdict" }, h("b", {}, `Final score: ${num(s.score)}`)),
-        h("div", { class: "scoreline" }, newBest ? "A new best score!" : settings.best !== null ? `Best score: ${num(settings.best)}.` : null),
+        h("div", { class: "scoreline" }, newBest ? `A new best score on ${DIFFICULTIES[s.difficulty].name}!` : bestScore() !== null ? `Best score on ${DIFFICULTIES[s.difficulty].name}: ${num(bestScore())}.` : null),
         settings.bestWord ? h("div", { class: "scoreline" }, `Best word ever: ${upper(settings.bestWord.word)}, ${num(settings.bestWord.points)}.`) : null,
       ];
     }
