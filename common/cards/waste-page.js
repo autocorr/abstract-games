@@ -5,8 +5,8 @@
 //
 // Tap an uncovered card to play it onto the waste, or tap the stock to turn
 // its next card. Undo takes back plays, but not past a card turned from the
-// stock, so you cannot look ahead in the stock. Moves animate from where the
-// cards were.
+// stock, so you cannot look ahead in the stock, nor past a win. Moves
+// animate from where the cards were.
 //
 // A game's result counts once, when it first ends: a win, or a loss with the
 // cards left in the layout, the game's score (fewer is better, and a win
@@ -179,7 +179,7 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
   }
 
   function onUndo() {
-    if (!history.length) return;
+    if (!history.length || isWon(s)) return;
     const snap = snapshot();
     s = history.pop();
     render();
@@ -266,7 +266,7 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
     const stuck = isOver(spec, s) && !isWon(s);
     ui.note.textContent = stuck ? "No more plays" : `Deal ${s.deal}`;
     ui.note.classList.toggle("stuck", stuck);
-    ui.undo.disabled = !history.length;
+    ui.undo.disabled = !history.length || isWon(s);
   }
 
   function renderBoard() {
