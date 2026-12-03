@@ -9,10 +9,12 @@ log, tests) comes from `common/`.
 
 ```
 index.html                  landing page: one card per game, in sections Favorites (once a
-                            game is starred), Original games and Other games
+                            game is starred), Original games, Other games, and Solitaire
+                            and puzzle games
 games.js                    registry of games: { id, title, blurb, path, module }; other: true
                             marks a traditional game or one by another designer, solitaire:
-                            true a game with its own page code (see "Solitaire games")
+                            true a game with its own page code (see "Solitaire games"),
+                            listed under Solitaire and puzzle games
 sw.js                       service worker: stores every site file for offline play (see "Offline")
 common/
   base.css                  tokens (light/dark colours, radii, spacing), controls, game page
@@ -21,9 +23,10 @@ common/
   fonts/                    Inter variable font (SIL OFL), subset by .tools/scripts/subset_inter.py
   theme.js                  the site-wide Theme setting (auto / light / dark)
   theme-init.js             classic script in each page head: applies the saved theme before paint
-  landing.js                mountLanding(entries): the landing page's sections of cards,
-                            thumbnails, favorite stars (starred games also linked by title
-                            under Favorites, saved site-wide), Theme and Cache
+  landing.js                mountLanding(entries): the landing page's collapsible sections of
+                            cards, thumbnails, favorite stars (starred games also linked by
+                            title under Favorites, saved site-wide), the search dialog, Theme
+                            and Cache
   offline.js                cacheSite(): the landing page's Cache link; registers sw.js, stores a copy
   engine.js                 helpers over the Game contract: move keys, option choices, replay,
                             playouts, cachedBoards(), CHANCE
@@ -63,6 +66,7 @@ common/
   shell.js                  mount(game): builds the page UI around a Game
   ui/
     dom.js                  h(), svgEl(), collapsible sections with remembered open state
+                            (rememberOpen() for any <details>)
     settings.js             saved Setup settings (localStorage) and the URL hash
     setup.js                the Setup section (players, AI time, options, colours); segmented
                             buttons for short choice lists, dropdowns for long ones
