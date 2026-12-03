@@ -16,6 +16,7 @@ const FILES = [
   "common/board/graph.js",
   "common/board/hex.js",
   "common/board/square.js",
+  "common/cards/faces.js",
   "common/chance-view.js",
   "common/chess/game.js",
   "common/chess/movement.js",
