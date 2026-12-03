@@ -43,6 +43,13 @@ common/
                             piecesOf / scoreSummary / outcomeLines hooks (Nucleation, Coagulate)
   fill-scoring.js           fillScoringGame(): fill the board one stone a turn, higher score wins,
                             with komi or a two-stone swap opening (Moorings, Harbor Lights)
+  cards/                    playing cards for the card solitaires
+    faces.js                card faces and backs as SVG, in three styles (FreeCell, Spider,
+                            Golf, TriPeaks)
+    waste.js                waste-pile solitaires (Golf, TriPeaks): rules over a layout spec
+    waste-page.js           mountWasteSolitaire(): the page of a waste-pile solitaire
+    waste.css               its styles, linked by each such game's page
+    waste-thumbnail.js      its landing-page thumbnail
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
                             helpers; groups, liberties, side-to-side connection,
@@ -527,6 +534,13 @@ instead of calling `mount()`, reusing the game page layout and controls
 `buildSetup`'s rows). Its module exports `thumbnail(svg)`, which the landing
 page calls instead of playing seeded moves, and the conformance tests skip
 it; its own tests cover the rules.
+
+Golf and TriPeaks share one page (`common/cards/waste-page.js`): each game is
+a spec for `common/cards/waste.js` (the layout as slots with the slots that
+cover them, what may go on a King, and whether covered cards
+are dealt face down), its rules text, and `mountWasteSolitaire()`. A game's
+options are Setup rows that set fields of its spec (Golf's `kings`), with
+results kept for each setting.
 
 ## Chess variants
 

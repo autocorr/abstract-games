@@ -190,7 +190,9 @@ let css = fs.readFileSync(path.join(root, "common/base.css"), "utf8")
   .replace(/url\("fonts\/([^"]+)"\)/g, (m, f) => `url("data:font/woff2;base64,${b64("common/fonts/" + f)}")`);
 html = html
   .replace(/<link rel="preload"[^>]*>\n?/, "")
-  .replace(/<link rel="stylesheet"[^>]*>/, `<style>\n${css}\n</style>`)
+  // base.css, with its fonts inlined, and any other stylesheet the page links.
+  .replace(/<link rel="stylesheet" href="([^"]+)">/g, (m, href) => `<style>\n${
+    href.endsWith("common/base.css") ? css : fs.readFileSync(path.join(pageDir, href), "utf8")}\n</style>`)
   .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="data:image/svg+xml;base64,${b64("common/favicon.svg")}" type="image/svg+xml">`)
   .replace(/<script src="[^"]*theme-init.js"><\/script>/, () => `<script>\ntry {\n${fs.readFileSync(path.join(root, "common/theme-init.js"), "utf8")}\n} catch (e) {}\n</script>`)
   // Classic scripts run where they stand: put it after the page body so the DOM exists.
