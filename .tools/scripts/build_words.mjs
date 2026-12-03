@@ -105,7 +105,7 @@ hellholes crap craps crapped crapping crappy crappier crappiest crapper crappers
 farting piss pissed pisser pissers pisses pissing bloody bugger buggers buggered buggering buggery
 buggeries sissy sissies sissier sissyish cissy cissies boob boobs boobed boobing boobish booby
 boobies tits titties titty pussy pussies pussier retard retards retarded spastic spastics
-tushy tushies`.split(/\s+/));
+tushy tushies fetish fetishes fetishism fetishisms fetishist fetishists fetishistic`.split(/\s+/));
 // Stems whose every inflection and compound is left out.
 const STEMS = `bitch bastard boob bollock boner dildo dyke fag fagot faggot fuck shit cunt twat whore slut
 smut porn rape rapist masturbat sodom pedophil necrophil zoophil nympho orgasm wank jigaboo kike
