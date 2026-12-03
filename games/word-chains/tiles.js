@@ -26,11 +26,17 @@ export function cellCenter(i) {
 export const hexPoints = (cx, cy, r) =>
   Array.from({ length: 6 }, (_, k) => `${f(cx + r * Math.cos((k * Math.PI) / 3))},${f(cy + r * Math.sin((k * Math.PI) / 3))}`).join(" ");
 
+// Light colors, the defaults. The page redefines each as a CSS custom
+// property (--wc-<name>) for the dark theme; the landing-page thumbnail,
+// outside the page, keeps these.
 export const COLORS = {
   face: "#fbf7ee", edge: "#d6cfbf", ink: "#23262d", dot: "#8c8474",
-  green: "#009e73", gold: "#e69f00", sapphire: "#0072b2", diamond: "#6f7a87", fire: "#d55e00",
+  green: "#009e73", gold: "#e69f00", sapphire: "#0072b2", diamond: "#6f7a87",
+  "green-tint": "#d6efe6", "gold-tint": "#fbe9c6", "sapphire-tint": "#d0e3f1", "diamond-tint": "#e6e9ee",
+  fire: "#d55e00", "fire-edge": "#a94600", "fire-ink": "#ffffff",
 };
-const TINT = { green: "#d6efe6", gold: "#fbe9c6", sapphire: "#d0e3f1", diamond: "#e6e9ee" };
+const paint = (name) => `var(--wc-${name}, ${COLORS[name]})`;
+const style = (props) => Object.entries(props).map(([k, v]) => `${k}:${v}`).join(";");
 
 const KIND_NAMES = { green: "green", gold: "gold", sapphire: "sapphire", diamond: "diamond", fire: "burning" };
 
@@ -46,12 +52,12 @@ export function tileName(t) {
 function badge(kind) {
   const y = -R * 0.56;
   const s = R * 0.12;
-  const fill = COLORS[kind];
-  if (kind === "green") return svgEl("circle", { cx: 0, cy: y, r: s, fill });
-  if (kind === "gold") return svgEl("rect", { x: -s, y: y - s, width: 2 * s, height: 2 * s, fill });
-  if (kind === "sapphire") return svgEl("polygon", { points: `0,${f(y - s * 1.35)} ${f(s * 1.1)},${y} 0,${f(y + s * 1.35)} ${f(-s * 1.1)},${y}`, fill });
-  if (kind === "diamond") return svgEl("polygon", { points: hexPoints(0, y, s * 1.25), fill });
-  if (kind === "fire") return svgEl("polygon", { points: `0,${f(y - s * 1.3)} ${f(s * 1.15)},${f(y + s * 0.8)} ${f(-s * 1.15)},${f(y + s * 0.8)}`, fill: "#ffffff" });
+  const fill = style({ fill: paint(kind === "fire" ? "fire-ink" : kind) });
+  if (kind === "green") return svgEl("circle", { cx: 0, cy: y, r: s, style: fill });
+  if (kind === "gold") return svgEl("rect", { x: -s, y: y - s, width: 2 * s, height: 2 * s, style: fill });
+  if (kind === "sapphire") return svgEl("polygon", { points: `0,${f(y - s * 1.35)} ${f(s * 1.1)},${y} 0,${f(y + s * 1.35)} ${f(-s * 1.1)},${y}`, style: fill });
+  if (kind === "diamond") return svgEl("polygon", { points: hexPoints(0, y, s * 1.25), style: fill });
+  if (kind === "fire") return svgEl("polygon", { points: `0,${f(y - s * 1.3)} ${f(s * 1.15)},${f(y + s * 0.8)} ${f(-s * 1.15)},${f(y + s * 0.8)}`, style: fill });
   return null;
 }
 
@@ -62,8 +68,10 @@ export function tileFace(t) {
   const special = t.kind !== "plain" && !fire;
   g.append(svgEl("polygon", {
     class: "wc-hex", points: hexPoints(0, 0, INNER),
-    fill: fire ? COLORS.fire : special ? TINT[t.kind] : COLORS.face,
-    stroke: fire ? "#a94600" : special ? COLORS[t.kind] : COLORS.edge,
+    style: style({
+      fill: paint(fire ? "fire" : special ? `${t.kind}-tint` : "face"),
+      stroke: paint(fire ? "fire-edge" : special ? t.kind : "edge"),
+    }),
     "stroke-width": special ? 4 : 2, "stroke-linejoin": "round",
   }));
   const b = badge(t.kind);
@@ -72,13 +80,13 @@ export function tileFace(t) {
   const label = svgEl("text", {
     x: 0, y: R * 0.08, "text-anchor": "middle", "dominant-baseline": "middle",
     "font-family": "Inter, system-ui, sans-serif", "font-weight": 700,
-    "font-size": t.letter === "q" ? R * 0.68 : R * 0.82, fill: fire ? "#ffffff" : COLORS.ink,
+    "font-size": t.letter === "q" ? R * 0.68 : R * 0.82, style: style({ fill: paint(fire ? "fire-ink" : "ink") }),
   });
   label.textContent = text;
   g.append(label);
   const dots = tierOf(t.letter);
   for (let k = 0; k < dots; k++) {
-    g.append(svgEl("circle", { cx: f((k - (dots - 1) / 2) * R * 0.16), cy: f(R * 0.6), r: R * 0.05, fill: fire ? "#ffffff" : COLORS.dot }));
+    g.append(svgEl("circle", { cx: f((k - (dots - 1) / 2) * R * 0.16), cy: f(R * 0.6), r: R * 0.05, style: style({ fill: paint(fire ? "fire-ink" : "dot") }) }));
   }
   return g;
 }
