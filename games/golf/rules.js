@@ -1,6 +1,7 @@
 // Golf: the rules spec for common/cards/waste.js. Seven columns of five
-// cards, all face up, each card covered by the one below it. Ace and King do
-// not wrap, and nothing may be played on a King.
+// cards, all face up, each card covered by the one below it. By default
+// nothing may be played on a King; the Kings option allows a Queen, or
+// wraps King and Ace.
 
 import { INDEX_STRIP } from "../../common/cards/faces.js";
 
@@ -13,7 +14,13 @@ export const SPEC = {
     const r = k % ROWS;
     return { x: c, y: r * INDEX_STRIP, coveredBy: r < ROWS - 1 ? [k + 1] : [] };
   }),
-  wrap: false,
-  kingBlocks: true,
+  kings: "block",
   hidden: false,
 };
+
+export const OPTIONS = [{
+  key: "kings",
+  label: "Kings",
+  choices: [{ value: "block", label: "Block" }, { value: "queen", label: "Queen" }, { value: "wrap", label: "Wrap" }],
+  value: "block",
+}];

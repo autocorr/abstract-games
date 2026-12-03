@@ -38,7 +38,7 @@
   <p>
     <b>Playing:</b> You may move the last card of any column onto the waste if it is one rank above or below the waste's top card, in any suit.
     For example, a 7 may go on a 6 or an 8.
-    <b>Nothing may be played on a King.</b>
+    <b>Nothing may be played on a King</b>, unless you choose a more lenient rule for Kings in Setup.
   </p>
   <p>
     <b>Stock:</b> At any time, you may turn the stock's top card onto the waste.
@@ -59,8 +59,8 @@
 
 <script type="module">
   import { mountWasteSolitaire } from "../../common/cards/waste-page.js";
-  import { SPEC } from "./rules.js";
-  window.app = mountWasteSolitaire({ id: "golf", title: "Golf", spec: SPEC });
+  import { OPTIONS, SPEC } from "./rules.js";
+  window.app = mountWasteSolitaire({ id: "golf", title: "Golf", spec: SPEC, options: OPTIONS });
 </script>
 </body>
 </html>
