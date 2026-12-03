@@ -64,6 +64,10 @@ common/
     rules.js                rules specs: move generation, attacks and check, castling, en passant,
                             promotion, notation
     game.js                 chessGame(variant): a whole Game from a rules spec and hooks
+  words/                    word lists for the word games (see "Word lists")
+    dawg.js                 loadDawg(), hasWord(), letter-by-letter walks over a packed DAWG
+    words.dawg.gz           every word a player may make (SCOWL 70, filtered)
+    common.dawg.gz          familiar words, for words a game picks itself (SCOWL 35)
   render.js                 SVG renderer: cell, highlight, piece and marker layers
   chance-view.js            bag and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
@@ -542,6 +546,25 @@ are dealt face down), its rules text, and `mountWasteSolitaire()`. A game's
 options are Setup rows that set fields of its spec (Golf's `kings`), with
 results kept for each setting.
 
+## Word lists
+
+`common/words/` holds two word lists built by
+`node .tools/scripts/build_words.mjs` from SCOWL (license notice in
+`SCOWL-COPYRIGHT.txt`): `words.dawg.gz`, every lowercase a-z word of 3-16
+letters at SCOWL size 70, and `common.dawg.gz`, the size-35 subset, for
+words a game shows unasked (bonus words, answers). Both leave out slurs,
+profanity and words unsuited to children; the script's header describes
+the blocklists and the allowlist that keeps innocent words they catch.
+
+A list is a minimal DAWG packed as one Uint32 per edge (child index,
+last-edge and end-of-word flags, letter), about 400 KB in memory for
+110,000 words, against several MB for a `Set` of strings. The files are
+gzipped in the repo and fetched by name; `loadDawg()` unpacks them with
+`DecompressionStream`, since GitHub Pages serves gzip only for text and
+never serves a pre-compressed copy in place of a file. Lookups and solvers
+read the array directly: `walk()` and `edgeFor()` step letter by letter, so
+a search over a board stops as soon as no word starts with its path.
+
 ## Chess variants
 
 `common/chess/` plays chess-like games without assuming standard chess.
@@ -640,7 +663,7 @@ the network and fall back to the stored copy only when the network fails. The
 footer shows the date of the last save while a copy exists.
 
 `FILES` is generated: after adding, renaming or removing any `.html`, `.js`,
-`.css`, `.svg` or `.woff2` file under `common/` or `games/`, run
+`.css`, `.svg`, `.woff2` or `.gz` file under `common/` or `games/`, run
 `node .tools/scripts/offline_files.mjs`. `test/offline.test.js` fails until
 the list matches. Click Cache again after an update to store the new files.
 
