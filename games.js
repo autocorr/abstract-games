@@ -350,4 +350,14 @@ export const games = [
     module: "games/match-three/game.js",
     solitaire: true,
   },
+  {
+    id: "word-chains",
+    other: true,
+    title: "Word Chains",
+    board: "56 hexagonal tiles",
+    blurb: "Spell words along chains of touching hexagonal letter tiles. Short words let burning tiles fall in, which burn a row lower each turn and end the game if one stays on the bottom row.",
+    path: "games/word-chains/",
+    module: "games/word-chains/game.js",
+    solitaire: true,
+  },
 ];
