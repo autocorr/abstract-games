@@ -17,9 +17,17 @@ export const COMMON_URL = new URL("common.dawg.gz", import.meta.url).href;  // f
 // that sends it with Content-Encoding: gzip gets it unpacked by the browser,
 // so the gzip magic bytes decide whether to unpack it here.
 export async function loadDawg(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  let bytes = new Uint8Array(await res.arrayBuffer());
+  let bytes;
+  if (url.startsWith("data:")) {
+    // An inlined list (a bundled page): decode it here, as sandboxed viewers may block fetch().
+    const bin = atob(url.slice(url.indexOf(",") + 1));
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } else {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+  }
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     bytes = new Uint8Array(await new Response(stream).arrayBuffer());
