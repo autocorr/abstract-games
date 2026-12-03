@@ -1,4 +1,4 @@
-// Match-3: the page. Builds the usual game page layout (the board on the
+// Match Three: the page. Builds the usual game page layout (the board on the
 // left, the gutter with the turn card, Setup and Rules on the right) around
 // the rules in rules.js.
 //
@@ -15,8 +15,8 @@ import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
 import { games } from "../../games.js";
 
-const ID = "match-3";
-const TITLE = "Match-3";
+const ID = "match-three";
+const TITLE = "Match Three";
 const STORAGE_KEY = `abstract-games:${ID}`;
 const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 64;   // below the board on a phone, so the turn card peeks up

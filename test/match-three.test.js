@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZE, CELLS, KIND_COUNTS, MODES, newGame, findRuns, findMoves, hasMove, canSwap, swap, endGame,
-} from "../games/match-3/rules.js";
-import * as registered from "../games/match-3/game.js";
+} from "../games/match-three/rules.js";
+import * as registered from "../games/match-three/game.js";
 
 // A state with a board given as rows of kind digits (a letter after a
 // digit marks a special: r row, c col, b bomb; "o" alone is an orb).

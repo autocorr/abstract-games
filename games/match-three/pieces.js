@@ -1,4 +1,4 @@
-// Match-3: drawing the pieces as SVG, and the landing-page thumbnail. Each
+// Match Three: drawing the pieces as SVG, and the landing-page thumbnail. Each
 // kind has its own shape and its own Okabe-Ito color (chosen to stay apart
 // under the common color-vision deficiencies), so either tells them apart.
 // With fewer kinds, the last ones are left out. Special pieces sit on a

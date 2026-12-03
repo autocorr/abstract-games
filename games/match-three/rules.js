@@ -1,4 +1,4 @@
-// Match-3: the rules. An 8x8 board of pieces of 5, 6 or 7 kinds. A move
+// Match Three: the rules. An 8x8 board of pieces of 5, 6 or 7 kinds. A move
 // swaps two neighboring pieces and must line up three or more of a kind in
 // a row or column (or swap an orb). Matched pieces are cleared, the pieces
 // above fall into the gaps, new pieces fall in from the top, and any new

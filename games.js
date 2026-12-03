@@ -252,13 +252,13 @@ export const games = [
     solitaire: true,
   },
   {
-    id: "match-3",
+    id: "match-three",
     other: true,
-    title: "Match-3",
+    title: "Match Three",
     board: "8×8 board",
     blurb: "Swap two neighboring pieces to line up three or more of a kind. Longer matches leave special pieces that clear more.",
-    path: "games/match-3/",
-    module: "games/match-3/game.js",
+    path: "games/match-three/",
+    module: "games/match-three/game.js",
     solitaire: true,
   },
   {
