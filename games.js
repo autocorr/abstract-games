@@ -271,6 +271,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "golf",
+    other: true,
+    title: "Golf",
+    board: "Deck of 52 cards",
+    blurb: "Play the last card of any of seven columns onto the waste pile if it is one rank above or below the waste's top card. Nothing may be played on a King. You win by clearing all 35 cards from the layout before the stock runs out.",
+    path: "games/golf/",
+    module: "games/golf/game.js",
+    solitaire: true,
+  },
+  {
     id: "bogey",
     other: true,
     title: "The Bogey",
