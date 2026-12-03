@@ -24,7 +24,6 @@ function slots() {
 
 export const SPEC = {
   slots: slots(),
-  wrap: true,
-  kingBlocks: false,
+  kings: "wrap",
   hidden: true,
 };
