@@ -7,4 +7,4 @@ import { SPEC } from "./rules.js";
 import { wasteThumbnail } from "../../common/cards/waste-thumbnail.js";
 
 export * from "./rules.js";
-export const thumbnail = (svg) => wasteThumbnail(SPEC, svg, { deal: 3, plays: 5 });
+export const thumbnail = (svg) => wasteThumbnail(SPEC, svg, { deal: 5, plays: 5, maxX: 4 });
