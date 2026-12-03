@@ -619,13 +619,39 @@ svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: 
   text-transform: uppercase;
 }
 .landing header p { margin: 0; color: var(--text-dim); font-size: 15px; }
+.landing .header-controls { display: flex; align-items: center; gap: var(--space-3); }
 .landing .theme-row { display: flex; align-items: center; gap: var(--space-2); color: var(--text-dim); font-size: 13px; }
-.landing main { display: flex; flex-direction: column; gap: 56px; }
-/* Each section opens with a heading over a full-width rule. */
-.game-section > h2 {
+.landing main { display: flex; flex-direction: column; gap: 40px; }
+/* Each section opens with a heading over a full-width rule, which toggles it
+   (a chevron at the right end); a closed section is just its heading. */
+.game-section > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
   padding-bottom: var(--space-2);
   border-bottom: 2px solid var(--line-strong);
+  cursor: pointer;
+  user-select: none;
+}
+.game-section:not([open]) > summary { margin-bottom: 0; }
+.game-section > summary::-webkit-details-marker { display: none; }
+.game-section > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px auto;
+  border-right: 2px solid var(--text-dim);
+  border-bottom: 2px solid var(--text-dim);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.game-section:not([open]) > summary::after { transform: rotate(-45deg); margin-bottom: 0; }
+.game-section > summary:hover::after { border-color: var(--text); }
+.game-section > summary h2 {
+  margin: 0;
   font-size: clamp(18px, 4.5vw, 22px);
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -685,35 +711,108 @@ svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: 
 .game-card h3 a { color: inherit; text-decoration: none; }
 .game-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .game-card h3 a:focus-visible { outline: none; }
-.game-card:has(h2 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* The favorite star: faint until the card is hovered, accent when on. */
-.game-card .favorite {
+.game-card:has(h3 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The favorite star (on cards and in search): faint until hovered, accent
+   when on. Its button is a 44px touch target around a 22px star; negative
+   margins keep it from growing the row. Touch screens, with no hover, show
+   it a little stronger. */
+.favorite {
   position: relative;
   z-index: 1;
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -4px -6px -4px 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px -10px 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--line-strong);
   cursor: pointer;
   transition: color 0.15s ease, opacity 0.15s ease;
 }
-.game-card .favorite svg { width: 16px; height: 16px; margin: 0; aspect-ratio: auto; filter: none; }
-.game-card .favorite path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.game-card:hover .favorite { color: var(--text-dim); }
-.game-card .favorite:hover,
-.game-card .favorite[aria-pressed="true"] { color: var(--accent); }
-.game-card .favorite[aria-pressed="true"] { opacity: 0.8; }
-.game-card .favorite[aria-pressed="true"]:hover { opacity: 1; }
-.game-card .favorite[aria-pressed="true"] path { fill: currentColor; }
+.favorite svg { width: 22px; height: 22px; margin: 0; aspect-ratio: auto; filter: none; }
+.favorite path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.game-card:hover .favorite, .search-list li:hover .favorite { color: var(--text-dim); }
+@media (hover: none) { .favorite { color: var(--text-dim); } }
+.favorite:hover,
+.favorite[aria-pressed="true"] { color: var(--accent); }
+.favorite[aria-pressed="true"] { opacity: 0.8; }
+.favorite[aria-pressed="true"]:hover { opacity: 1; }
+.favorite[aria-pressed="true"] path { fill: currentColor; }
 .game-card .board-kind { font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
 .game-card p { margin: var(--space-2) 0 0; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+/* Search: an icon button by the Theme control, its size and fill, opening a
+   dialog of games. */
+.search-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.search-button:hover { background: var(--panel-2); border-color: var(--line-strong); color: var(--text); }
+.search-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.search-dialog {
+  width: min(480px, calc(100vw - 2 * var(--gutter)));
+  max-height: min(600px, calc(100dvh - 2 * var(--pad-top)));
+  margin: max(var(--pad-top), 8vh) auto auto;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.search-dialog[open] { display: flex; flex-direction: column; }
+.search-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.search-dialog input {
+  flex: none;
+  margin: var(--space-3);
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;   /* 16px keeps phones from zooming in */
+}
+.search-dialog input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.search-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  list-style: none;
+}
+.search-list li[hidden] { display: none; }
+.search-list li { display: flex; align-items: center; padding-right: var(--space-3); border-radius: var(--radius-md); }
+.search-list li:hover, .search-list li:focus-within { background: var(--panel-2); }
+.search-list a {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px var(--space-3);
+  color: var(--text);
+  text-decoration: none;
+}
+.search-list a:focus-visible { outline: none; }
+.search-list li:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.search-title { font-size: 15px; font-weight: 700; }
+.search-kind { font-size: 12px; color: var(--text-dim); }
+.search-empty { margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); color: var(--text-dim); font-size: 14px; }
 .landing footer { margin-top: 32px; font-size: 13px; color: var(--text-dim); }
 .game-card svg .cell:hover { filter: none; }
 

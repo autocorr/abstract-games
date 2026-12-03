@@ -1,8 +1,9 @@
 // The landing page (index.html): a card per game in the registry, each with
-// a thumbnail and a favorite star, in three sections: Favorites (the starred
-// games' titles as a compact list of links, shown once there is one),
-// Original games and Other games (other: true). A starred card stays in its
-// section. mountLanding() also adds the Theme control and the Cache link of
+// a thumbnail and a favorite star, in four collapsible sections: Favorites
+// (the starred games' titles as a compact list of links, shown once there is
+// one), Original games, Other games (other: true) and Solitaire and puzzle
+// games (solitaire: true). A starred card stays in its section. A search
+// dialog lists every game by title, with its star. mountLanding() also adds the Theme control and the Cache link of
 // the footer.
 
 import { createRenderer } from "./render.js";
@@ -10,7 +11,7 @@ import { newGame, piecesOf } from "./engine.js";
 import { seededRng } from "./rng.js";
 import { segmented } from "./ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "./theme.js";
-import { h, svgEl } from "./ui/dom.js";
+import { h, svgEl, rememberOpen } from "./ui/dom.js";
 import { cacheSite, cacheStatus } from "./offline.js";
 
 // Registry paths are relative to the site root, the parent of common/.
@@ -44,8 +45,10 @@ async function thumbnail(entry, svg) {
 }
 
 // Fill the landing page: cards for `games` in the lists of the sections
-// #original and #other, links to the starred ones in #favorites, the Theme
-// control in #theme and the Cache link (#cache, #cache-status) in the footer.
+// #original, #other and #solitaire, links to the starred ones in #favorites,
+// the Theme control in #theme, the search dialog (#search, #search-dialog)
+// and the Cache link (#cache, #cache-status) in the footer. Each section
+// collapses, remembering whether it is open.
 export function mountLanding(games) {
   const cacheText = document.getElementById("cache-status");
   const showCache = (text) => { cacheText.textContent = text ? `(${text})` : ""; };
@@ -56,26 +59,36 @@ export function mountLanding(games) {
   });
   document.getElementById("theme").append(segmented("Theme", THEMES, loadTheme(), setTheme).node);
 
+  for (const details of document.querySelectorAll("details.game-section")) {
+    rememberOpen(details, `landing-${details.id}`);
+  }
   const list = (id) => document.getElementById(id).querySelector(".game-list");
-  const lists = { original: list("original"), other: list("other") };
+  const lists = { original: list("original"), other: list("other"), solitaire: list("solitaire") };
+  const section = (entry) => entry.solitaire ? "solitaire" : entry.other ? "other" : "original";
   const favoritesSection = document.getElementById("favorites");
   const favoritesList = favoritesSection.querySelector(".favorite-list");
   const favorites = loadFavorites();
   const href = (entry) => new URL(entry.path, SITE_ROOT).pathname;
 
+  // Every star button of a game (its card's and its search row's), kept in step.
+  const stars = new Map(games.map((entry) => [entry.id, []]));
+  const starButton = (entry) => {
+    const star = h("button", { class: "favorite", type: "button", onclick: () => toggle(entry) }, starIcon());
+    showFavorite(star, entry, favorites.has(entry.id));
+    stars.get(entry.id).push(star);
+    return star;
+  };
+
   for (const entry of games) {
     const svg = svgEl("svg", { "aria-hidden": "true" });
-    const star = h("button", { class: "favorite", type: "button", onclick: () => toggle(entry, star) },
-      starIcon());
-    showFavorite(star, entry, favorites.has(entry.id));
     // The title's link covers the whole card (base.css), so the star button
     // can sit inside the card without nesting inside a link.
-    lists[entry.other ? "other" : "original"].append(h("li", {},
+    lists[section(entry)].append(h("li", {},
       h("div", { class: "game-card" },
         svg,
         h("div", { class: "title-row" },
           h("h3", {}, h("a", { href: href(entry) }, entry.title)),
-          star),
+          starButton(entry)),
         h("div", { class: "board-kind" }, entry.board),
         h("p", {}, entry.blurb))));
     thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
@@ -90,14 +103,105 @@ export function mountLanding(games) {
   };
   showFavorites();
 
-  function toggle(entry, star) {
+  function toggle(entry) {
     const on = !favorites.has(entry.id);
     if (on) favorites.add(entry.id);
     else favorites.delete(entry.id);
     saveFavorites(favorites);
-    showFavorite(star, entry, on);
+    for (const star of stars.get(entry.id)) showFavorite(star, entry, on);
     showFavorites();
   }
+
+  mountSearch(games, href, starButton);
+}
+
+// ---- search ---------------------------------------------------------------
+// The search button opens a dialog listing every game by title, with its
+// board and star; typing filters the list by title, board and section, and
+// Enter (or a click) opens the first (or clicked) game. "/" opens it too.
+
+const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle" };
+// Sorted by title, leaving out a leading "The".
+const sortTitle = (entry) => entry.title.replace(/^The\s+/i, "");
+
+function mountSearch(games, href, starButton) {
+  const button = document.getElementById("search");
+  const dialog = document.getElementById("search-dialog");
+  const input = dialog.querySelector("input");
+  const list = dialog.querySelector(".search-list");
+  const empty = dialog.querySelector(".search-empty");
+  button.append(searchIcon());
+
+  const rows = [...games]
+    .sort((a, b) => sortTitle(a).localeCompare(sortTitle(b)))
+    .map((entry) => {
+      const kind = SECTION_NAMES[entry.solitaire ? "solitaire" : entry.other ? "other" : "original"];
+      const link = h("a", { href: href(entry) },
+        h("span", { class: "search-title" }, entry.title),
+        h("span", { class: "search-kind" }, entry.board));
+      const node = h("li", {}, link, starButton(entry));
+      return { node, link, text: `${entry.title} ${entry.board} ${kind}`.toLowerCase() };
+    });
+  list.append(...rows.map((r) => r.node));
+
+  const filter = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const r of rows) {
+      r.node.hidden = !words.every((w) => r.text.includes(w));
+      if (!r.node.hidden) shown++;
+    }
+    empty.hidden = shown > 0;
+  };
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      const first = rows.find((r) => !r.node.hidden);
+      if (first) first.link.click();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      rows.find((r) => !r.node.hidden)?.link.focus();
+    }
+  });
+  // Arrow keys step between the shown games.
+  list.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const shown = rows.filter((r) => !r.node.hidden);
+    const i = shown.findIndex((r) => r.link === document.activeElement);
+    if (i < 0) return;
+    event.preventDefault();
+    const next = shown[i + (event.key === "ArrowDown" ? 1 : -1)];
+    (next ? next.link : input).focus();
+  });
+
+  const open = () => {
+    input.value = "";
+    filter();
+    dialog.showModal();
+    input.focus();
+  };
+  button.addEventListener("click", open);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || dialog.open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    event.preventDefault();
+    open();
+  });
+  // A click on the backdrop (outside the dialog's box) closes it.
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) dialog.close();
+  });
+  // Coming back to the page (e.g. Back from a game) shows it without the dialog.
+  window.addEventListener("pageshow", () => { if (dialog.open) dialog.close(); });
+}
+
+function searchIcon() {
+  const svg = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  svg.append(svgEl("circle", { cx: "10.5", cy: "10.5", r: "6.5" }), svgEl("path", { d: "M15.5 15.5L21 21" }));
+  return svg;
 }
 
 // ---- favorites ------------------------------------------------------------
