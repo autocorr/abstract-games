@@ -10,7 +10,8 @@
 // searches on the main thread, so the page pauses while it thinks. The
 // Cburnett chess pieces are inlined as data URLs; other image files a game
 // loads by URL are not, except literal new URL("*.svg", import.meta.url)
-// ones. The landing page bundles every registered game's module for its
+// ones; literal new URL("*.gz", import.meta.url) data files (the word lists)
+// become base64 data URLs. The landing page bundles every registered game's module for its
 // thumbnails; its links lead nowhere in the bundle. Each ES module becomes a factory in a
 // registry; imports become reads of the dependency's exports object, whose
 // getters keep bindings live.
@@ -150,6 +151,9 @@ function load(rel) {
   // Image files named by literal URLs: inline them as data URLs.
   src = src.replace(/new URL\("([^"]+\.svg)", import\.meta\.url\)\.href/g, (m, spec) => JSON.stringify(
     "data:image/svg+xml;charset=utf-8," + encodeURIComponent(fs.readFileSync(path.resolve(path.dirname(path.join(root, rel)), spec), "utf8"))));
+  // Gzipped data files (the word lists) named the same way: base64 data URLs, which fetch() reads.
+  src = src.replace(/new URL\("([^"]+\.gz)", import\.meta\.url\)\.href/g, (m, spec) => JSON.stringify(
+    "data:application/gzip;base64," + fs.readFileSync(path.resolve(path.dirname(path.join(root, rel)), spec)).toString("base64")));
   // Viewer frames may be about:srcdoc or sandboxed: URL and history calls must not throw.
   src = src.replace('new URL("../../", location.href).pathname', '"#"')
     .replace(/\bhistory\.replaceState\(/g, "__replaceState(");

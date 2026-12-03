@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const EXTENSIONS = [".html", ".js", ".css", ".svg", ".woff2"];
+export const EXTENSIONS = [".html", ".js", ".css", ".svg", ".woff2", ".gz"];
 
 export function siteFiles() {
   const out = ["index.html", "games.js"];
