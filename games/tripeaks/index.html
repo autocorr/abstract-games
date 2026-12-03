@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TriPeaks</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/cards/waste.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Robert Hogue invented <i>TriPeaks</i> in 1989, a solitaire game played with one deck of cards.
+    As in <i>Golf</i>, you play cards one rank up or down onto a waste pile, but here most of the layout is face down until you uncover it.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    One standard deck of 52 cards, without its Jokers.
+    The ranks wrap around: King and Ace are next to each other, as are Ace and 2.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the cards and deal 28 of them in three overlapping peaks, in rows of 3, 6, 9 and 10 cards.
+    Each card above the bottom row is partly covered by the two cards below it.
+    Deal the bottom row face up and the rest face down.
+    The other 24 cards form the <i>stock</i>, face down.
+    Turn the stock's top card face up beside it to start the <i>waste</i> pile.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Move cards from the peaks onto the waste, one at a time.
+  </p>
+  <p>
+    <b>Playing:</b> You may move any face-up card with no card on it onto the waste if it is one rank above or below the waste's top card, in any suit.
+    For example, a 7 may go on a 6 or an 8, and <b>a King may go on an Ace</b> or an Ace on a King.
+  </p>
+  <p>
+    <b>Uncovering:</b> A face-down card turns face up once both cards on it are gone.
+  </p>
+  <p>
+    <b>Stock:</b> At any time, you may turn the stock's top card onto the waste.
+  </p>
+  <p>
+    <b>Controls:</b> Tap a face-up card to play it, or tap the stock to turn its next card.
+    Undo takes back plays, but not a card turned from the stock.
+  </p>
+  <p>
+    The game ends when the stock is empty and no card can be played.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you clear all 28 cards from the peaks.
+    Otherwise your score is the number of cards left in the peaks, and the lower the better.
+  </p>
+</template>
+
+<script type="module">
+  import { mountWasteSolitaire } from "../../common/cards/waste-page.js";
+  import { SPEC } from "./rules.js";
+  window.app = mountWasteSolitaire({ id: "tripeaks", title: "TriPeaks", spec: SPEC });
+</script>
+</body>
+</html>
