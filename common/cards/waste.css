@@ -1,0 +1,71 @@
+/* Waste-pile solitaires (Golf, TriPeaks): the layout of cards over a bar of
+   the stock, the waste, the deal number and Undo. waste-page.js sets the card
+   width, the gap and the layout's size. */
+.ws-wrap { width: auto; display: flex; flex-direction: column; gap: calc(var(--ws-gap, 6px) * 1.5); touch-action: manipulation; }
+.ws-layout { position: relative; width: var(--ws-layout-w, 400px); height: var(--ws-layout-h, 300px); }
+.ws-card, .ws-pile-card {
+  position: absolute;
+  display: block;
+  width: var(--ws-w, 60px);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: calc(var(--ws-w, 60px) * 0.09);
+  font: inherit;
+  color: inherit;
+}
+button.ws-card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.ws-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ws-face { display: block; width: 100%; height: 100%; border-radius: calc(var(--ws-w, 60px) * 0.09); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.ws-slot {
+  box-sizing: border-box;
+  width: var(--ws-w, 60px);
+  aspect-ratio: 5 / 7;
+  border: 2px dashed var(--line-strong);
+  border-radius: calc(var(--ws-w, 60px) * 0.09);
+}
+.ws-win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: 22px;
+}
+
+.ws-bar { display: flex; align-items: center; gap: var(--ws-gap, 6px); width: var(--ws-layout-w, 400px); height: calc(var(--ws-w, 60px) * 1.4); }
+.ws-pile { position: relative; height: 100%; flex: none; }
+.ws-stock {
+  width: calc(var(--ws-w, 60px) * 1.25);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-stock:disabled { cursor: default; }
+.ws-stock:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: calc(var(--ws-w, 60px) * 0.09); }
+.ws-waste { width: var(--ws-w, 60px); }
+.ws-pile-card, .ws-pile .ws-slot { top: 0; left: 0; }
+.ws-pile .ws-slot { position: absolute; }
+.ws-note {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.ws-note.stuck { color: var(--text); }
+.ws-bar .btn { min-width: 0; }
+
+.ws-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.ws-stat { display: flex; flex-direction: column; gap: 2px; }
+.ws-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.ws-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ws-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
