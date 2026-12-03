@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Chains</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The board: an SVG of hexagonal tiles, sized by page.js. Each tile is a
+     group placed by a CSS transform in board units. */
+  .wc-wrap { position: relative; width: auto; display: flex; justify-content: center; }
+  .wc-board {
+    display: block;
+    max-width: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+  .wc-board.busy { cursor: default; }
+  .wc-board:focus-visible { outline: 2px dashed var(--text); outline-offset: 4px; border-radius: var(--radius-md); }
+  .wc-cells polygon { fill: var(--panel-2); }
+  .wc-tile { transition: filter 0.12s ease; }
+  .wc-tile.picked .wc-hex { fill: #fde6a8; stroke: var(--accent); stroke-width: 6; }
+  .wc-tile.picked.valid .wc-hex { fill: #c9ecd9; stroke: #009e73; }
+  .wc-tile.picked.wc-fire .wc-hex, .wc-tile.picked .wc-fire .wc-hex { fill: #f08a3c; }
+  .wc-tile.hinted .wc-hex { stroke: var(--accent); stroke-width: 6; stroke-dasharray: 10 7; }
+  .wc-tile.hint-start .wc-hex { stroke-dasharray: none; }
+  .wc-tile.danger .wc-hex { animation: wc-danger 0.8s ease-in-out infinite alternate; }
+  @keyframes wc-danger { from { stroke: #a94600; stroke-width: 2; } to { stroke: #ffd24a; stroke-width: 8; } }
+  .wc-trail { stroke: var(--accent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; pointer-events: none; }
+  .wc-trail.valid { stroke: #009e73; }
+  .wc-hint-trail { stroke: var(--accent); stroke-width: 6; stroke-dasharray: 2 12; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; pointer-events: none; }
+  .wc-pop {
+    font: 800 44px Inter, system-ui, sans-serif;
+    fill: #fff;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.7);
+    stroke-width: 6px;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wc-tile.danger .wc-hex { animation: none; stroke: #ffd24a; stroke-width: 8; }
+  }
+  .wc-cover {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    text-align: center;
+    color: var(--text);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    border-radius: var(--radius-md);
+  }
+  .wc-cover[hidden] { display: none; }
+  .wc-cover p { margin: 0; }
+  .wc-end b { font-size: 24px; }
+  .wc-end p { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+  .wc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .wc-stat { display: flex; flex-direction: column; gap: 2px; }
+  .wc-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .wc-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wc-stat:first-child .wc-stat-value { font-size: 24px; }
+  .wc-progress { height: 5px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .wc-progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+  .wc-word { display: flex; align-items: baseline; gap: var(--space-2); min-height: 30px; }
+  .wc-word-text { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
+  .wc-word-score { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .wc-word.valid .wc-word-score { color: #009e73; font-weight: 700; }
+  .wc-bonus { display: flex; align-items: baseline; gap: var(--space-2); }
+  .wc-bonus[hidden] { display: none; }
+  .wc-bonus b { letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    <i>Word Chains</i> is inspired by <i>Bookworm</i>, the word game PopCap Games released in 2003.
+    Spell words through a field of letter tiles before the burning tiles reach the bottom!
+  </p>
+  <h3>Materials</h3>
+  <p>
+    A board of 56 hexagonal letter tiles in seven columns of eight, every other column half a tile lower, so each tile touches up to six others.
+    The dots under a letter show its value: none for the commonest letters, up to three for J, Qu, X and Z.
+    The <i>Qu</i> tile counts as two letters.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board is filled with random letters, about a third to a half of them vowels.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On each turn, <i>spell</i> a word, and then the burning tiles <i>burn</i>.
+  </p>
+  <p>
+    <b>Spell:</b> Tap touching tiles one after another, or drag across them.
+    Tap the last tile again, or press Submit, to play the word.
+    A word needs three or more letters and must be in the word list, which leaves out names, abbreviations and rude words.
+    Its tiles are cleared, the tiles above fall down, and new tiles fall in from the top.
+  </p>
+  <p>
+    <b>Score:</b> A word scores 50 points times the sum of its letter values (1, 1¼, 1½ or 2 for zero to three dots), times its length factor, rounded to the nearest 10.
+    The length factor is 1 for three letters, 2 for four, and ½ more for each letter after that.
+  </p>
+  <p>
+    <b>Gems:</b> Each gem tile in a word adds to its score: green 50%, gold 100%, sapphire 150% and diamond 200%.
+    A word of five or more letters brings in a green tile.
+    Instead, a random tile turns gold if the word scores 1,000 or more, sapphire if it also has six or more letters and scores 2,000, and diamond if it scores 4,000.
+  </p>
+  <p>
+    <b>Burn:</b> From level 2 on, a word of three or four letters may bring in a burning tile, more often at higher levels.
+    After each word, every burning tile burns away the tile below it and sinks into its place, unless that tile is burning too.
+    A gem tile takes more turns to burn: two for green, up to five for diamond.
+    <b>A burning tile on the bottom row must be used in your next word, or the game ends.</b>
+  </p>
+  <p>
+    <b>Levels:</b> The letters you use count toward the next level: 25 for level 2, and five more for each level after.
+  </p>
+  <p>
+    <b>Bonus word:</b> From level 2 on, a bonus word is shown.
+    Spelling it scores an extra 1,000 points the first time, then 2,000, 4,000, 6,000, and 10,000 each time after.
+  </p>
+  <p>
+    <b>Scramble and Hint:</b> Scramble gives every tile a new letter and turns gems back into plain tiles.
+    With burning tiles on the board it costs a turn: they burn, and one more tile near the top catches fire.
+    Hint shows the best word on the board, using a burning tile on the bottom row if it can.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your aim is the highest score; your best score and your best word are kept.
+  </p>
+</template>
+
+<script type="module">
+  import { mountWordChains } from "./page.js";
+  window.app = mountWordChains();
+</script>
+</body>
+</html>
