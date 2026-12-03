@@ -4,8 +4,8 @@
 //
 // Pick a word by tapping tiles one after another or by dragging across
 // them. Tapping the last tile of a word plays it (as Submit and Enter do);
-// tapping it when it is no word steps back, and tapping an earlier tile
-// cuts the word back to it. Each tile is an SVG group keyed by its id, so
+// tapping it when it is no word steps back, tapping the first tile clears
+// the word, and tapping a tile between cuts the word back to it. Each tile is an SVG group keyed by its id, so
 // cleared tiles shrink away and the rest fall into place, one stage after
 // another (the word, then the burning).
 
@@ -276,7 +276,9 @@ export function mountWordChains(root = document.body) {
     if (k === path.length - 1 && k >= 0) {
       if (dict && !checkPath(s, path, dict)) { play(path); return; }
       path.pop();
-    } else if (k >= 0) {
+    } else if (k === 0) {
+      path = [];
+    } else if (k > 0) {
       path = path.slice(0, k + 1);
     } else if (path.length && touching(path[path.length - 1], cell)) {
       path.push(cell);

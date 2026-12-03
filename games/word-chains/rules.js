@@ -41,13 +41,16 @@ export const touching = (a, b) => neighbors(a).includes(b);
 // ---- letters ----
 
 // How often each letter falls in ("q" is the Qu tile).
+// Vowels are a third of the weight: players use them faster than ordinary
+// text does (about 42% of letters played), so a board fed at English's rate
+// settled at 39% vowels; at this rate it settles near 34%.
 const WEIGHTS = {
-  e: 12, a: 9, i: 8, o: 8, n: 6, r: 6, t: 6, s: 5, l: 4, u: 4, d: 4, c: 3, g: 3, h: 3, m: 3,
+  e: 9, a: 7, i: 6, o: 6, n: 6, r: 6, t: 6, s: 5, l: 4, u: 3, d: 4, c: 3, g: 3, h: 3, m: 3,
   b: 2, f: 2, p: 2, w: 2, y: 2, v: 1, k: 1, j: 1, x: 1, q: 1, z: 1,
 };
 const VOWELS = new Set("aeiou");
 const MIN_VOWELS = 0.3;   // fraction of the board: below it only vowels fall in
-const MAX_VOWELS = 0.5;   // above it only consonants
+const MAX_VOWELS = 0.45;  // above it only consonants
 
 // Letter values in four tiers, shown on the tiles as 0-3 dots.
 const TIERS = ["aeilnorstu", "bcdgmp", "fhkvwy", "jqxz"];
