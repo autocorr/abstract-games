@@ -2,13 +2,16 @@
 // where the site can't be served (e.g. Claude's HTML viewer on a phone):
 //
 //   node .tools/scripts/bundle.mjs <game id> [out.html]   # default <game id>.html
+//   node .tools/scripts/bundle.mjs index [out.html]       # the landing page
 //   uv run --project .tools python .tools/scripts/check_bundle.py <out.html>
 //
 // The page gets a single classic inline script (no imports, data: URLs,
 // import maps or workers), as sandboxed viewers may block those; the AI
 // searches on the main thread, so the page pauses while it thinks. The
 // Cburnett chess pieces are inlined as data URLs; other image files a game
-// loads by URL are not. Each ES module becomes a factory in a
+// loads by URL are not, except literal new URL("*.svg", import.meta.url)
+// ones. The landing page bundles every registered game's module for its
+// thumbnails; its links lead nowhere in the bundle. Each ES module becomes a factory in a
 // registry; imports become reads of the dependency's exports object, whose
 // getters keep bindings live.
 import fs from "node:fs";
@@ -17,7 +20,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const [id, out = `${id}.html`] = process.argv.slice(2);
 if (!id) { console.error("usage: node .tools/scripts/bundle.mjs <game id> [out.html]"); process.exit(1); }
-const pageDir = path.join(root, "games", id);
+const isIndex = id === "index";
+const pageDir = isIndex ? root : path.join(root, "games", id);
 let html = fs.readFileSync(path.join(pageDir, "index.html"), "utf8");
 const mods = new Map();   // repo-relative path -> factory body
 
@@ -84,6 +88,22 @@ function transform(src, dir) {
       }
       return parts.join(" ");
     });
+  // Re-exports: `export * from "./x.js"` and `export { a, b as c } from "./x.js"`.
+  src = src.replace(/^\s*export\s*\*\s*from\s*(["'])(\.{1,2}\/[^"']+)\1;?/gm, (m, q, spec) => {
+    const rel = relOf(dir, spec);
+    load(rel);
+    return `{ const __s = __r(${JSON.stringify(rel)}); __e(Object.fromEntries(Object.keys(__s).filter((k) => k !== "default")`
+      + `.map((k) => [k, Object.getOwnPropertyDescriptor(__s, k)]))); }`;
+  });
+  src = src.replace(/^\s*export\s*\{([\s\S]*?)\}\s*from\s*(["'])(\.{1,2}\/[^"']+)\2;?/gm, (m, names, q, spec) => {
+    const rel = relOf(dir, spec);
+    load(rel);
+    const getters = names.split(",").map((s) => s.trim()).filter(Boolean).map((item) => {
+      const [from, as = from] = item.split(/\s+as\s+/);
+      return `get ${JSON.stringify(as)}() { return __s.${from}; }`;
+    });
+    return `{ const __s = __r(${JSON.stringify(rel)}); __e({ ${getters.join(", ")} }); }`;
+  });
   if (/\bimport\s*\(/.test(src) || /^\s*export\s*\{/m.test(src) || /^\s*export\s*\*/m.test(src)) throw new Error("unsupported module syntax");
   src = src.replace(/^export\s+default\s+/m, () => { exported.push(["default", "__default"]); return "const __default = "; });
   src = src.replace(/^export\s+((?:async\s+)?function\*?|class)\s+([A-Za-z_$][\w$]*)/gm, (m, kw, name) => {
@@ -121,6 +141,15 @@ function load(rel) {
     if (!src.includes(from)) throw new Error("bundle.mjs: chess piece URLs changed; update the inlining");
     src = src.replace(from, `${JSON.stringify(urls)}[name]`);
   }
+  if (rel === "common/landing.js") {
+    // Every game's module is bundled (below): read it from the registry.
+    const from = "await import(new URL(entry.module, SITE_ROOT).href)";
+    if (!src.includes(from)) throw new Error("bundle.mjs: landing thumbnail import changed; update the bundling");
+    src = src.replace(from, "__r(entry.module)");
+  }
+  // Image files named by literal URLs: inline them as data URLs.
+  src = src.replace(/new URL\("([^"]+\.svg)", import\.meta\.url\)\.href/g, (m, spec) => JSON.stringify(
+    "data:image/svg+xml;charset=utf-8," + encodeURIComponent(fs.readFileSync(path.resolve(path.dirname(path.join(root, rel)), spec), "utf8"))));
   // Viewer frames may be about:srcdoc or sandboxed: URL and history calls must not throw.
   src = src.replace('new URL("../../", location.href).pathname', '"#"')
     .replace(/\bhistory\.replaceState\(/g, "__replaceState(");
@@ -133,6 +162,10 @@ html = html.replace(/<script type="module">([\s\S]*?)<\/script>/, (m, body) => {
   pageBody = transform(body, pageDir);
   return "<!--BUNDLE-->";
 });
+if (isIndex) {
+  const { games } = await import(path.join(root, "games.js"));
+  for (const g of games) load(g.module);
+}
 
 // Exports objects are created before a module body runs (its function and
 // class declarations hoist), so a getter read during a cycle sees TDZ only

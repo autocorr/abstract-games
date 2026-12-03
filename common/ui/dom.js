@@ -44,12 +44,17 @@ function saveOpen(key, open) {
   }
 }
 
+// Open `details` as last saved for `key` (else as it is), and save it on toggle.
+export function rememberOpen(details, key) {
+  const saved = loadOpen()[key];
+  if (saved !== undefined) details.open = saved;
+  details.addEventListener("toggle", () => saveOpen(key, details.open));
+  return details;
+}
+
 // A <details> card. `open` is the default when nothing is saved for `key`.
 export function section(key, title, content, { open = false } = {}) {
-  const saved = loadOpen()[key];
-  const node = h("details", { class: `card section section-${key}`, open: saved ?? open },
+  return rememberOpen(h("details", { class: `card section section-${key}`, open },
     h("summary", {}, h("h2", {}, title)),
-    h("div", { class: "section-body" }, content));
-  node.addEventListener("toggle", () => saveOpen(key, node.open));
-  return node;
+    h("div", { class: "section-body" }, content)), key);
 }

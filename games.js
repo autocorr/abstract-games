@@ -1,11 +1,13 @@
 // Registry of games, listed on the landing page (index.html) and checked by
 // the conformance tests: the original games, then (other: true) versions of
-// traditional games and games by other designers, which the landing page
-// lists in a section of their own. Paths are relative to the site root.
+// traditional games and games by other designers, then the solitaire and
+// puzzle games, each listed in a section of its own on the landing page.
+// Paths are relative to the site root.
 // thumbnailPlies (optional): plies the landing-page thumbnail plays, per board
 // cell (default 1/4); raise it for games whose rolls or draws are plies.
 // solitaire (optional): a one-player game with its own page code instead of
-// the Game contract (see "Solitaire games" in ARCHITECTURE.md); its module
+// the Game contract (see "Solitaire games" in ARCHITECTURE.md), listed under
+// Solitaire and puzzle games whatever its other flag; its module
 // exports thumbnail(svg), and the conformance tests skip it.
 
 export const games = [
@@ -192,6 +194,15 @@ export const games = [
 
   // Traditional games and games by other designers.
   {
+    id: "hex",
+    other: true,
+    title: "Hex",
+    board: "Hex rhombus",
+    blurb: "Place stones to connect your two opposite edges of the board. Stones never move or leave the board, and the game cannot end in a draw.",
+    path: "games/hex/",
+    module: "games/hex/game.js",
+  },
+  {
     id: "backgammon",
     other: true,
     title: "Backgammon",
@@ -202,33 +213,51 @@ export const games = [
     thumbnailPlies: 2,
   },
   {
-    id: "groups",
+    id: "turkish-checkers",
     other: true,
-    title: "Groups",
-    board: "Deck of 81 cards",
-    blurb: "A solitaire against the clock: pick three cards whose number, shape, fill and color are each all the same or all different. Groups found and wrong guesses are counted.",
-    path: "games/groups/",
-    module: "games/groups/game.js",
-    solitaire: true,
+    title: "Turkish Checkers",
+    board: "Chessboard",
+    blurb: "Checkers move and capture straight forward or sideways rather than diagonally, and kings fly any distance like a Rook. You must take the route that captures the most pieces.",
+    path: "games/turkish-checkers/",
+    module: "games/turkish-checkers/game.js",
   },
   {
-    id: "scoundrel",
+    id: "sea-battle-tafl",
     other: true,
-    title: "Scoundrel",
-    board: "Deck of 44 cards",
-    blurb: "A solitaire dungeon crawl with a deck of cards: face three of each room's four cards, or avoid the room. A weapon softens the blows of the monsters you fight with it, but then it can fight only monsters no stronger than its last kill.",
-    path: "games/scoundrel/",
-    module: "games/scoundrel/game.js",
-    solitaire: true,
+    title: "Sea Battle Tafl",
+    board: "9×9 square grid",
+    blurb: "A Tafl game: 16 attackers against 8 defenders escorting a treasure ship. Pieces move like Rooks and capture by sandwiching. The defenders win if the ship reaches the edge; the attackers must surround it on all four sides.",
+    path: "games/sea-battle-tafl/",
+    module: "games/sea-battle-tafl/game.js",
   },
   {
-    id: "bogey",
+    id: "alice-chess",
     other: true,
-    title: "The Bogey",
+    title: "Alice Chess",
+    board: "Chessboard",
+    blurb: "Chess on two boards, shown as one: after each move, your piece passes through the looking glass to the same square on the other board. Pieces block, capture and give check only on their own board.",
+    path: "games/alice-chess/",
+    module: "games/alice-chess/game.js",
+  },
+  {
+    id: "coffeehouse",
+    other: true,
+    title: "Coffeehouse",
+    board: "Chessboard",
+    blurb: "Crazyhouse with compulsory capture: pieces you capture go into your hand to drop back onto the board, and if you can capture, you must.",
+    path: "games/coffeehouse/",
+    module: "games/coffeehouse/game.js",
+  },
+
+  // Solitaire and puzzle games: one-player games with their own page code.
+  {
+    id: "freecell",
+    other: true,
+    title: "FreeCell",
     board: "Deck of 52 cards",
-    blurb: "Build columns of one suit in falling rank from a hand of five, holding or discarding the cards that don't fit yet. Between your turns the bogey plays the next card of the deck, and you lose if it has nowhere to go. You win by playing all 52 cards in twelve columns or fewer.",
-    path: "games/bogey/",
-    module: "games/bogey/game.js",
+    blurb: "Build down in alternating colors across eight columns, using four free cells that hold one card each. You win by moving all 52 cards to the foundations, Ace to King by suit.",
+    path: "games/freecell/",
+    module: "games/freecell/game.js",
     solitaire: true,
   },
   {
@@ -242,23 +271,23 @@ export const games = [
     solitaire: true,
   },
   {
-    id: "freecell",
+    id: "bogey",
     other: true,
-    title: "FreeCell",
+    title: "The Bogey",
     board: "Deck of 52 cards",
-    blurb: "Build down in alternating colors across eight columns, using four free cells that hold one card each. You win by moving all 52 cards to the foundations, Ace to King by suit.",
-    path: "games/freecell/",
-    module: "games/freecell/game.js",
+    blurb: "Build columns of one suit in falling rank from a hand of five, holding or discarding the cards that don't fit yet. Between your turns the bogey plays the next card of the deck, and you lose if it has nowhere to go. You win by playing all 52 cards in twelve columns or fewer.",
+    path: "games/bogey/",
+    module: "games/bogey/game.js",
     solitaire: true,
   },
   {
-    id: "match-three",
+    id: "scoundrel",
     other: true,
-    title: "Match Three",
-    board: "8×8 board",
-    blurb: "Swap two neighboring pieces to line up three or more of a kind. Longer matches leave special pieces that clear more.",
-    path: "games/match-three/",
-    module: "games/match-three/game.js",
+    title: "Scoundrel",
+    board: "Deck of 44 cards",
+    blurb: "A solitaire dungeon crawl with a deck of cards: face three of each room's four cards, or avoid the room. A weapon softens the blows of the monsters you fight with it, but then it can fight only monsters no stronger than its last kill.",
+    path: "games/scoundrel/",
+    module: "games/scoundrel/game.js",
     solitaire: true,
   },
   {
@@ -272,48 +301,23 @@ export const games = [
     solitaire: true,
   },
   {
-    id: "turkish-checkers",
+    id: "groups",
     other: true,
-    title: "Turkish Checkers",
-    board: "Chessboard",
-    blurb: "Checkers move and capture straight forward or sideways rather than diagonally, and kings fly any distance like a Rook. You must take the route that captures the most pieces.",
-    path: "games/turkish-checkers/",
-    module: "games/turkish-checkers/game.js",
+    title: "Groups",
+    board: "Deck of 81 cards",
+    blurb: "A solitaire against the clock: pick three cards whose number, shape, fill and color are each all the same or all different. Groups found and wrong guesses are counted.",
+    path: "games/groups/",
+    module: "games/groups/game.js",
+    solitaire: true,
   },
   {
-    id: "coffeehouse",
+    id: "match-three",
     other: true,
-    title: "Coffeehouse",
-    board: "Chessboard",
-    blurb: "Crazyhouse with compulsory capture: pieces you capture go into your hand to drop back onto the board, and if you can capture, you must.",
-    path: "games/coffeehouse/",
-    module: "games/coffeehouse/game.js",
-  },
-  {
-    id: "alice-chess",
-    other: true,
-    title: "Alice Chess",
-    board: "Chessboard",
-    blurb: "Chess on two boards, shown as one: after each move, your piece passes through the looking glass to the same square on the other board. Pieces block, capture and give check only on their own board.",
-    path: "games/alice-chess/",
-    module: "games/alice-chess/game.js",
-  },
-  {
-    id: "sea-battle-tafl",
-    other: true,
-    title: "Sea Battle Tafl",
-    board: "9×9 square grid",
-    blurb: "A Tafl game: 16 attackers against 8 defenders escorting a treasure ship. Pieces move like Rooks and capture by sandwiching. The defenders win if the ship reaches the edge; the attackers must surround it on all four sides.",
-    path: "games/sea-battle-tafl/",
-    module: "games/sea-battle-tafl/game.js",
-  },
-  {
-    id: "hex",
-    other: true,
-    title: "Hex",
-    board: "Hex rhombus",
-    blurb: "Place stones to connect your two opposite edges of the board. Stones never move or leave the board, and the game cannot end in a draw.",
-    path: "games/hex/",
-    module: "games/hex/game.js",
+    title: "Match Three",
+    board: "8×8 board",
+    blurb: "Swap two neighboring pieces to line up three or more of a kind. Longer matches leave special pieces that clear more.",
+    path: "games/match-three/",
+    module: "games/match-three/game.js",
+    solitaire: true,
   },
 ];

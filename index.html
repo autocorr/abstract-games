@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Abstract Games</title>
-<meta name="description" content="Playable abstract strategy board games: originals, traditional games and games by other designers.">
+<meta name="description" content="Playable abstract strategy board games: originals, traditional games and games by other designers, plus solitaire and puzzle games.">
 <meta name="color-scheme" content="dark light">
 <link rel="preload" href="common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="common/base.css">
@@ -16,24 +16,37 @@
   <header>
     <div>
       <h1>Abstract Games</h1>
-      <p>Original abstract strategy board games, along with traditional games and games by other designers, playable in the browser against a friend or the computer.</p>
+      <p>Original abstract strategy board games, along with traditional games and games by other designers, playable in the browser against a friend or the computer, plus solitaire and puzzle games for one player.</p>
     </div>
-    <div class="theme-row" id="theme"><span>Theme</span></div>
+    <div class="header-controls">
+      <div class="theme-row" id="theme"><span>Theme</span></div>
+      <button class="search-button" type="button" id="search" aria-label="Search games" title="Search games (/)"></button>
+    </div>
   </header>
+  <dialog class="search-dialog" id="search-dialog" aria-label="Search games">
+    <input type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" spellcheck="false">
+    <ul class="search-list"></ul>
+    <p class="search-empty" hidden>No games match.</p>
+  </dialog>
   <main>
-    <section class="game-section" id="favorites" hidden>
-      <h2>Favorites</h2>
+    <details class="game-section" id="favorites" open hidden>
+      <summary><h2>Favorites</h2></summary>
       <ul class="favorite-list"></ul>
-    </section>
-    <section class="game-section" id="original">
-      <h2>Original games</h2>
+    </details>
+    <details class="game-section" id="original" open>
+      <summary><h2>Original games</h2></summary>
       <ul class="game-list"></ul>
-    </section>
-    <section class="game-section" id="other">
-      <h2>Other games</h2>
+    </details>
+    <details class="game-section" id="other" open>
+      <summary><h2>Other games</h2></summary>
       <p>Traditional games and games by other designers.</p>
       <ul class="game-list"></ul>
-    </section>
+    </details>
+    <details class="game-section" id="solitaire" open>
+      <summary><h2>Solitaire and puzzle games</h2></summary>
+      <p>Card solitaires and puzzles for one player.</p>
+      <ul class="game-list"></ul>
+    </details>
   </main>
   <footer>
     <a href="https://github.com/autocorr/abstract-games">Source on GitHub</a> · MIT License
