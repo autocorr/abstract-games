@@ -15,8 +15,8 @@ const slots = [
   { x: 1, y: 0.5, coveredBy: [] },
   { x: 0, y: 1, coveredBy: [] },
 ];
-const golfish = { slots, wrap: false, kingBlocks: true, hidden: false };
-const peaksish = { slots, wrap: true, kingBlocks: false, hidden: true };
+const golfish = { slots, kings: "block", hidden: false };
+const peaksish = { slots, kings: "wrap", hidden: true };
 
 test("a deal: 52 different cards, the same for the same number", () => {
   const d = dealDeck(7);
@@ -48,6 +48,8 @@ test("ranks fit one apart; wrap joins King and Ace; a King may block", () => {
   assert.ok(!fits(golfish, 13, 12), "nothing goes on a King in Golf");
   assert.ok(fits(golfish, 12, 13) && fits(golfish, 1, 2) && fits(golfish, 2, 1));
   assert.ok(fits(peaksish, 13, 1) && fits(peaksish, 1, 13) && fits(peaksish, 13, 12));
+  const queen = { ...golfish, kings: "queen" };
+  assert.ok(fits(queen, 13, 12) && !fits(queen, 13, 1) && !fits(queen, 1, 13));
 });
 
 test("only uncovered cards are free", () => {

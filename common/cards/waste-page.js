@@ -10,12 +10,13 @@
 //
 // A game's result counts once, when it first ends: a win, or a loss with the
 // cards left in the layout, the game's score (fewer is better, and a win
-// scores 0). Undoing a loss and then winning turns it into a win.
+// scores 0). Undoing a loss and then winning turns it into a win. Results are
+// kept apart for each setting of the game's options.
 
 import {
   canDraw, canPlay, cardName, cardsLeft, draw, isFree, isOver, isWon, last, newGame, play, randomDeal,
 } from "./waste.js";
-import { ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, cardSvg } from "./faces.js";
+import { ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS, cardSvg } from "./faces.js";
 import { h, section } from "../ui/dom.js";
 import { choiceRow } from "../ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../theme.js";
@@ -31,7 +32,7 @@ const STOCK_SHOWN = 8;         // the most stock cards drawn
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function loadSettings(key) {
+function loadSettings(key, options) {
   let stored = {};
   try {
     stored = JSON.parse(localStorage.getItem(key)) || {};
@@ -39,11 +40,20 @@ function loadSettings(key) {
     // Storage disabled or unreadable: start from the defaults.
   }
   const count = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const stats = {};
+  for (const [k, v] of Object.entries(stored.stats ?? {})) {
+    stats[k] = { wins: count(v?.wins), played: count(v?.played), best: Number.isFinite(v?.best) ? v.best : null };
+  }
+  const chosen = {};
+  for (const o of options) {
+    const v = stored.options?.[o.key];
+    chosen[o.key] = o.choices.some((c) => c.value === v) ? v : o.value;
+  }
   return {
     cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
-    wins: count(stored.wins),
-    played: count(stored.played),
-    best: Number.isFinite(stored.best) ? stored.best : null,
+    suitColors: SUIT_COLORS.includes(stored.suitColors) ? stored.suitColors : DEFAULT_SUIT_COLORS,
+    options: chosen,
+    stats,
   };
 }
 
@@ -56,10 +66,20 @@ function saveSettings(key, settings) {
 }
 
 // Mount the page of the game with registry id `id`, title `title` and rules
-// `spec` (see waste.js).
-export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
+// `spec` (see waste.js). Each of `options` ({ key, label, choices: [{ value,
+// label }], value }, `value` the default) is a Setup row whose choice sets
+// spec[key].
+export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] }, root = document.body) {
   const storageKey = `abstract-games:${id}`;
-  const settings = loadSettings(storageKey);
+  const settings = loadSettings(storageKey, options);
+  const specOf = () => ({ ...baseSpec, ...settings.options });
+  let spec = specOf();
+  // The results kept for the options as set now.
+  const stats = () => {
+    const key = options.map((o) => settings.options[o.key]).join(",") || "default";
+    settings.stats[key] ??= { wins: 0, played: 0, best: null };
+    return settings.stats[key];
+  };
   const persist = () => saveSettings(storageKey, settings);
   const entry = games.find((g) => g.id === id);
   const blurb = entry?.blurb ?? "";
@@ -111,8 +131,16 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
       h("button", { class: "btn", onclick: () => start(s.deal) }, "Restart")));
 
   const setupNode = h("div", { class: "setup" },
+    ...options.map((o) => choiceRow(o.label, o.choices, settings.options[o.key], (v) => {
+      settings.options[o.key] = o.choices.find((c) => String(c.value) === v)?.value ?? o.value;
+      persist();
+      spec = specOf();
+      start();
+    }).node),
     choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
       (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+    choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })), settings.suitColors,
+      (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
     choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
   ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
   const rulesTemplate = document.getElementById("rules");
@@ -147,10 +175,11 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
   function record() {
     if (!isOver(spec, s)) return;
     const left = cardsLeft(s);
-    if (result === null) settings.played++;
-    if (left === 0 && result !== "win") settings.wins++;
+    const st = stats();
+    if (result === null) st.played++;
+    if (left === 0 && result !== "win") st.wins++;
     if (result !== "win") result = left === 0 ? "win" : "loss";
-    if (settings.best === null || left < settings.best) settings.best = left;
+    if (st.best === null || left < st.best) st.best = left;
     persist();
   }
 
@@ -223,7 +252,7 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
 
   // ---- rendering ----
 
-  const face = (card) => cardSvg(card, settings.cards, 2, "ws-face");
+  const face = (card) => cardSvg(card, settings.cards, settings.suitColors, "ws-face");
 
   function renderLayout() {
     const { w, gap } = metrics;
@@ -287,8 +316,9 @@ export function mountWasteSolitaire({ id, title, spec }, root = document.body) {
     const left = cardsLeft(s);
     ui.left.value.textContent = String(left);
     ui.stockStat.value.textContent = String(s.stock.length);
-    ui.wins.value.replaceChildren(String(settings.wins), h("small", {}, ` / ${settings.played}`));
-    ui.best.value.textContent = settings.best === null ? "—" : String(settings.best);
+    const st = stats();
+    ui.wins.value.replaceChildren(String(st.wins), h("small", {}, ` / ${st.played}`));
+    ui.best.value.textContent = st.best === null ? "—" : String(st.best);
     let status = [];
     if (isWon(s)) status = [h("div", { class: "verdict" }, h("b", {}, "You win!"))];
     else if (isOver(spec, s)) {

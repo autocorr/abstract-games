@@ -8,9 +8,8 @@
 //   slots       the layout, one per card dealt: { x, y, coveredBy }. x is in
 //               card widths (with the gap between cards), y in card heights;
 //               coveredBy lists the slots whose cards lie on this one.
-//   wrap        whether Ace and King are one rank apart (play an Ace on a
-//               King or a King on an Ace).
-//   kingBlocks  whether nothing may be played on a King.
+//   kings       what may be played on a King: "block" nothing, "queen" a
+//               Queen, "wrap" a Queen or an Ace (and a King on an Ace).
 //   hidden      whether covered cards are dealt face down, each turning face
 //               up once the cards on it are gone.
 //
@@ -24,6 +23,8 @@ import { seededRng, shuffle } from "../rng.js";
 
 export const DECK_SIZE = 52;
 export const DEALS = 1000000;
+
+export const KING_RULES = ["block", "queen", "wrap"];
 
 export const SUITS = ["S", "H", "D", "C"];
 export const SUIT_NAMES = { S: "Spades", H: "Hearts", D: "Diamonds", C: "Clubs" };
@@ -69,9 +70,9 @@ export function isFree(spec, s, i) {
 
 // Whether a card of rank `rank` may go on a waste topped by rank `top`.
 export function fits(spec, top, rank) {
-  if (spec.kingBlocks && top === 13) return false;
+  if (spec.kings === "block" && top === 13) return false;
   const d = Math.abs(top - rank);
-  return d === 1 || (spec.wrap && d === 12);
+  return d === 1 || (spec.kings === "wrap" && d === 12);
 }
 
 // Whether the card in slot `i` may be played onto the waste.

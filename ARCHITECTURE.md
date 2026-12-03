@@ -537,8 +537,10 @@ it; its own tests cover the rules.
 
 Golf and TriPeaks share one page (`common/cards/waste-page.js`): each game is
 a spec for `common/cards/waste.js` (the layout as slots with the slots that
-cover them, and whether Ace and King wrap, a King blocks and covered cards
-are dealt face down), its rules text, and `mountWasteSolitaire()`.
+cover them, what may go on a King, and whether covered cards
+are dealt face down), its rules text, and `mountWasteSolitaire()`. A game's
+options are Setup rows that set fields of its spec (Golf's `kings`), with
+results kept for each setting.
 
 ## Chess variants
 
