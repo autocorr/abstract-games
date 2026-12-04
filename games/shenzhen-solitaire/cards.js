@@ -11,7 +11,7 @@
 import { svgEl } from "../../common/ui/dom.js";
 import { DEFAULT_TILE_STYLE, TILE_H, TILE_STYLES, TILE_W, faceArt, styleOf } from "../../common/mahjong/art.js";
 
-export { DEFAULT_TILE_STYLE, TILE_STYLES };
+export { DEFAULT_TILE_STYLE, TILE_STYLES } from "../../common/mahjong/art.js";
 
 export const CARD_W = 60;
 export const CARD_H = 100;
