@@ -131,8 +131,8 @@ export function cardSvg(card, styleKey = DEFAULT_TILE_STYLE, cls = "sz-face") {
 
 // The button sign of Dragon `n` as a whole <svg>.
 export function dragonSvg(n, styleKey = DEFAULT_TILE_STYLE, cls = "sz-sign") {
-  const svg = svgEl("svg", { viewBox: "-12 -12 24 24", class: cls, "aria-hidden": "true" });
-  svg.append(sign({ suit: "R", n }, 0, 0, 18, styleOf(styleKey)));
+  const svg = svgEl("svg", { viewBox: "-10 -10 20 20", class: cls, "aria-hidden": "true" });
+  svg.append(sign({ suit: "R", n }, 0, 0, 19, styleOf(styleKey)));
   return svg;
 }
 
