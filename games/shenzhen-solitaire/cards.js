@@ -4,7 +4,8 @@
 //
 // A card is CARD_W x CARD_H. Its top strip, all that shows of a card with
 // another on it, holds its index: the number in its suit's ink with a small
-// sign of the suit, or a Dragon's or the Flower's sign. The tile's drawing
+// sign of the suit, or a Dragon's or the Flower's sign (中, 發 and 白 for
+// the Red, Green and White Dragons). The tile's drawing
 // fills the rest. Each suit is drawn in one ink, so suits tell apart at a
 // glance: Dots red, Bamboo green and Characters black.
 
@@ -68,7 +69,7 @@ export function sign(card, x, y, size, c) {
   } else if (card.suit === "R" && card.n === 2) {
     g.append(text(0, 7.5, 20, c.green, "發", CJK));
   } else if (card.suit === "R") {
-    g.append(svgEl("rect", { x: -6.5, y: -9, width: 13, height: 18, rx: 1.5, fill: "none", stroke: c.blue, "stroke-width": 2.2 }));
+    g.append(text(0, 7.5, 21, c.blue, "白", CJK));   // the White Dragon, named as its tile is
   } else {
     for (let k = 0; k < 5; k++) {
       const a = (k * 2 * Math.PI) / 5 - Math.PI / 2;
