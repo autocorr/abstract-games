@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cribbage Solitaire</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: four columns and, a gap further on, the stack, over a bar of
+     the deal number, New stack, Undo and the count. page.js sets the card
+     width, the gap and the columns' height. */
+  .cs-wrap { width: auto; display: flex; flex-direction: column; gap: var(--cs-gap, 8px); touch-action: manipulation; }
+  .cs-table { display: flex; gap: var(--cs-gap, 8px); }
+  .cs-col { position: relative; flex: none; width: var(--cs-w, 60px); height: var(--cs-h, 400px); }
+  .cs-stack { margin-left: var(--cs-gap, 8px); padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+  button.cs-stack { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .cs-card {
+    position: absolute;
+    left: 0;
+    display: block;
+    width: var(--cs-w, 60px);
+    aspect-ratio: 5 / 7;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--cs-w, 60px) * 0.09);
+    font: inherit;
+    color: inherit;
+  }
+  button.cs-card { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button.cs-card:focus-visible, button.cs-stack:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cs-card.blocked .cs-face { filter: brightness(0.82) saturate(0.7); }
+  .cs-face { display: block; width: 100%; height: 100%; border-radius: calc(var(--cs-w, 60px) * 0.09); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+  .cs-slot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cs-w, 60px);
+    aspect-ratio: 5 / 7;
+    border: 2px dashed var(--line-strong);
+    border-radius: calc(var(--cs-w, 60px) * 0.09);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+  .cs-stack.go .cs-slot { border-color: var(--accent); }
+  .cs-stack.go .cs-card:last-of-type { outline: 3px solid var(--accent); outline-offset: 2px; animation: cs-pulse 1.4s ease-in-out infinite; }
+  @keyframes cs-pulse { 50% { outline-color: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .cs-stack.go .cs-card:last-of-type { animation: none; } }
+  .cs-popup {
+    position: absolute;
+    z-index: 60;
+    width: var(--cs-w, 60px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    padding: 3px 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  .cs-popup b { font-size: 18px; }
+
+  .cs-bar { display: flex; align-items: center; gap: var(--cs-gap, 8px); height: 44px; }
+  .cs-bar .btn { min-width: 0; }
+  .cs-note {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .cs-count {
+    width: var(--cs-w, 60px);
+    margin-left: var(--cs-gap, 8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .cs-count small { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 2px; }
+  .cs-count.full { color: var(--accent); }
+
+  .cs-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .cs-stat { display: flex; flex-direction: column; gap: 2px; }
+  .cs-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .cs-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cs-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .cs-stat-value.won { color: var(--accent); }
+  .cs-track { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .cs-track-fill { height: 100%; width: calc(var(--cs-progress, 0) * 100%); background: var(--text-dim); transition: width 0.3s ease; }
+  .cs-track.won .cs-track-fill { background: var(--accent); }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Zachtronics made <i>Cribbage Solitaire</i> as one of the side games of their 2021 game <i>Möbius Front '83</i>.
+    It turns the play of <i>Cribbage</i>, where cards go onto a running count that scores fifteens, pairs and runs, into a puzzle for one.
+    Every card is face up from the start, so you can plan each stack ahead.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    One standard deck of 52 cards, without its Jokers.
+    Ace is low and King is high, and they are not next to each other.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the cards and deal four columns of 13 cards face up, each card overlapping the one above it.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Move cards from the columns onto the <i>stack</i>, one at a time.
+  </p>
+  <p>
+    <b>Count:</b> The stack's count is the total value of its cards.
+    An Ace counts 1, a number card its number, and a Jack, Queen or King 10.
+  </p>
+  <p>
+    <b>Playing:</b> You may play the last card of any column onto the stack, provided the count stays at 31 or under.
+    <b>If you can play a card, you must.</b>
+    If you cannot, set the stack aside and start a new one.
+  </p>
+  <p>
+    <b>Scoring:</b> Each card you play scores for the stack as it now stands:
+    (<b>1</b>) 2 points for a Jack as the first card of a stack;
+    (<b>2</b>) 2 points for a count of exactly 15, or exactly 31;
+    (<b>3</b>) 2, 6 or 12 points for a set of 2, 3 or 4 cards of one rank on top of the stack;
+    (<b>4</b>) 3 to 7 points, one a card, for a run of 3 to 7 cards on top of the stack whose ranks follow one another in any order, such as K-J-Q or 2-4-3-A.
+    Only the longest run counts.
+    For example, playing a 6 on a 5 and a 4 scores 5 points: 2 for fifteen and 3 for the run.
+  </p>
+  <p>
+    <b>Controls:</b> Tap the last card of a column to play it.
+    When no card fits, tap the stack to start a new one, or tap a card to start a new stack with it.
+    Undo takes back any play.
+  </p>
+  <p>
+    The game ends when all 52 cards are played.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you score 61 points or more.
+    Once you have won, play on for a higher score.
+  </p>
+</template>
+
+<script type="module">
+  import { mountCribbageSolitaire } from "./page.js";
+  window.app = mountCribbageSolitaire();
+</script>
+</body>
+</html>

@@ -301,6 +301,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "cribbage-solitaire",
+    other: true,
+    title: "Cribbage Solitaire",
+    board: "Deck of 52 cards",
+    blurb: "Play the last card of any of four columns onto a stack, keeping its count at 31 or under, and score as in the play of Cribbage: fifteens, thirty-ones, sets and runs. You win by scoring 61 points.",
+    path: "games/cribbage-solitaire/",
+    module: "games/cribbage-solitaire/game.js",
+    solitaire: true,
+  },
+  {
     id: "tripeaks",
     other: true,
     title: "TriPeaks",

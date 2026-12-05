@@ -8,9 +8,9 @@
 // deal number, the columns (each card's next playable card last), the stack
 // (its top card last), the number of cards in finished stacks, and the score.
 
-import { cardName, dealDeck, randomDeal, last } from "../../common/cards/waste.js";
+import { dealDeck, last } from "../../common/cards/waste.js";
 
-export { cardName, randomDeal };
+export { cardName, randomDeal } from "../../common/cards/waste.js";
 
 export const COLUMNS = 4;
 export const PER_COLUMN = 13;
