@@ -22,6 +22,10 @@
 // the prior for unvisited moves and the expand threshold follow MoHex, the
 // Hex engine of the Benzene project (LGPL-3.0); they are reimplemented here,
 // not copied from its code.
+//
+// Nodes don't keep positions: each iteration clones the root's and plays
+// the path's moves on it on the way down, so a node costs a few dozen bytes
+// and the tree can grow large within a phone's memory.
 
 import { randomPlayout, pickWeighted, moveKey, parseMoveKey, replay, CHANCE } from "../engine.js";
 import { shuffle } from "../rng.js";
@@ -39,9 +43,17 @@ const RAVE_C = 0.22;
 // RAVE: a node gets children only once it has had this many playouts (as in
 // MoHex), which keeps the tree, and its AMAF tables, about that much smaller.
 const RAVE_EXPAND = 10;
-// RAVE: past this many nodes the tree stops growing, and playouts go on from
-// its leaves, so a long search stays within a phone's memory.
-const RAVE_MAX_NODES = 250000;
+// Past this many bytes (as estimated by the *_BYTES below) the tree stops
+// growing: selection goes on among the nodes there are, and playouts from
+// its leaves, so a long search stays within a phone's memory. A node's size
+// varies with the game (its untried moves, RAVE's tables), so the budget is
+// in bytes, not nodes.
+const MAX_BYTES = 24 * 1024 * 1024;
+const NODE_BYTES = 160;   // a node and its children array
+const MOVE_BYTES = 56;    // an untried move or chance outcome
+const SLOT_BYTES = 8;     // RAVE: per slot, AMAF counts and wins
+const OUTCOMES_BYTES = 400;   // a chance node's outcomes and their map
+const full = (tree) => tree.bytes >= MAX_BYTES;
 
 // Milliseconds, for time budgets.
 export const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -49,7 +61,6 @@ export const now = () => (typeof performance !== "undefined" ? performance.now()
 function makeNode(game, state, parent, move, mover) {
   const over = game.outcome(state);
   return {
-    state,
     parent,
     move,
     mover,              // player that made `move` (credited with wins here)
@@ -67,8 +78,12 @@ function makeNode(game, state, parent, move, mover) {
   };
 }
 
-function untriedMoves(game, node, rng) {
-  if (!node.untried) node.untried = node.terminal === null ? shuffle(game.legalMoves(node.state).slice(), rng) : [];
+// The node's untried moves; `state` is its position.
+function untriedMoves(game, node, state, rng, tree) {
+  if (!node.untried) {
+    node.untried = node.terminal === null ? shuffle(game.legalMoves(state).slice(), rng) : [];
+    tree.bytes += MOVE_BYTES * node.untried.length;
+  }
   return node.untried;
 }
 
@@ -82,15 +97,21 @@ function bestUCT(node, c) {
   return best;
 }
 
-// Chance node: sample an outcome; returns [child, isNew].
-function sampleOutcome(game, node, rng) {
-  if (!node.outcomes) node.outcomes = { list: game.chances(node.state), byKey: new Map() };
+// Chance node: sample an outcome and play it on `state` (the node's
+// position); returns [child, isNew], with child null for an outcome not
+// yet in a tree at its size limit.
+function sampleOutcome(game, node, state, rng, tree) {
+  if (!node.outcomes) {
+    node.outcomes = { list: game.chances(state), byKey: new Map() };
+    tree.bytes += OUTCOMES_BYTES + MOVE_BYTES * node.outcomes.list.length;
+  }
   const move = pickWeighted(node.outcomes.list, rng);
   const key = moveKey(move);
+  game.applyMove(state, move);
   let child = node.outcomes.byKey.get(key);
   if (child) return [child, false];
-  const state = game.clone(node.state);
-  game.applyMove(state, move);
+  if (full(tree)) return [null, false];
+  tree.bytes += NODE_BYTES;
   child = makeNode(game, state, node, move, CHANCE);
   node.outcomes.byKey.set(key, child);
   node.children.push(child);
@@ -108,12 +129,13 @@ function raveScore(n, w, an, aw, logN, c) {
 }
 
 // RAVE selection at a decision node: the best child, or expand the best
-// untried move.
-function raveStep(game, node, c, rng, rave) {
+// untried move. The move chosen is played on `state` (the node's position).
+function raveStep(game, node, state, c, rng, rave, tree) {
   const { slots } = rave;
-  const untried = untriedMoves(game, node, rng);
+  const untried = untriedMoves(game, node, state, rng, tree);
   if (!node.untriedSlots) node.untriedSlots = untried.map((m) => game.amaf.index(m));
   if (!node.amafN) {
+    tree.bytes += SLOT_BYTES * slots;
     node.amafN = new Float32Array(slots);
     node.amafW = new Float32Array(slots);
   }
@@ -130,15 +152,16 @@ function raveStep(game, node, c, rng, rave) {
     const v = raveScore(0, 0, k >= 0 ? amafN[k] : 0, k >= 0 ? amafW[k] : 0, logN, c);
     if (v > best) { best = v; bestUntried = i; }
   }
-  if (bestUntried < 0) return [bestChild, false];
-  if (rave.nodes >= RAVE_MAX_NODES) return [bestChild, false];   // null: a leaf
-  rave.nodes++;
+  if (bestUntried < 0 || full(tree)) {   // null: a leaf
+    if (bestChild) game.applyMove(state, bestChild.move);
+    return [bestChild, false];
+  }
+  tree.bytes += NODE_BYTES;
   const move = untried[bestUntried], slot = untriedSlots[bestUntried];
   untried[bestUntried] = untried[untried.length - 1];
   untriedSlots[bestUntried] = untriedSlots[untried.length - 1];
   untried.pop();
   untriedSlots.pop();
-  const state = game.clone(node.state);
   game.applyMove(state, move);
   const child = makeNode(game, state, node, move, node.toMove);
   child.slot = slot;
@@ -146,44 +169,51 @@ function raveStep(game, node, c, rng, rave) {
   return [child, true];
 }
 
-// rave (RAVE only): { slots, nodes }, the game's AMAF slots and the tree's size.
-function selectAndExpand(game, root, c, rng, rave) {
+// Walk down from the root to a leaf, expanding one node, and return
+// [leaf, its position]: a clone of rootState with the path's moves played.
+// rave (RAVE only): { slots }, the game's AMAF slots; tree: { bytes }, the
+// tree's estimated size.
+function selectAndExpand(game, root, rootState, c, rng, rave, tree) {
+  const state = game.clone(rootState);
   let node = root;
   for (;;) {
-    if (node.terminal !== null) return node;
+    if (node.terminal !== null) return [node, state];
+    // A full tree gives no node new move lists: one without is a leaf.
+    if (full(tree) && !(node.toMove === CHANCE ? node.outcomes : node.untried)) return [node, state];
     if (node.toMove === CHANCE) {
-      const [child, isNew] = sampleOutcome(game, node, rng);
-      if (isNew) return child;
+      const [child, isNew] = sampleOutcome(game, node, state, rng, tree);
+      if (!child) return [node, state];   // play out from past the outcome
+      if (isNew) return [child, state];
       node = child;
       continue;
     }
     if (rave) {
-      if (node !== root && node.visits < RAVE_EXPAND) return node;
-      const [child, isNew] = raveStep(game, node, c, rng, rave);
-      if (!child) return node;
-      if (isNew) return child;
+      if (node !== root && node.visits < RAVE_EXPAND) return [node, state];
+      const [child, isNew] = raveStep(game, node, state, c, rng, rave, tree);
+      if (!child) return [node, state];
+      if (isNew) return [child, state];
       node = child;
       continue;
     }
-    const untried = untriedMoves(game, node, rng);
-    if (untried.length) {
+    const untried = untriedMoves(game, node, state, rng, tree);
+    if (untried.length && !full(tree)) {
+      tree.bytes += NODE_BYTES;
       const move = untried.pop();
-      const state = game.clone(node.state);
       game.applyMove(state, move);
       const child = makeNode(game, state, node, move, node.toMove);
       node.children.push(child);
-      return child;
+      return [child, state];
     }
-    if (!node.children.length) return node;   // terminal
+    if (!node.children.length) return [node, state];   // terminal
     node = bestUCT(node, c);
+    game.applyMove(state, node.move);
   }
 }
 
-// Returns [winner, final state] (the final state is the node's own at a
-// terminal node).
-function rollout(game, node, rng) {
-  if (node.terminal !== null) return [node.terminal, node.state];
-  const state = game.clone(node.state);
+// Play out from `state`, the leaf's position (an iteration's own clone).
+// Returns [winner, final state].
+function rollout(game, node, state, rng) {
+  if (node.terminal !== null) return [node.terminal, state];
   return [game.playout ? game.playout(state, rng) : randomPlayout(game, state, rng), state];
 }
 
@@ -218,7 +248,8 @@ function backpropagate(node, winner, owners) {
 // instead (alphabeta.js) where they are enabled, within the same time; an
 // iteration budget is then 100 nodes an iteration.
 export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng = Math.random } = {}) {
-  const root = makeNode(game, game.clone(state), null, null, 0);
+  const rootState = game.clone(state);
+  const root = makeNode(game, rootState, null, null, 0);
   if (root.terminal !== null || root.toMove === CHANCE) return null;
   if (game.aiMove) {
     const move = game.aiMove(state, { timeMs, iterations, rng });
@@ -226,14 +257,15 @@ export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng
   }
   const ab = game.alphaBeta;
   if (ab && (!ab.enabled || ab.enabled(state))) return alphaBeta(game, state, { timeMs, maxNodes: iterations * 100, rng });
-  const slots = game.amaf ? game.amaf.owners(root.state).length : 0;
+  const slots = game.amaf ? game.amaf.owners(rootState).length : 0;
   if (c === undefined) c = slots ? RAVE_C : Math.SQRT2;
-  const rave = slots ? { slots, nodes: 1 } : null;
+  const rave = slots ? { slots } : null;
+  const tree = { bytes: NODE_BYTES };
   const deadline = now() + Math.max(0, timeMs);
   let n = 0;
   do {
-    const leaf = selectAndExpand(game, root, c, rng, rave);
-    const [winner, final] = rollout(game, leaf, rng);
+    const [leaf, leafState] = selectAndExpand(game, root, rootState, c, rng, rave, tree);
+    const [winner, final] = rollout(game, leaf, leafState, rng);
     backpropagate(leaf, winner, slots ? game.amaf.owners(final) : null);
     n++;
   } while (n < iterations && now() < deadline);

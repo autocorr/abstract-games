@@ -503,7 +503,13 @@ serialising game state.
 
 `common/ai/mcts.js` is a generic UCT search over the Game contract. At
 chance plies it samples an outcome by probability instead of applying UCT,
-so decision values are expectations over the randomness. The search is only
+so decision values are expectations over the randomness. Tree nodes don't
+keep positions: each iteration clones the root's and plays the path's
+moves on it on the way down, so a node is a few dozen bytes plus its
+untried moves. The tree stops growing at an estimated 24 MB (the estimate
+counts nodes, their untried moves and chance outcomes, and RAVE's tables):
+selection then goes on among the nodes there are, and playouts from its
+leaves, so a 30 s search stays within a 50 MB heap. The search is only
 asked at decision plies, and it never sees a real draw before the shell makes
 it. It runs in
 a module Web Worker (`common/ai/worker.js`) that imports the game from
@@ -517,8 +523,7 @@ budget. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
-node gets children only after 10 playouts, with the tree capped at 250,000
-nodes for memory. Hex uses it with playouts that fill the board at random
+node gets children only after 10 playouts. Hex uses it with playouts that fill the board at random
 but save intruded bridges, scored by one search on the full board, and
 `aiMove` takes an immediate win or blocks the opponent's only one.
 Successive Chess uses `aiMove` for whether to roll again: MCTS judges it
