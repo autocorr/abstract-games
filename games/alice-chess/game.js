@@ -177,6 +177,7 @@ const game = chessGame({
     Array(8).fill("AP"),
   ],
   repetition: 3,
+  alphaBeta: true,
   moves: legalMoves,
   inCheck,
   play,

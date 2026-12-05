@@ -133,6 +133,7 @@ const base = chessGame({
   clone(copy) {
     copy.pairs = copy.pairs.slice();
   },
+  alphaBeta: { key: (s) => s.pairs.join(",") },
   setupPly: {
     chances: () => PAIR_KEYS.map((pair) => ({ move: MASTER + pair, p: 1 / PAIR_KEYS.length })),
     apply(s, move) {

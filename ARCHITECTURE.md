@@ -531,6 +531,20 @@ play a roll that a hand-tuned evaluation scores best, and decides the
 doubling cube from rollouts in which both sides play so, with a small
 match-equity table.
 
+A deterministic game with a static evaluation may give `alphaBeta` hooks
+(`evaluate(s, player)`, `key(s)`, `noisy(s, move)`, `order(s, move)`,
+`enabled(s)`), and `mcts()` then hands its positions to
+`common/ai/alphabeta.js` instead, within the same time: iterative-deepening
+negamax with a transposition table, killer moves and a quiescence search of
+noisy moves. Plies are played with `clone` and `applyMove`, so each node
+costs a full move generation. A ply after which the same player moves again
+(a promotion choice) costs no depth. `chessGame` supplies the hooks for a
+variant that sets `alphaBeta` (a material and placement evaluation,
+captures and promotions as noisy moves) and adds an AI option, Alpha-beta
+or MCTS; Aperture, Grounded Chess, Alice Chess and Shaolin King use it. To
+compare the two searches, `node .tools/scripts/match.mjs <game id> [games]
+[ms per move]` plays them against each other.
+
 ## Solitaire games
 
 A one-player game played against the clock rather than an opponent (Groups)
