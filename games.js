@@ -261,6 +261,16 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "shenzhen",
+    other: true,
+    title: "Shenzhen",
+    board: "Deck of 40 cards",
+    blurb: "Build down in different suits across eight columns of cards with Mahjong faces, using three free cells. Once the four Dragons of a color are free, collect them into one free cell for good. You win by moving the 1 to 9 of each suit to the foundations.",
+    path: "games/shenzhen/",
+    module: "games/shenzhen/game.js",
+    solitaire: true,
+  },
+  {
     id: "klondike",
     other: true,
     title: "Klondike",
