@@ -109,9 +109,32 @@ test("en passant through a portal takes the pawn that double-stepped", () => {
 
 test("no castling with a portal between the King and Rook", () => {
   const open = position({ e1: "wK", h1: "wR", e8: "bK" }, { castling: 1, portals: { 2: "a5" } });
-  assert.ok(targets(open, "e1").includes("g1"));
+  assert.ok(targets(open, "e1").includes("h1"));
   const shut = position({ e1: "wK", h1: "wR", e8: "bK" }, { castling: 1, portals: { 1: "a5", 2: "f1" } });
-  assert.ok(!targets(shut, "e1").includes("g1"));
+  assert.ok(!targets(shut, "e1").includes("h1"));
+});
+
+test("castling is the King's move onto its Rook, so a King's move to c8 through a portal is a plain move", () => {
+  // Black's King on e8 steps onto the vermilion portal on f8, comes out of
+  // b8 and takes the Rook on c8: an ordinary capture, though Black may
+  // still castle queenside.
+  const s = position({ a1: "wK", c8: "wR", a8: "bR", d8: "bQ", e8: "bK" },
+    { turn: BLACK, castling: 8, portals: { 1: "b8", 2: "f8" } });
+  const before = s.cells.slice();
+  assert.ok(targets(s, "e8").includes("c8"));
+  assert.deepEqual(s.cells, before, "listing the moves leaves the pieces alone");
+  play(s, "e8-c8");
+  const at = (x, n) => x.board.chess.types[x.cells[sq(x.board, n)] >> 1]?.key;
+  assert.equal(at(s, "c8"), "K");
+  assert.equal(at(s, "d8"), "Q");
+  assert.equal(at(s, "a8"), "R");
+  // Castling itself: the King onto the a8 Rook.
+  const c = position({ a1: "wK", a8: "bR", e8: "bK" }, { turn: BLACK, castling: 8, portals: { 1: "h4", 2: "h5" } });
+  assert.equal(game.moveText(c, [sq(c.board, "e8"), sq(c.board, "a8")]), "O-O-O");
+  play(c, "e8-a8");
+  assert.equal(name(c.board, c.royal[BLACK]), "c8");
+  assert.equal(at(c, "d8"), "R");
+  assert.equal(at(c, "a8"), undefined);
 });
 
 test("the swap is off by default", () => {
