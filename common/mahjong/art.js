@@ -1,5 +1,5 @@
 // Mahjong tile faces drawn as SVG, shared by the games with Mahjong tiles
-// (Mahjong Solitaire's tiles, Shenzhen Solitaire's cards): the tile styles
+// (Mahjong Solitaire's tiles, Shenzhen's cards): the tile styles
 // and the drawing on each face, in a TILE_W x TILE_H box.
 //
 // Dots and Bamboo are drawn as shapes. Characters, Winds and the Red and
