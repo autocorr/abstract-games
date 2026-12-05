@@ -63,14 +63,40 @@ const MAX_PATH = 64;
 
 const isPortal = (s, sq) => sq >= 0 && (sq === s.portals[WHITE] || sq === s.portals[BLACK]);
 
-// The square one step (dx, dy) from `sq`, through a portal if the step
-// lands on one, or -1 if the step can't be taken (off the board, or onto
-// a portal with no partner or whose way on is off the board). Taken
-// backwards, a step retraces itself, so attacks can walk out from the
-// attacked square.
+// Per board, per vector index of board.chess.vecs: the square one step
+// from each square, or -1 off the board.
+const NEXT = new WeakMap();
+function nextOf(board) {
+  let next = NEXT.get(board);
+  if (!next) {
+    const r = board.chess;
+    next = r.vecs.map(([dx, dy]) => Int16Array.from(board.cells, (c, sq) => board.at(r.col[sq] + dx, r.row[sq] + dy)));
+    NEXT.set(board, next);
+  }
+  return next;
+}
+
+// The square one step along `nv` (a NEXT table) from `sq`, through a
+// portal if the step lands on one, or -1 if the step can't be taken (off
+// the board, or onto a portal with no partner or whose way on is off the
+// board). Taken backwards, a step retraces itself, so attacks can walk out
+// from the attacked square.
+function stepAlong(s, sq, nv) {
+  const to = nv[sq];
+  const pw = s.portals[WHITE], pb = s.portals[BLACK];
+  if (to < 0 || (to !== pw && to !== pb)) return to;
+  const exit = to === pw ? pb : pw;
+  if (exit < 0) return -1;
+  const out = nv[exit];
+  return out >= 0 && (out === pw || out === pb) ? -1 : out;
+}
+
+// The same step by (dx, dy).
 export function step(s, sq, dx, dy) {
-  const b = s.board, r = b.chess;
-  const to = b.at(r.col[sq] + dx, r.row[sq] + dy);
+  const r = s.board.chess;
+  const v = r.vecs.findIndex(([x, y]) => x === dx && y === dy);
+  if (v >= 0) return stepAlong(s, sq, nextOf(s.board)[v]);
+  const b = s.board, to = b.at(r.col[sq] + dx, r.row[sq] + dy);
   if (!isPortal(s, to)) return to;
   const exit = to === s.portals[WHITE] ? s.portals[BLACK] : s.portals[WHITE];
   if (exit < 0) return -1;
@@ -81,12 +107,12 @@ export function step(s, sq, dx, dy) {
 // Is `sq` attacked by `by`? Walks out from sq along the reverse of each
 // vector `by` captures along.
 export function attacked(s, sq, by) {
-  const r = s.board.chess, cells = s.cells;
+  const r = s.board.chess, cells = s.cells, next = nextOf(s.board);
   for (const { rv, reach } of r.attack[by]) {
-    const [dx, dy] = r.vecs[rv];
+    const nv = next[rv];
     let at = sq;
     for (let i = 0; i < MAX_PATH; i++) {
-      at = step(s, at, dx, dy);
+      at = stepAlong(s, at, nv);
       if (at < 0 || at === sq) break;
       const x = cells[at];
       if (!x) continue;
@@ -114,13 +140,13 @@ function epVictim(s, [from, to]) {
 }
 
 // Moves of `player`'s pieces ignoring check, without repeats (two paths to
-// the same square are one move).
+// the same square are one move). seen: a Uint8Array of from * size + to.
 function pseudoMoves(s, player, out, seen) {
-  const r = s.board.chess, cells = s.cells;
+  const r = s.board.chess, cells = s.cells, next = nextOf(s.board);
   const add = (from, to) => {
     const key = from * cells.length + to;
-    if (seen.has(key)) return;
-    seen.add(key);
+    if (seen[key]) return;
+    seen[key] = 1;
     out.push([from, to]);
   };
   for (let from = 0; from < cells.length; from++) {
@@ -129,11 +155,11 @@ function pseudoMoves(s, player, out, seen) {
     const t = typeOf(x), isPawn = r.types[t].pawn;
     const homeRow = player === WHITE ? r.home[t] : r.rows - 1 - r.home[t];
     for (const { v, can, max, initial } of r.moves[player][t]) {
-      const [dx, dy] = r.vecs[v];
+      const nv = next[v];
       const reach = Math.min(MAX_PATH, initial && r.row[from] === homeRow ? initial : max);
       let at = from;
       for (let i = 0; i < reach; i++) {
-        at = step(s, at, dx, dy);
+        at = stepAlong(s, at, nv);
         if (at < 0 || at === from) break;
         const y = cells[at];
         if (!y) {
@@ -161,7 +187,7 @@ function castlingMoves(s, player, out, seen) {
     if (def.clear.some((sq) => cells[sq] || isPortal(s, sq))) continue;
     if (isPortal(s, def.kingTo) || isPortal(s, def.rookTo)) continue;
     if (def.pass.some((sq) => attacked(s, sq, enemy))) continue;   // includes the start
-    seen.add(def.king * cells.length + def.rook);
+    seen[def.king * cells.length + def.rook] = 1;
     out.push([def.king, def.rook]);
   }
 }
@@ -202,12 +228,50 @@ function trial(s, move, castle, fn) {
   return result;
 }
 
+// Walk out from `player`'s royal on `royal` as attacked() does, marking in
+// `marks` every square the walks reach. Returns whether the royal is safe
+// from all but a move off a marked square: false if it is attacked, or if
+// a walk reached a portal (moving the mover's portal can then change any
+// path).
+function watch(s, player, royal, marks) {
+  const r = s.board.chess, cells = s.cells, next = nextOf(s.board), by = other(player);
+  const pw = s.portals[WHITE], pb = s.portals[BLACK];
+  for (const { rv, reach } of r.attack[by]) {
+    const nv = next[rv];
+    let at = royal;
+    for (let i = 0; i < MAX_PATH; i++) {
+      at = nv[at];
+      if (at < 0) break;
+      if (at === pw || at === pb) return false;
+      marks[at] = 1;
+      const x = cells[at];
+      if (!x) continue;
+      if (ownerOf(x) === by && reach[typeOf(x)] > i) return false;
+      break;
+    }
+  }
+  return true;
+}
+
+// Moves that don't leave the mover's royal attacked. Testing each move by
+// trial is the slow part, so when the royal isn't in check and no path to
+// it meets a portal, a move needs the trial only if it is the royal's own,
+// starts on a square of those paths, or is en passant: any other changes
+// only squares off them (its origin becomes the mover's portal, its
+// destination holds the mover's piece) and the old portal, which none
+// reached.
 function legalMoves(s, player) {
-  const enemy = other(player), candidates = [], seen = new Set();
+  const enemy = other(player), candidates = [], size = s.cells.length;
+  const seen = new Uint8Array(size * size);
   castlingMoves(s, player, candidates, seen);
   pseudoMoves(s, player, candidates, seen);
+  const royal = s.royal[player];
+  if (royal < 0) return candidates;
+  const marks = new Uint8Array(size);
+  const safe = watch(s, player, royal, marks);
   return candidates.filter((move) => {
-    const castle = move[0] === s.royal[player] ? castleOf(s, move) : null;
+    if (safe && move[0] !== royal && !marks[move[0]] && move[1] !== s.ep) return true;
+    const castle = move[0] === royal ? castleOf(s, move) : null;
     return !trial(s, move, castle, (royal) => royal >= 0 && attacked(s, royal, enemy));
   });
 }
