@@ -45,6 +45,13 @@
 //                           the en passant square if a pawn of the mover's
 //                           could capture there, and hands with drops.
 //   reasons              { reason: (loserName, s) => line } outcome lines
+//   alphaBeta            { evaluate(s, player), key(s) } or true: the AI
+//                           searches by alpha-beta (common/ai/alphabeta.js)
+//                           instead of MCTS, with an "AI" option to choose
+//                           MCTS again. evaluate adds a variant's terms to
+//                           the chess evaluation (see chessEvaluation), key
+//                           names variant state the position key lacks.
+//                           Only for games without chance plies after setup.
 //
 // The returned game can be spread and its methods overridden; the methods
 // call each other directly, not through `this`. Besides the contract it has
@@ -73,6 +80,13 @@ export const BOARD_SCHEMES = Object.fromEntries(Object.entries({
 }).map(([key, { name, colours: [light, dark] }]) => [key, { name, cellFill: (cell) => (cell.tags.dark ? dark : light) }]));
 
 export const PROMOTE = "promote:";
+
+// The AI option of variants searched by alpha-beta.
+const AI_OPTION = {
+  label: "AI",
+  choices: [{ value: "alphabeta", label: "Alpha-beta" }, { value: "mcts", label: "MCTS" }],
+  default: "alphabeta",
+};
 const LAST_MOVE = "rgba(14, 15, 19, 0.75)";
 
 const PIECE_URLS = Object.fromEntries([WHITE, BLACK].flatMap((p) => ["K", "Q", "R", "B", "N", "P"].map((l) => {
@@ -122,6 +136,60 @@ export function positionKey(s) {
 export const typesOf = (s) => s.board.chess.types;
 export const promotions = (s) => typesOf(s)[typeOf(s.cells[s.pending])].promote.map((k) => PROMOTE + k);
 
+// ---- alpha-beta search ----
+
+// Whether `move` (a board move by the mover) captures or promotes.
+function noisyMove(s, move) {
+  if (typeof move === "string") return move.startsWith(PROMOTE);
+  const [from, to] = move, r = s.board.chess;
+  if (from >= s.cells.length) return false;   // a drop
+  const x = s.cells[from], y = s.cells[to];
+  if (y && ownerOf(y) !== ownerOf(x)) return true;
+  if (!r.types[typeOf(x)].pawn) return false;
+  return r.row[to] === (ownerOf(x) === WHITE ? r.rows - 1 : 0) || (to === s.ep && r.col[to] !== r.col[from]);
+}
+
+// Captures by most valuable victim, then least valuable attacker; then
+// promotions (the promotion choices by value).
+function moveOrder(s, move) {
+  const types = typesOf(s);
+  if (typeof move === "string") {
+    return move.startsWith(PROMOTE) ? types[s.board.chess.byKey[move.slice(PROMOTE.length)]].value || 0 : 0;
+  }
+  if (!noisyMove(s, move)) return 0;
+  const x = s.cells[move[0]], y = s.cells[move[1]];
+  const victim = y ? (types[typeOf(y)].value || 0) : 1, attacker = types[typeOf(x)].value || 0;
+  return 100 + 10 * victim - attacker + (y ? 0 : 50);
+}
+
+// The chess evaluation, in centipawns for `player`: material, pieces toward
+// the centre, pawns forward, and the royal kept home while the opponent
+// has a Queen's worth of pieces, then brought toward the centre.
+export function chessEvaluation(s, player) {
+  const r = s.board.chess, types = r.types, cells = s.cells;
+  const rows = r.rows, cols = r.cols;
+  let heavy = [0, 0, 0];   // material other than pawns, by owner
+  for (let sq = 0; sq < cells.length; sq++) {
+    const x = cells[sq];
+    if (x && !types[typeOf(x)].pawn) heavy[ownerOf(x)] += types[typeOf(x)].value || 0;
+  }
+  let score = s.turn === player ? 10 : -10;   // the move is worth something
+  for (let sq = 0; sq < cells.length; sq++) {
+    const x = cells[sq];
+    if (!x) continue;
+    const owner = ownerOf(x), type = types[typeOf(x)];
+    const col = r.col[sq], row = r.row[sq];
+    const rank = owner === WHITE ? row : rows - 1 - row;   // 0: the owner's first
+    const centre = Math.min(col, cols - 1 - col) + Math.min(row, rows - 1 - row);
+    let v = 100 * (type.value || 0);
+    if (type.royal) v += heavy[other(owner)] >= 9 ? -15 * rank : 8 * centre;
+    else if (type.pawn) v += 6 * Math.max(0, rank - 1) + (rank >= rows - 3 ? 20 * (rank - rows + 4) : 0);
+    else v += 4 * centre;
+    score += owner === player ? v : -v;
+  }
+  return score;
+}
+
 export function chessGame(v) {
   const fifty = v.fiftyMoves ?? 100;
   const repetition = v.repetition || 0;
@@ -132,6 +200,7 @@ export function chessGame(v) {
   const inCheck = v.inCheck || rulesInCheck;
   const play = v.play || playMove;
   const notate = v.notation || notation;
+  const ab = typeof v.alphaBeta === "object" ? v.alphaBeta : {};
 
   function startTurn(s) {
     if (v.drawPly && !(v.drawPly.skip && v.drawPly.skip(s))) {
@@ -287,7 +356,7 @@ export function chessGame(v) {
     title: v.title,
     url: v.url,
     players,
-    options: v.options || {},
+    options: v.alphaBeta ? { ...(v.options || {}), ai: AI_OPTION } : v.options || {},
     ...(v.colorSchemes !== null ? { colorSchemes: v.colorSchemes || BOARD_SCHEMES } : {}),
     // Promotion buttons name the piece: "Promote to Queen".
     moveLabel(s, move) {
@@ -319,6 +388,7 @@ export function chessGame(v) {
       };
       const hand = emptyHand(board);
       if (hand) s.hand = hand;
+      if (v.alphaBeta) s.ai = opts.ai;
       if (v.init) v.init(s, opts);
       if (repetition) s.history = [positionKey(s)];
       if (v.setupPly && !v.setupPly.done(s)) s.phase = "setup";
@@ -380,6 +450,16 @@ export function chessGame(v) {
         })),
       }));
     },
+
+    ...(v.alphaBeta ? {
+      alphaBeta: {
+        enabled: (s) => s.ai !== "mcts",
+        evaluate: (s, player) => chessEvaluation(s, player) + (ab.evaluate ? ab.evaluate(s, player) : 0),
+        key: (s) => positionKey(s) + "|" + s.phase + s.pending + (ab.key ? "|" + ab.key(s) : ""),
+        noisy: noisyMove,
+        order: moveOrder,
+      },
+    } : {}),
 
     piecesOf(s) {
       const types = typesOf(s), out = [];
