@@ -25,6 +25,7 @@
 
 import { randomPlayout, pickWeighted, moveKey, parseMoveKey, replay, CHANCE } from "../engine.js";
 import { shuffle } from "../rng.js";
+import { alphaBeta } from "./alphabeta.js";
 
 // RAVE weights and constants from MoHex (Benzene's Hex engine): a move's
 // AMAF estimate counts for weight = an / (n (1 / RAVE_INITIAL + an /
@@ -213,7 +214,9 @@ function backpropagate(node, winner, owners) {
 // A game may decide some positions itself: game.aiMove(state, { timeMs,
 // iterations, rng }) returns a move, or null to search as usual. With
 // game.amaf the search uses RAVE (see the top of this file), and c defaults
-// to RAVE_C.
+// to RAVE_C. A game with `alphaBeta` hooks is searched by alpha-beta
+// instead (alphabeta.js) where they are enabled, within the same time; an
+// iteration budget is then 100 nodes an iteration.
 export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng = Math.random } = {}) {
   const root = makeNode(game, game.clone(state), null, null, 0);
   if (root.terminal !== null || root.toMove === CHANCE) return null;
@@ -221,6 +224,8 @@ export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng
     const move = game.aiMove(state, { timeMs, iterations, rng });
     if (move != null) return move;
   }
+  const ab = game.alphaBeta;
+  if (ab && (!ab.enabled || ab.enabled(state))) return alphaBeta(game, state, { timeMs, maxNodes: iterations * 100, rng });
   const slots = game.amaf ? game.amaf.owners(root.state).length : 0;
   if (c === undefined) c = slots ? RAVE_C : Math.SQRT2;
   const rave = slots ? { slots, nodes: 1 } : null;

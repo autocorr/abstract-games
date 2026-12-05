@@ -88,6 +88,7 @@ common/
                             log-view.js, which EasyPrivacy blocks (see "Blocked file names")
   ai/
     mcts.js                 generic UCT Monte Carlo tree search over the Game contract
+    alphabeta.js            alpha-beta search for games with an evaluation (chess variants)
     worker.js               module Web Worker that runs searchMove() off the main thread
     player.js               AIPlayer: talks to the worker, falls back to the main thread
 games/
