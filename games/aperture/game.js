@@ -371,6 +371,7 @@ const base = chessGame({
   play,
   notation: moveNotation,
   reasons: { stalemate: (loser) => `${loser} is stalemated.` },
+  alphaBeta: { key: (s) => `${s.portals[WHITE]},${s.portals[BLACK]},${s.epPawn}` },
   // Each portal: its square tinted in its color, and a ring.
   positionMarkers(s) {
     const out = [];

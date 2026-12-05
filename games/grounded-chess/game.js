@@ -90,6 +90,8 @@ const flipDelta = (s, x) => {
   return isDark(s, x) ? -1 : 1;
 };
 
+const darkSafety = (n) => (n <= 1 ? -150 : n === 2 ? -50 : 0);
+
 const base = chessGame({
   id: "grounded-chess",
   title: "Grounded Chess",
@@ -113,6 +115,8 @@ const base = chessGame({
   afterMove(s) {
     return darkCount(s, other(s.turn)) ? null : { winner: s.turn, reason: "grounded" };
   },
+  // The AI: a player down to one or two dark pieces is in danger.
+  alphaBeta: { evaluate: (s, player) => darkSafety(darkCount(s, player)) - darkSafety(darkCount(s, other(player))) },
   reasons: {
     grounded: (loser) => `${loser} has no dark piece left.`,
   },
