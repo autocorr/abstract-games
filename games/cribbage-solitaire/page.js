@@ -4,8 +4,7 @@
 // right) around the rules in rules.js.
 //
 // Cards are drawn as in spheniscine's browser version: nearly square, rank
-// and suit the same size, and every card you cannot play greyed. The scoring
-// table in the turn card lights what the stack scores as it stands.
+// and suit the same size, and every card you cannot play greyed.
 //
 // New game deals only deals that the solver (solver.js) wins.
 //
@@ -19,7 +18,7 @@
 // loss and then winning turns it into a win. Best is the highest final score.
 
 import {
-  GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, scoreStack, scoringName,
+  GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, scoringName,
 } from "./rules.js";
 import { CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS } from "../../common/cards/faces.js";
 import { ASPECT, STRIP, cardSvg } from "./cards.js";
@@ -67,17 +66,6 @@ function saveSettings(settings) {
   }
 }
 
-// The scoring table: a row for each way to score, lit while the stack scores it.
-const SCORING_ROWS = [
-  { label: "Jack first", points: "+2", lit: (p) => p.kind === "heels" },
-  { label: "Fifteen", points: "+2", lit: (p) => p.kind === "15" },
-  { label: "Thirty-one", points: "+2", lit: (p) => p.kind === "31" },
-  { label: "Pair", points: "+2", lit: (p) => p.kind === "set" && p.n === 2 },
-  { label: "Three of a kind", points: "+6", lit: (p) => p.kind === "set" && p.n === 3 },
-  { label: "Four of a kind", points: "+12", lit: (p) => p.kind === "set" && p.n === 4 },
-  { label: "Run of 3 to 7", points: "+1 a card", lit: (p) => p.kind === "run", run: true },
-];
-
 export function mountCribbageSolitaire(root = document.body) {
   const settings = loadSettings();
   const persist = () => saveSettings(settings);
@@ -116,17 +104,10 @@ export function mountCribbageSolitaire(root = document.body) {
   ui.wins = stat("Wins", "Deals won, of deals decided");
   ui.best = stat("Best", "Highest score at the end of a deal");
   ui.track = h("div", { class: "cs-track" }, h("div", { class: "cs-track-fill" }));
-  ui.scoring = SCORING_ROWS.map((row) => {
-    const label = h("td", {}, row.label);
-    const points = h("td", {}, row.points);
-    return { row, label, points, node: h("tr", {}, label, points) };
-  });
-  ui.table2 = h("table", { class: "cs-scoring", "aria-label": "Scoring" }, h("tbody", {}, ...ui.scoring.map((r) => r.node)));
   ui.status = h("div", { class: "status", "aria-live": "polite" });
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Game" },
     h("div", { class: "cs-stats" }, ui.score.node, ui.left.node, ui.wins.node, ui.best.node),
     ui.track,
-    ui.table2,
     ui.status,
     h("div", { class: "turn-buttons" },
       h("button", { class: "btn", onclick: () => start() }, "New game"),
@@ -343,13 +324,6 @@ export function mountCribbageSolitaire(root = document.body) {
     ui.best.value.textContent = settings.best === null ? "—" : String(settings.best);
     ui.track.style.setProperty("--cs-progress", String(Math.min(1, s.score / GOAL)));
     ui.track.classList.toggle("won", isWon(s));
-    const scored = scoreStack(s.stack);
-    for (const r of ui.scoring) {
-      const p = scored.find(r.row.lit);
-      r.node.classList.toggle("lit", !!p);
-      r.label.textContent = p && r.row.run ? `Run of ${p.n}` : r.row.label;
-      r.points.textContent = p && r.row.run ? `+${p.points}` : r.row.points;
-    }
     const nodes = [];
     if (isOver(s)) {
       nodes.push(h("div", { class: "verdict" }, h("b", {}, isWon(s) ? `You win with ${s.score} points!` : `All cards played: ${s.score} points.`)));
