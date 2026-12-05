@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {
   CELLS, COLUMNS, DECK_SIZE, HOMES, autoplay, canCollect, canLift, canMove, cardName, cardsAt, collect, collectCell,
   collected, dealDeck, fitsOn, hasMoves, homeFor, makeDeck, move, newGame, randomDeal, runStart, safeHome, targets,
-} from "../games/shenzhen-solitaire/rules.js";
-import { solve } from "../games/shenzhen-solitaire/solver.js";
+} from "../games/shenzhen/rules.js";
+import { solve } from "../games/shenzhen/solver.js";
 import { seededRng } from "../common/rng.js";
-import * as registered from "../games/shenzhen-solitaire/game.js";
+import * as registered from "../games/shenzhen/game.js";
 
 // A card from text: "5D" (5 of Dots), "3B", "9C", "R1"-"R3" (Dragons), "F".
 const c = (t) => (t === "F" ? { suit: "F", n: 1 } : t[0] === "R" ? { suit: "R", n: Number(t[1]) } : { suit: t[1], n: Number(t[0]) });

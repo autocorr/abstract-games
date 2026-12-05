@@ -1,4 +1,4 @@
-// Shenzhen Solitaire: the rules, with no DOM. A card is { id, suit, n }, in
+// Shenzhen: the rules, with no DOM. A card is { id, suit, n }, in
 // the terms of the Mahjong tiles it shows (common/mahjong/art.js): suit "D"
 // (Dots), "B" (Bamboo) or "C" (Characters) with n 1-9; "R", a Dragon, with n
 // 1 (Red), 2 (Green) or 3 (White); or "F", the Flower. id 0-39 lets the page

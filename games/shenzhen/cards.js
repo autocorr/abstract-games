@@ -1,4 +1,4 @@
-// Shenzhen Solitaire: the cards, drawn as SVG with the Mahjong tile art of
+// Shenzhen: the cards, drawn as SVG with the Mahjong tile art of
 // common/mahjong/art.js in one of its tile styles, and the landing-page
 // thumbnail.
 //

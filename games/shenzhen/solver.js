@@ -1,4 +1,4 @@
-// Shenzhen Solitaire: a solver, so that the page deals only games that can
+// Shenzhen: a solver, so that the page deals only games that can
 // be won. It plays the rules of rules.js on a compact copy of a game, for
 // speed: each card is a number (the numbered cards 0-26, nine to a suit in
 // the order Dots, Bamboo, Characters; the Dragons 27-29; the Flower 30),

@@ -1,4 +1,4 @@
-// Shenzhen Solitaire: the page. Builds the usual game page layout (the free
+// Shenzhen: the page. Builds the usual game page layout (the free
 // cells, the Dragon buttons, the Flower's place and the foundations over the
 // eight columns, with the deal number and Undo under them, on the left; the
 // gutter with the turn card, Setup and Rules on the right) around the rules
@@ -24,8 +24,8 @@ import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
 import { games } from "../../games.js";
 
-const ID = "shenzhen-solitaire";
-const TITLE = "Shenzhen Solitaire";
+const ID = "shenzhen";
+const TITLE = "Shenzhen";
 const STORAGE_KEY = `abstract-games:${ID}`;
 const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
