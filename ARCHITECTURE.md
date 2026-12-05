@@ -66,7 +66,7 @@ common/
     game.js                 chessGame(variant): a whole Game from a rules spec and hooks
   mahjong/
     art.js                  Mahjong tile faces as SVG and the tile styles (Mahjong Solitaire,
-                            Shenzhen Solitaire)
+                            Shenzhen)
   words/                    word lists for the word games (see "Word lists")
     dawg.js                 loadDawg(), hasWord(), letter-by-letter walks over a packed DAWG
     words.dawg.gz           every word a player may make (SCOWL 70, filtered)
