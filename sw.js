@@ -89,6 +89,7 @@ const FILES = [
   "games/cliques/index.html",
   "games/coffeehouse/game.js",
   "games/coffeehouse/index.html",
+  "games/cribbage-solitaire/cards.js",
   "games/cribbage-solitaire/game.js",
   "games/cribbage-solitaire/index.html",
   "games/cribbage-solitaire/page.js",

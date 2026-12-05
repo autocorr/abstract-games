@@ -3,6 +3,10 @@
 // and Undo on the left; the gutter with the turn card, Setup and Rules on the
 // right) around the rules in rules.js.
 //
+// Cards are drawn as in spheniscine's browser version: nearly square, rank
+// and suit the same size, and every card you cannot play greyed. The scoring
+// table in the turn card lights what the stack scores as it stands.
+//
 // Tap the last card of a column to play it onto the stack. When no card fits,
 // tap the stack, New stack, or any column's last card, which starts a new
 // stack and plays it. Every card is face up, so Undo takes back any play.
@@ -14,11 +18,10 @@
 
 import {
   GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, randomDeal,
-  scoringName,
+  scoreStack, scoringName,
 } from "./rules.js";
-import {
-  ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, cardSvg,
-} from "../../common/cards/faces.js";
+import { CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS } from "../../common/cards/faces.js";
+import { ASPECT, STRIP, cardSvg } from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -33,7 +36,7 @@ const MAX_CARD_W = 110;
 const MIN_CARD_W = 30;
 const BAR_PX = 44;
 const MOVE_MS = 200;
-const ROWS = (PER_COLUMN - 1) * INDEX_STRIP + 1;   // a full column's height, in card heights
+const ROWS = (PER_COLUMN - 1) * STRIP + 1;   // a full column's height, in card heights
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -62,7 +65,16 @@ function saveSettings(settings) {
   }
 }
 
-const describe = (scored) => scored.map((p) => `${scoringName(p)} for ${p.points}`).join(", ");
+// The scoring table: a row for each way to score, lit while the stack scores it.
+const SCORING_ROWS = [
+  { label: "Jack first", points: "+2", lit: (p) => p.kind === "heels" },
+  { label: "Fifteen", points: "+2", lit: (p) => p.kind === "15" },
+  { label: "Thirty-one", points: "+2", lit: (p) => p.kind === "31" },
+  { label: "Pair", points: "+2", lit: (p) => p.kind === "set" && p.n === 2 },
+  { label: "Three of a kind", points: "+6", lit: (p) => p.kind === "set" && p.n === 3 },
+  { label: "Four of a kind", points: "+12", lit: (p) => p.kind === "set" && p.n === 4 },
+  { label: "Run of 3 to 7", points: "+1 a card", lit: (p) => p.kind === "run", run: true },
+];
 
 export function mountCribbageSolitaire(root = document.body) {
   const settings = loadSettings();
@@ -72,9 +84,8 @@ export function mountCribbageSolitaire(root = document.body) {
   const wideQuery = window.matchMedia(WIDE_QUERY);
 
   let s = null;              // the rules state
-  let history = [];          // { state, message } before each play or new stack
+  let history = [];          // states before each play or new stack
   let result = null;         // "win" or "loss" once the game has counted
-  let message = "";          // what the last play scored
   let metrics = null;        // { w, gap, wide } from the last fit
 
   // ---- DOM ----
@@ -103,10 +114,17 @@ export function mountCribbageSolitaire(root = document.body) {
   ui.wins = stat("Wins", "Deals won, of deals decided");
   ui.best = stat("Best", "Highest score at the end of a deal");
   ui.track = h("div", { class: "cs-track" }, h("div", { class: "cs-track-fill" }));
+  ui.scoring = SCORING_ROWS.map((row) => {
+    const label = h("td", {}, row.label);
+    const points = h("td", {}, row.points);
+    return { row, label, points, node: h("tr", {}, label, points) };
+  });
+  ui.table2 = h("table", { class: "cs-scoring", "aria-label": "Scoring" }, h("tbody", {}, ...ui.scoring.map((r) => r.node)));
   ui.status = h("div", { class: "status", "aria-live": "polite" });
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Game" },
     h("div", { class: "cs-stats" }, ui.score.node, ui.left.node, ui.wins.node, ui.best.node),
     ui.track,
+    ui.table2,
     ui.status,
     h("div", { class: "turn-buttons" },
       h("button", { class: "btn", onclick: () => start() }, "New game"),
@@ -135,7 +153,6 @@ export function mountCribbageSolitaire(root = document.body) {
     s = newGame(deal);
     history = [];
     result = null;
-    message = "";
     render();
   }
 
@@ -143,9 +160,8 @@ export function mountCribbageSolitaire(root = document.body) {
   // where they were. `change` returns what was scored, if anything.
   function step(change) {
     const snap = snapshot();
-    history.push({ state: structuredClone(s), message });
+    history.push(structuredClone(s));
     const scored = change() ?? [];
-    message = describe(scored);
     record();
     render();
     animate(snap);
@@ -186,7 +202,7 @@ export function mountCribbageSolitaire(root = document.body) {
   function onUndo() {
     if (!history.length) return;
     const snap = snapshot();
-    ({ state: s, message } = history.pop());
+    s = history.pop();
     render();
     animate(snap);
   }
@@ -241,7 +257,7 @@ export function mountCribbageSolitaire(root = document.body) {
     const top = ui.table.querySelector(".cs-stack [data-id]:last-of-type");
     if (!top) return;
     const total = scored.reduce((t, p) => t + p.points, 0);
-    const node = h("div", { class: "cs-popup", "aria-hidden": "true", style: `left: ${top.offsetLeft}px; top: ${top.offsetTop + top.offsetHeight * 0.45}px` },
+    const node = h("div", { class: "cs-popup", "aria-hidden": "true", style: `left: ${top.offsetLeft}px; top: ${top.offsetTop + top.offsetHeight * STRIP}px` },
       h("b", {}, `+${total}`), h("span", {}, scored.map(scoringName).join(", ")));
     top.parentNode.append(node);
     if (reducedMotion()) {
@@ -264,8 +280,8 @@ export function mountCribbageSolitaire(root = document.body) {
 
   // ---- rendering ----
 
-  const face = (card) => cardSvg(card, settings.cards, settings.suitColors, "cs-face");
-  const top = (r) => `top: ${r * INDEX_STRIP * metrics.w * ASPECT}px`;
+  const face = (card, grey = false) => cardSvg(card, settings.cards, settings.suitColors, grey);
+  const top = (r) => `top: ${r * STRIP * metrics.w * ASPECT}px`;
 
   function columnNode(c) {
     const col = s.columns[c];
@@ -274,14 +290,14 @@ export function mountCribbageSolitaire(root = document.body) {
     col.forEach((card, r) => {
       const attrs = { class: "cs-card", style: top(r), "data-id": card.id };
       if (r < col.length - 1) {
-        node.append(h("div", { ...attrs, "aria-label": cardName(card) }, face(card)));
+        node.append(h("div", { ...attrs, "aria-label": cardName(card) }, face(card, true)));
         return;
       }
       const fits = canPlay(s, c) || mustGo(s);
       node.append(h("button", {
-        type: "button", ...attrs, "data-col": c, class: `cs-card${fits ? "" : " blocked"}`,
+        type: "button", ...attrs, "data-col": c,
         "aria-label": `Play the ${cardName(card)}${fits ? "" : " (over 31)"}`,
-      }, face(card)));
+      }, face(card, !fits)));
     });
     return node;
   }
@@ -325,8 +341,14 @@ export function mountCribbageSolitaire(root = document.body) {
     ui.best.value.textContent = settings.best === null ? "—" : String(settings.best);
     ui.track.style.setProperty("--cs-progress", String(Math.min(1, s.score / GOAL)));
     ui.track.classList.toggle("won", isWon(s));
+    const scored = scoreStack(s.stack);
+    for (const r of ui.scoring) {
+      const p = scored.find(r.row.lit);
+      r.node.classList.toggle("lit", !!p);
+      r.label.textContent = p && r.row.run ? `Run of ${p.n}` : r.row.label;
+      r.points.textContent = p && r.row.run ? `+${p.points}` : r.row.points;
+    }
     const nodes = [];
-    if (message) nodes.push(h("span", {}, `${message}.`));
     if (isOver(s)) {
       nodes.push(h("div", { class: "verdict" }, h("b", {}, isWon(s) ? `You win with ${s.score} points!` : `All cards played: ${s.score} points.`)));
     } else if (isWon(s)) {
