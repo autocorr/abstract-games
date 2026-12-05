@@ -150,6 +150,14 @@ export function flowerMark(cls = "sz-mark") {
   return svg;
 }
 
+// 深圳, "Shenzhen", written top to bottom in faint ink, as a whole <svg>:
+// it stands in the Dragon buttons' place on a phone.
+export function nameMark(cls = "sz-name") {
+  const svg = svgEl("svg", { viewBox: "0 0 30 100", class: cls, "aria-hidden": "true" });
+  svg.append(text(15, 42, 22, "currentColor", "深", CJK), text(15, 72, 22, "currentColor", "圳", CJK));
+  return svg;
+}
+
 // The landing-page thumbnail: four columns of cards.
 export function thumbnail(svg, style = DEFAULT_TILE_STYLE) {
   const card = (suit, n) => ({ suit, n });

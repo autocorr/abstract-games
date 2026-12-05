@@ -17,7 +17,7 @@ import {
   collected, hasMoves, homeFor, isCollected, isDragon, move, newGame, randomDeal, runStart, targets,
 } from "./rules.js";
 import {
-  ASPECT, DEFAULT_TILE_STYLE, INDEX_STRIP, TILE_STYLES, cardSvg, dragonSvg, flowerMark,
+  ASPECT, DEFAULT_TILE_STYLE, INDEX_STRIP, TILE_STYLES, cardSvg, dragonSvg, flowerMark, nameMark,
 } from "./cards.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
@@ -507,10 +507,10 @@ export function mountShenzhen(root = document.body) {
       class: "sz-pile", "data-pile": "home", "data-i": i,
       "aria-label": `Foundation ${i + 1}: ${pile.length ? cardName(pile[pile.length - 1]) : "empty"}`,
     }, h("div", { class: "sz-slot sz-home" }), ...pile.map((card) => cardNode(card, {}, false))));
-    // A phone keeps the Dragon buttons in the bar and marks their place
-    // here with a dotted line.
+    // A phone keeps the Dragon buttons in the bar and writes the game's
+    // name, 深圳, in their place.
     const wide = metrics?.wide ?? true;
-    const between = wide ? dragonButtons() : h("div", { class: "sz-divider", "aria-hidden": "true" });
+    const between = wide ? dragonButtons() : nameMark();
     ui.top.replaceChildren(...cells, between, flower, ...homes);
     ui.barDragons.replaceChildren(...(wide ? [] : [dragonButtons()]));
   }
