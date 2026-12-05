@@ -94,7 +94,6 @@ const FILES = [
   "games/cribbage-solitaire/index.html",
   "games/cribbage-solitaire/page.js",
   "games/cribbage-solitaire/rules.js",
-  "games/cribbage-solitaire/solver.js",
   "games/depletion/game.js",
   "games/depletion/index.html",
   "games/depletion/regions.js",

@@ -10,7 +10,7 @@
 
 import { dealDeck, last } from "../../common/cards/waste.js";
 
-export { DEALS, cardName, randomDeal } from "../../common/cards/waste.js";
+export { cardName, randomDeal } from "../../common/cards/waste.js";
 
 export const COLUMNS = 4;
 export const PER_COLUMN = 13;

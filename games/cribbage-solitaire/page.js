@@ -3,10 +3,8 @@
 // and Undo on the left; the gutter with the turn card, Setup and Rules on the
 // right) around the rules in rules.js.
 //
-// Cards are drawn as in spheniscine's browser version: nearly square, rank
+// Cards are drawn as in spheniscine's browser version: square, rank
 // and suit the same size, and every card you cannot play greyed.
-//
-// New game deals only deals that the solver (solver.js) wins.
 //
 // Tap the last card of a column to play it onto the stack. When no card fits,
 // tap the stack, New stack, or any column's last card, which starts a new
@@ -18,11 +16,11 @@
 // loss and then winning turns it into a win. Best is the highest final score.
 
 import {
-  GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, scoringName,
+  GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, randomDeal,
+  scoringName,
 } from "./rules.js";
 import { CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS } from "../../common/cards/faces.js";
 import { ASPECT, STRIP, cardSvg } from "./cards.js";
-import { winnableDeal } from "./solver.js";
 import { h, section } from "../../common/ui/dom.js";
 import { choiceRow } from "../../common/ui/setup.js";
 import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
@@ -33,7 +31,7 @@ const TITLE = "Cribbage Solitaire";
 const STORAGE_KEY = `abstract-games:${ID}`;
 const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
-const MAX_CARD_W = 110;
+const MAX_CARD_W = 88;
 const MIN_CARD_W = 30;
 const BAR_PX = 44;
 const MOVE_MS = 200;
@@ -132,7 +130,7 @@ export function mountCribbageSolitaire(root = document.body) {
 
   // ---- play ----
 
-  function start(deal = winnableDeal()) {
+  function start(deal = randomDeal()) {
     s = newGame(deal);
     history = [];
     result = null;
@@ -358,7 +356,7 @@ export function mountCribbageSolitaire(root = document.body) {
     const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
     const availH = Math.floor(vh - top - chromeY - below);
     if (availW <= 0 || availH <= 0) return null;
-    const gap = Math.round(Math.max(4, Math.min(12, availW / 60)));
+    const gap = Math.round(Math.max(3, Math.min(8, availW / 90)));
     // Five columns, with a double gap before the stack.
     const byW = (availW - 5 * gap) / 5;
     const byH = (availH - BAR_PX - gap) / (ROWS * ASPECT);

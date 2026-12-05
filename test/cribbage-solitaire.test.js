@@ -5,9 +5,6 @@ import {
   scoreStack, scoringName, value,
 } from "../games/cribbage-solitaire/rules.js";
 import * as registered from "../games/cribbage-solitaire/game.js";
-import { pushScores, solve, winnableDeal } from "../games/cribbage-solitaire/solver.js";
-import { seededRng } from "../common/rng.js";
-import { DEALS } from "../games/cribbage-solitaire/rules.js";
 
 const card = (rank, suit = "S") => ({ rank, suit });
 const stack = (...ranks) => ranks.map((r, i) => card(r, "SHDC"[i % 4]));
@@ -112,72 +109,3 @@ test("the registry module exports the rules and a thumbnail", () => {
   assert.equal(typeof registered.newGame, "function");
 });
 
-// Play a solver line through the rules.
-function replay(s, line) {
-  for (const m of line) {
-    if (m === "go") go(s);
-    else play(s, m);
-  }
-  return s;
-}
-
-test("the solver's winning lines follow the rules and reach 61", () => {
-  let won = 0;
-  for (let n = 1; n <= 10; n++) {
-    const line = solve(newGame(n));
-    if (!line) continue;
-    won++;
-    assert.ok(isWon(replay(newGame(n), line)), `deal ${n}`);
-  }
-  assert.ok(won >= 5, `the solver wins most deals (${won} of 10)`);
-});
-
-test("the solver finds no line past what a deal allows", () => {
-  // Near the end of a game, a target far above the score is out of reach.
-  const s = newGame(3);
-  while (cardsLeft(s) > 8) {
-    if (mustGo(s)) go(s);
-    else play(s, playable(s)[0]);
-  }
-  assert.equal(solve(s, { target: s.score + 100 }), null);
-  const line = solve(s, { target: s.score });
-  assert.deepEqual(line, []);
-});
-
-test("the solver plays on from a game in progress", () => {
-  const s = newGame(5);
-  for (let k = 0; k < 10; k++) {
-    if (mustGo(s)) go(s);
-    else play(s, playable(s)[0]);
-  }
-  const line = solve(s, { target: s.score + 10 });
-  assert.ok(line, "ten more points are within reach");
-  const before = s.score;
-  assert.ok(replay(s, line).score >= before + 10);
-});
-
-test("winnable deals are deals the solver wins", () => {
-  let k = 0;
-  const rng = () => [0.25, 0.5][k++ % 2];
-  const n = winnableDeal(rng);
-  assert.ok(Number.isInteger(n) && n >= 1 && n <= DEALS);
-  assert.ok(solve(newGame(n)));
-});
-
-test("the solver scores stacks as the rules do", () => {
-  const rng = seededRng(11);
-  for (let k = 0; k < 5000; k++) {
-    // A random stack of up to 31, from ranks drawn small enough to make long runs and sets.
-    const top = 1 + Math.floor(rng() * 13);
-    const ranks = [];
-    let total = 0;
-    for (;;) {
-      const r = 1 + Math.floor(rng() * top);
-      if (total + value(card(r)) > LIMIT || ranks.filter((x) => x === r).length === 4) break;
-      ranks.push(r);
-      total += value(card(r));
-    }
-    const expected = ranks.map((_, i) => points(stack(...ranks.slice(0, i + 1))));
-    assert.deepEqual(pushScores(ranks), expected, ranks.join(","));
-  }
-});
