@@ -27,8 +27,9 @@ const now = () => (typeof performance !== "undefined" ? performance.now() : Date
 
 const MATE = 1000000;
 const MAX_PLY = 128;
-// Past this many entries the transposition table starts again.
-const TT_MAX = 500000;
+// Past this many entries the transposition table starts again: about 213
+// bytes an entry (a chess key of 80 characters), so about 21 MB.
+const TT_MAX = 100000;
 const EXACT = 0, LOWER = 1, UPPER = 2;
 
 class Timeout extends Error {}
