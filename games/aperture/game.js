@@ -20,7 +20,9 @@
 // portals too: en passant is open on the square a double step passed over,
 // and takes the pawn that made it. Castling is as in chess, but no portal
 // may stand between the King and the Rook or on their destinations;
-// castling leaves the portal on the King's square. Stalemate loses; 50
+// castling leaves the portal on the King's square. Castling is entered as
+// the King's move onto its own Rook: through a portal the King may reach
+// its castling square by an ordinary move. Stalemate loses; 50
 // moves each without a capture or pawn move draw.
 //
 // Swap (pie rule, common/swap.js, optional, off by default): after White's
@@ -52,6 +54,7 @@ const RULES = {
     { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
     { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
   ],
+  castleMove: "rook",
   stalemate: "loss",
 };
 
@@ -158,8 +161,8 @@ function castlingMoves(s, player, out, seen) {
     if (def.clear.some((sq) => cells[sq] || isPortal(s, sq))) continue;
     if (isPortal(s, def.kingTo) || isPortal(s, def.rookTo)) continue;
     if (def.pass.some((sq) => attacked(s, sq, enemy))) continue;   // includes the start
-    seen.add(def.king * cells.length + def.kingTo);
-    out.push([def.king, def.kingTo]);
+    seen.add(def.king * cells.length + def.rook);
+    out.push([def.king, def.rook]);
   }
 }
 
