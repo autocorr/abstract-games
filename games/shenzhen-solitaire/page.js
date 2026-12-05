@@ -88,7 +88,9 @@ export function mountShenzhen(root = document.body) {
   ui.table = h("div", { class: "sz-table" });
   ui.dealNo = h("span", { class: "sz-deal" });
   ui.undo = h("button", { type: "button", class: "btn", onclick: onUndo }, "Undo");
-  ui.bar = h("div", { class: "sz-bar" }, ui.dealNo, ui.undo);
+  // On a phone the Dragon buttons sit in the bar, beside Undo.
+  ui.barDragons = h("div", { class: "sz-bar-dragons" });
+  ui.bar = h("div", { class: "sz-bar" }, ui.dealNo, h("div", { class: "sz-bar-end" }, ui.barDragons, ui.undo));
   ui.tableWrap = h("div", { class: "board-wrap sz-wrap", onclick: onClick, onpointerdown: onPointerDown },
     ui.top, ui.table, ui.bar);
   ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
@@ -505,7 +507,12 @@ export function mountShenzhen(root = document.body) {
       class: "sz-pile", "data-pile": "home", "data-i": i,
       "aria-label": `Foundation ${i + 1}: ${pile.length ? cardName(pile[pile.length - 1]) : "empty"}`,
     }, h("div", { class: "sz-slot sz-home" }), ...pile.map((card) => cardNode(card, {}, false))));
-    ui.top.replaceChildren(...cells, dragonButtons(), flower, ...homes);
+    // A phone keeps the Dragon buttons in the bar and marks their place
+    // here with a dotted line.
+    const wide = metrics?.wide ?? true;
+    const between = wide ? dragonButtons() : h("div", { class: "sz-divider", "aria-hidden": "true" });
+    ui.top.replaceChildren(...cells, between, flower, ...homes);
+    ui.barDragons.replaceChildren(...(wide ? [] : [dragonButtons()]));
   }
 
   function renderBoard() {
