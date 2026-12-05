@@ -5,7 +5,8 @@ import {
   scoreStack, scoringName, value,
 } from "../games/cribbage-solitaire/rules.js";
 import * as registered from "../games/cribbage-solitaire/game.js";
-import { solve, winnableDeal } from "../games/cribbage-solitaire/solver.js";
+import { pushScores, solve, winnableDeal } from "../games/cribbage-solitaire/solver.js";
+import { seededRng } from "../common/rng.js";
 import { DEALS } from "../games/cribbage-solitaire/rules.js";
 
 const card = (rank, suit = "S") => ({ rank, suit });
@@ -161,4 +162,22 @@ test("winnable deals are deals the solver wins", () => {
   const n = winnableDeal(rng);
   assert.ok(Number.isInteger(n) && n >= 1 && n <= DEALS);
   assert.ok(solve(newGame(n)));
+});
+
+test("the solver scores stacks as the rules do", () => {
+  const rng = seededRng(11);
+  for (let k = 0; k < 5000; k++) {
+    // A random stack of up to 31, from ranks drawn small enough to make long runs and sets.
+    const top = 1 + Math.floor(rng() * 13);
+    const ranks = [];
+    let total = 0;
+    for (;;) {
+      const r = 1 + Math.floor(rng() * top);
+      if (total + value(card(r)) > LIMIT || ranks.filter((x) => x === r).length === 4) break;
+      ranks.push(r);
+      total += value(card(r));
+    }
+    const expected = ranks.map((_, i) => points(stack(...ranks.slice(0, i + 1))));
+    assert.deepEqual(pushScores(ranks), expected, ranks.join(","));
+  }
 });
