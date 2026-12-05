@@ -705,3 +705,8 @@ the list matches. Click Cache again after an update to store the new files.
 5. Add `test/<id>.test.js` with rule tests.
 6. Run `node .tools/scripts/offline_files.mjs` to add its files to the
    offline cache, then `npm test`.
+7. Check the AI's memory: `node .tools/scripts/ai_memory.mjs <id>` runs a
+   30 s search (MCTS with the game's playouts, or alpha-beta) in a 50 MB
+   heap, the target for any game. The tree's budget (see "AI") covers
+   MCTS's nodes, but not what a game's own `playout`, `aiMove` or state
+   allocates and keeps; a failure means that needs trimming.

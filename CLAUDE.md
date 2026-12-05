@@ -14,6 +14,9 @@ Static site of abstract strategy games: plain HTML + native ES modules, no build
   plays in a sandboxed iframe:
   `node .tools/scripts/bundle.mjs <game id> [out.html]`,
   `uv run --project .tools python .tools/scripts/check_bundle.py <out.html> [out.png]`
+- When implementing a new game, check that its AI (playouts and search)
+  stays within roughly 50 MB: `node .tools/scripts/ai_memory.mjs <game id>`
+  (a 30 s search in a 50 MB heap; `all` checks every game).
 - After adding, renaming or removing a site file, regenerate the service
   worker's offline file list: `node .tools/scripts/offline_files.mjs`
   (`npm test` fails until it matches).
