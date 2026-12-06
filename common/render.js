@@ -11,7 +11,8 @@
 // asks for). Rules never see it; piece shadows and labels stay upright.
 //
 // Boards with look "lichess" (see square.js) are drawn as Lichess draws a
-// chessboard: no border, slightly rounded corners, rank numbers and file
+// chessboard: no border, slightly rounded corners (on each of board.parts,
+// [{ minX, minY, maxX, maxY }], if given), rank numbers and file
 // letters inset in the edge squares in the opposite square colour, the
 // selected square filled dark green, and move targets as green dots (empty
 // squares) or green corners (captures), under the pieces.
@@ -184,11 +185,13 @@ export function createRenderer(svg) {
     defs.append(dest, capture);
     const lichess = board.look === "lichess";
     if (lichess) {
-      const { minX, minY, maxX, maxY } = board.bounds;
+      // Each part (board.parts, default the whole board) gets rounded corners.
       const clip = svgEl("clipPath", { id: clipId });
-      clip.appendChild(svgEl("rect", {
-        x: minX, y: minY, width: maxX - minX, height: maxY - minY, rx: CORNER_RADIUS * u,
-      }));
+      for (const { minX, minY, maxX, maxY } of board.parts || [board.bounds]) {
+        clip.appendChild(svgEl("rect", {
+          x: minX, y: minY, width: maxX - minX, height: maxY - minY, rx: CORNER_RADIUS * u,
+        }));
+      }
       defs.appendChild(clip);
     }
     svg.appendChild(defs);
@@ -334,8 +337,10 @@ export function createRenderer(svg) {
 
   // Lichess-style coordinates: rank numbers in the top-left corner of the
   // first file's squares, file letters in the bottom-right corner of the
-  // first rank's, each in the other square colour. Not drawn on a rotated
-  // board, where those corners would be on the wrong sides.
+  // first rank's, each in the other square colour. A cell's tags.rankLabel
+  // and tags.fileLabel, when given, replace these (null: none), e.g. for
+  // several boards drawn as one. Not drawn on a rotated board, where those
+  // corners would be on the wrong sides.
   function drawCoords() {
     layers.coords.replaceChildren();
     coordNodes = [];
@@ -344,8 +349,10 @@ export function createRenderer(svg) {
     for (const c of board.cells) {
       const { col, row } = c.coord, name = c.tags.name;
       const labels = [];
-      if (col === 0) labels.push([name.slice(1), -0.45, -0.45, "start", "hanging"]);
-      if (row === 0) labels.push([name[0], 0.45, 0.43, "end", "auto"]);
+      const rank = c.tags.rankLabel !== undefined ? c.tags.rankLabel : col === 0 ? name.slice(1) : null;
+      const file = c.tags.fileLabel !== undefined ? c.tags.fileLabel : row === 0 ? name[0] : null;
+      if (rank !== null) labels.push([rank, -0.45, -0.45, "start", "hanging"]);
+      if (file !== null) labels.push([file, 0.45, 0.43, "end", "auto"]);
       for (const [text, dx, dy, anchor, baseline] of labels) {
         const t = svgEl("text", {
           "font-size": LABEL_PX, "text-anchor": anchor, "dominant-baseline": baseline,

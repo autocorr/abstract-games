@@ -183,6 +183,14 @@ function checkGame(entry, game, mine) {
       for (const scheme of Object.values(game.colorSchemes || {})) {
         for (const cell of board.cells) assert.equal(typeof scheme.cellFill(cell), "string");
       }
+      // Layouts arrange the same cells.
+      for (const view of game.layouts ? game.layouts(board) : []) {
+        assert.ok(view.size === board.size && view.unit > 0 && view.viewBox, "a layout needs size, unit and viewBox");
+        view.cells.forEach((c, id) => {
+          assert.equal(c.id, id);
+          assert.equal(c.tags.name, board.cells[id].tags.name, "a layout's cells match the board's");
+        });
+      }
     });
 
     test(`${label}: initial position`, () => {
