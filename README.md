@@ -3,35 +3,6 @@
 Browser-playable versions of original abstract strategy board games, hosted on
 GitHub Pages at <https://autocorr.github.io/abstract-games/>.
 
-## Games
-
-- [Filament](games/filament/)
-- [Depletion](games/depletion/)
-- [Determinant](games/determinant/)
-- [Cliques](games/cliques/)
-- [Liquefaction](games/liquefaction/)
-- [Nucleation](games/nucleation/)
-- [Bivalent](games/bivalent/)
-- [Wavefunction Collapse](games/wavefunction-collapse/)
-- [Zone Y](games/zone-y/)
-- [Tunneling](games/tunneling/)
-- [Broadcast](games/broadcast/)
-- [Shaolin King](games/shaolin-king/)
-- [Lottery Chess](games/lottery-chess/)
-- [Grounded Chess](games/grounded-chess/)
-- [Successive Chess](games/successive-chess/)
-- [Hemisphere](games/hemisphere/)
-- [Buoyancy](games/buoyancy-draw/)
-- [Roost](games/roost/)
-- [Projection](games/projection/)
-
-## Other games
-
-Traditional games and games by other designers, listed in their own section
-of the main page:
-
-- [Backgammon](games/backgammon/)
-
 ## Running locally
 
 The site is plain static files using native ES modules, with no build step.
