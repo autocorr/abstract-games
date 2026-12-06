@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ataxx</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Originally developed in 1990 as an arcade game, <i>Ataxx</i> by Dave Crummack &amp; Craig Galley can easily be played as a boardgame.
+    <i>Ataxx</i> excites by presenting players with a clear dilemma: either slowly build up your own groups or strike quickly to flip your opponent's stones to your own color.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 7×7 board, using one of 20 layouts chosen in Setup, or one chosen at random.
+    Most layouts contain impassable gray <i>walls</i>.
+    The board begins with white stones in the upper-left and lower-right corners and black stones in the upper-right and lower-left corners (4 stones total).
+    Decide who will move first.
+    The first player takes the white stones (“White”) and the second player takes the black stones (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>extend</i> or <i>jump</i> with one of your stones, and then <i>flip</i> any neighboring enemy stones.
+    If you cannot move you must pass.
+    A space one square away from a stone touches it orthogonally or diagonally; a space two squares away lies on the ring just beyond those.
+  </p>
+  <p>
+    <b>Extend:</b> Place a new stone on a vacant space one square away from a friendly stone.
+  </p>
+  <p>
+    <b>Jump:</b> Move one of your stones on the board to a vacant space two squares away, hopping over any obstacle (stone or wall).
+    The space it leaves becomes vacant.
+  </p>
+  <p>
+    <b>Flip:</b> After an extension or a jump, all enemy stones next to the occupied space are replaced with stones of your color.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    The game ends when either (<b>1</b>) the board is full, (<b>2</b>) one player has no remaining pieces, or (<b>3</b>) a position on the board has been repeated three times.
+    It also ends if neither player can move.
+    Count the number of pieces you have on the board.
+    If you have more pieces than your opponent, you win.
+    If you have the same number, you tie and the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
