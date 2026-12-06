@@ -30,7 +30,7 @@ const PLAYERS = {
 
 // The board in the book's cyan with gray walls, and a dark night version.
 const colorSchemes = {
-  light: { name: "Light", cellFill: () => "#1dbde6", wall: "#7d7d7d" },
+  day: { name: "Day", cellFill: () => "#1dbde6", wall: "#7d7d7d" },
   night: { name: "Night", cellFill: () => "#2c4a7c", wall: "#101a2e" },
 };
 const FLIPPED = "#ffe600";   // the ring on a stone that changed color
@@ -300,11 +300,11 @@ const game = {
   },
 
   piecesOf(s, style, scheme) {
-    const wall = (scheme || colorSchemes.light).wall;
+    const wall = (scheme || colorSchemes.day).wall;
     const out = [];
     s.cells.forEach((v, id) => {
       if (v === WALL) out.push({ id, player: null, fill: wall, tile: true });
-      else if (v) out.push({ id, player: v });
+      else if (v) out.push({ id, player: v, shadow: false });
     });
     return out;
   },
