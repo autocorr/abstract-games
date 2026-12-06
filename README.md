@@ -1,6 +1,6 @@
 # Abstract Games
 
-Playable browser versions of original abstract strategy board games, hosted on
+Browser-playable versions of original abstract strategy board games, hosted on
 GitHub Pages at <https://autocorr.github.io/abstract-games/>.
 
 ## Games
