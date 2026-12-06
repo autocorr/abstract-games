@@ -248,6 +248,15 @@ export const games = [
     path: "games/coffeehouse/",
     module: "games/coffeehouse/game.js",
   },
+  {
+    id: "los-alamos-bughouse",
+    other: true,
+    title: "Los Alamos Bughouse",
+    board: "Two 6×6 chessboards",
+    blurb: "Bughouse for two on two boards of Los Alamos Chess, mirror images of each other. You play one color on both and move on either board; pieces you capture go into your hand to drop on the other board. Checkmate either King to win.",
+    path: "games/los-alamos-bughouse/",
+    module: "games/los-alamos-bughouse/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
