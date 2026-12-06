@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Benedict Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<body>
+
+<template id="rules">
+  <p>
+    In W. D. Troyka's <i>Benedict Chess</i>, there is no capturing: instead, the enemy pieces a move attacks change sides.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move a piece to an empty square, and then <i>flip</i> every enemy piece it attacks.
+  </p>
+  <p>
+    <b>Move:</b> Pieces move as in <i>Chess</i>, but <b>there is no capturing</b>.
+    A Pawn never moves diagonally, and there is no en passant.
+  </p>
+  <p>
+    <b>Flip:</b> After your move, every enemy piece that the moved piece attacks, as it would capture in <i>Chess</i>, becomes one of yours.
+    Only the piece that moved flips pieces; your other pieces do not.
+    A Pawn attacks the two squares diagonally ahead of it, and a promoted Pawn flips as the piece it becomes.
+    A flipped Pawn moves toward its new owner's far rank.
+  </p>
+  <p>
+    <b>Castling:</b> There is no check, so you may castle out of, through or into attack.
+    When you castle, only the King flips pieces.
+    You may not castle with a Rook that has been flipped, even if it was flipped back.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by flipping the enemy King.
+    If you have no legal move, the game is a draw.
+    The game is also a draw after 50 moves each without a Pawn move, or when the same position occurs three times.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    Bring your pieces out to attack enemy pieces, and build a presence near the enemy King as soon as you can.
+    Flipping your opponent's Pawns early is not as good as it looks: they cannot capture, so they shield the pieces behind them from being flipped.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
