@@ -1,0 +1,99 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import game, { links, longestChain, chainOf } from "../games/hamiltonian-chess/game.js";
+import { newGame } from "../common/engine.js";
+import { pieceCode, ownerOf, typeOf, WHITE, BLACK } from "../common/chess/rules.js";
+
+const sq = (board, name) => board.cells.find((c) => c.tags.name === name).id;
+const name = (board, id) => board.cells[id].tags.name;
+const toMove = (s, m) => m.split("-").map((n) => sq(s.board, n));
+const play = (s, ...ms) => { for (const m of ms) game.applyMove(s, toMove(s, m)); };
+
+// A position after placing: { e1: "wK", e8: "bR", ... }, `turn` to move.
+function position(pieces, { turn = WHITE } = {}) {
+  const s = newGame(game, {});
+  s.cells.fill(0);
+  s.hand.fill(0);
+  for (const [at, code] of Object.entries(pieces)) {
+    if (!code) continue;
+    s.cells[sq(s.board, at)] = pieceCode(s.board.chess.byKey[code.slice(1)], code[0] === "w" ? WHITE : BLACK);
+  }
+  s.turn = turn;
+  return game.refresh(s);
+}
+
+// The position in the original rules: White has a circuit, Black a path.
+const DIAGRAM = {
+  e2: "wK", d1: "wQ", b3: "wR", f6: "wR", b8: "wB", a6: "wB", g3: "wN", e4: "wN",
+  h6: "bK", d5: "bQ", h7: "bR", a5: "bR", e3: "bB", b1: "bB", e7: "bN", a3: "bN",
+};
+const chainNames = (s, p) => chainOf(s, p).squares.map((id) => name(s.board, id));
+
+test("players place each other's pieces, White first, then White moves", () => {
+  const s = newGame(game, {});
+  assert.equal(game.toMove(s), WHITE);
+  const moves = game.legalMoves(s);
+  assert.equal(moves.length, 5 * 64);
+  // White's placements are of Black's pieces.
+  game.applyMove(s, moves[0]);
+  assert.equal(ownerOf(s.cells[moves[0][1]]), BLACK);
+  assert.equal(game.toMove(s), BLACK);
+  for (let i = 1; i < 16; i++) {
+    const m = game.legalMoves(s)[0];
+    const placer = game.toMove(s);
+    game.applyMove(s, m);
+    assert.equal(ownerOf(s.cells[m[1]]), 3 - placer);
+    if (game.outcome(s)) return;   // a chain at the last placement
+  }
+  assert.equal(game.toMove(s), WHITE);
+  assert.equal(s.cells.filter((x) => x).length, 16);
+  assert.deepEqual(game.hands(s), []);
+  assert.ok(game.legalMoves(s).every((m) => m[0] < s.board.size));
+});
+
+test("chains follow attacks, in the direction of the attacker", () => {
+  const s = position(DIAGRAM);
+  const white = chainOf(s, WHITE), black = chainOf(s, BLACK);
+  assert.equal(white.circuit, true);
+  assert.equal(white.squares.length, 8);
+  assert.equal(black.circuit, false);
+  assert.deepEqual(chainNames(s, BLACK), ["e3", "h6", "h7", "e7", "d5", "a5", "a3", "b1"]);
+  // Only from a Bishop to a King, not back: b1 attacks nothing of Black's.
+  const { squares, out } = links(s, BLACK);
+  assert.equal(out[squares.indexOf(sq(s.board, "b1"))], 0);
+  assert.equal(longestChain(out), 8);
+});
+
+test("a move that makes a chain wins; both chains draw", () => {
+  // The diagram, but with Black's Rook on a4 and White's on f5: no chains.
+  const s = position({ ...DIAGRAM, a5: undefined, a4: "bR", f6: undefined, f5: "wR" });
+  assert.equal(chainOf(s, BLACK), null);
+  assert.equal(chainOf(s, WHITE), null);
+  assert.equal(game.outcome(s), null);
+  // Black's Rook back to a5 restores Black's path.
+  s.turn = BLACK;
+  game.refresh(s);
+  play(s, "a4-a5");
+  assert.deepEqual(game.outcome(s), { winner: BLACK });
+  assert.equal(s.reason, "chain");
+  assert.ok(game.outcomeLines(s, game.outcome(s), null)[0].startsWith("Black's path: e3–h6"));
+
+  // White's Rook back to f6 completes White's circuit, with Black's path there.
+  const d = position({ ...DIAGRAM, f6: undefined, f5: "wR" });
+  assert.equal(chainOf(d, WHITE), null);
+  play(d, "f5-f6");
+  assert.deepEqual(game.outcome(d), { winner: 0 });
+  // Both chains are outlined.
+  assert.equal(game.markers(d).filter((m) => m.kind === "square").length, 16);
+});
+
+test("the King is an ordinary piece, and one piece left wins", () => {
+  const s = position({ a1: "wR", h2: "wN", a8: "bK", h8: "bN", c2: "bB" });
+  play(s, "a1-a8");   // captures the King: the game goes on
+  assert.equal(game.outcome(s), null);
+  // Capturing the Bishop leaves Black one piece, a chain: Black wins.
+  const t = position({ a1: "wR", h2: "wN", e4: "wB", c2: "bB", h8: "bN" });
+  play(t, "e4-c2");
+  assert.deepEqual(game.outcome(t), { winner: BLACK });
+  assert.deepEqual(game.outcomeLines(t, game.outcome(t), null), ["Black has one piece left."]);
+});
