@@ -100,6 +100,8 @@ const FILES = [
   "games/depletion/regions.js",
   "games/determinant/game.js",
   "games/determinant/index.html",
+  "games/duplex/game.js",
+  "games/duplex/index.html",
   "games/filament/boards.js",
   "games/filament/game.js",
   "games/filament/index.html",
