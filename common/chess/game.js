@@ -237,7 +237,7 @@ export function chessGame(v) {
       s.reason = end.reason;
       return;
     }
-    if (!s.board.chess.check && s.royal[s.turn] < 0) {
+    if (!s.board.chess.check && s.board.chess.royals && s.royal[s.turn] < 0) {
       s.winner = other(s.turn);
       s.reason = "royal";
       return;

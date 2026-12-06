@@ -35,7 +35,8 @@
 //             "rook": the royal's move onto its own castler, for royals that
 //             could otherwise move to kingTo
 //   check:    true (default): no move may leave the mover's royal attacked;
-//             false: royals may be captured, which wins
+//             false: royals may be captured, which wins (unless no type
+//             is royal)
 //   stalemate: "draw" (default) or "loss" for the player without a move
 //   drops:    type keys a player may hold in hand and drop, in display
 //             order (e.g. ["P", "N", "B", "R", "Q"]); default none
@@ -99,6 +100,7 @@ export function attachRules(board, spec) {
     castleMove: spec.castleMove || "king",
     castleTurns: spec.castleTurns !== false,
     check: spec.check !== false,
+    royals: types.some((t) => t && t.royal),
     stalemate: spec.stalemate || "draw",
     rows, cols,
     col: board.cells.map((c) => c.coord.col),
