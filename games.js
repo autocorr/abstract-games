@@ -256,6 +256,15 @@ export const games = [
     path: "games/coffeehouse/",
     module: "games/coffeehouse/game.js",
   },
+  {
+    id: "ataxx",
+    other: true,
+    title: "Ataxx",
+    board: "7×7 square grid with walls",
+    blurb: "Place a new stone next to one of yours, or jump a stone two squares away. Either way, every enemy stone next to where you land turns to your color. You win if you have more stones when the board is full.",
+    path: "games/ataxx/",
+    module: "games/ataxx/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
