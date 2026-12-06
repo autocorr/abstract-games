@@ -257,6 +257,15 @@ export const games = [
     module: "games/coffeehouse/game.js",
   },
   {
+    id: "benedict-chess",
+    other: true,
+    title: "Benedict Chess",
+    board: "Chessboard",
+    blurb: "Chess without captures: after you move a piece, every enemy piece it attacks changes to your color. You win by flipping the enemy King.",
+    path: "games/benedict-chess/",
+    module: "games/benedict-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
