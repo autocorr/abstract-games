@@ -259,7 +259,11 @@ function checkGame(entry, game, mine) {
           }
           moves.push(move);
           if (game.markers) {
-            for (const m of game.markers(state, move, lastInfo)) assert.ok(m.id >= 0 && m.id < state.board.size);
+            for (const style of Object.keys(game.pieceStyles || { default: 0 })) {
+              for (const m of game.markers(state, move, lastInfo, style)) {
+                for (const id of m.ids || [m.id]) assert.ok(id >= 0 && id < state.board.size);
+              }
+            }
           }
           if (game.positionMarkers) {
             for (const m of game.positionMarkers(state)) assert.ok(m.id >= 0 && m.id < state.board.size);

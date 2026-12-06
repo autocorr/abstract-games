@@ -101,7 +101,7 @@ export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onSch
   }
   if (game.pieceStyles) {
     const choices = Object.entries(game.pieceStyles).map(([value, s]) => ({ value, label: s.name }));
-    node.append(choiceRow("Pieces", choices, settings.pieceStyle, onPieceStyle).node);
+    node.append(choiceRow(game.pieceStylesLabel || "Pieces", choices, settings.pieceStyle, onPieceStyle).node);
   }
   // Labels on the pieces (game.pieceLabels names them) can be hidden.
   if (game.pieceLabels) {

@@ -527,7 +527,10 @@ export function createRenderer(svg) {
   //           (hatched cell), "square" (cell outline, default highlight
   //           colour), "tint" (cell filled with a translucent colour, by
   //           default Lichess's last-move green) and "check" (red glow over
-  //           the cell, as Lichess shows a King in check).
+  //           the cell, as Lichess shows a King in check), and "path" (a line
+//           through the centres of cells `ids`, in order: color, width in
+//           cells (default 0.06), casing: a colour drawn wider beneath it,
+//           closed: back to the first; id is the first of ids).
   // selected: cell ids in the current partial move
   // targets:  cell ids that would extend the partial move (Lichess boards:
   //           green dots, or corners on an occupied cell)
@@ -551,6 +554,15 @@ export function createRenderer(svg) {
         layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: m.color || LAST_TINT }));
       } else if (m.kind === "check") {
         layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: `url(#${glowId})` }));
+      } else if (m.kind === "path") {
+        const points = pointsAttr(m.ids.map((id) => [board.cells[id].x, board.cells[id].y]));
+        const width = (m.width || 0.06) * u, tag = m.closed ? "polygon" : "polyline";
+        for (const [stroke, w] of [[m.casing, width + 0.05 * u], [m.color || HIGHLIGHT, width]]) {
+          if (!stroke) continue;
+          layers.highlights.appendChild(svgEl(tag, {
+            points, fill: "none", stroke, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round",
+          }));
+        }
       }
     }
     const lichess = board.look === "lichess";

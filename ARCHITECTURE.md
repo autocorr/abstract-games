@@ -253,7 +253,8 @@ export default {
                                     //   no new game; Hide by default) for optional decor
   pieceStyles,                      // e.g. { bars: { name: "Bars" }, discs: { name: "Discs" } }:
                                     //   Setup offers them as "Pieces" (saved, no new game; the
-                                    //   first is the default) and piecesOf gets the key
+                                    //   first is the default) and piecesOf and markers get the key
+  pieceStylesLabel,                 // e.g. "Links": the Setup row's label in place of "Pieces"
   pieceLabels,                      // e.g. "Group sizes": the pieces carry labels, and Setup
                                     //   offers Show / Hide for them (saved, no new game)
   pieceLabelsDefault,               // "off": the labels start hidden (default "on")
@@ -287,14 +288,17 @@ export default {
                                     //   label on it or at (labelX, labelY); stroke: its outline
                                     //   width; tile: true shades the whole cell in the piece's
                                     //   colour (e.g. a neutral piece with a fill)
-  markers(state, move, info),       // -> [{ id, kind, color?, y?, size? }] for the last move. Over
+  markers(state, move, info, style), // -> [{ id, kind, color?, y?, size? }] for the last move. Over
                                     //   pieces: "ring" (size: diameter in cells, default 0.52;
                                     //   color: its stroke, which also draws it on an empty cell)
                                     //   | "dot" | "target" (y: cells below the centre, level
                                     //   on screen); under pieces: "shade" (hatched
                                     //   cell), "square" (cell outline), "tint" (translucent
                                     //   fill, by default Lichess's last-move green), "check"
-                                    //   (Lichess's red glow over the cell)
+                                    //   (Lichess's red glow over the cell), "path" ({ ids,
+                                    //   color, width?, casing?, closed? }: a line through the
+                                    //   cells' centres; id: the first of ids); style: the
+                                    //   pieceStyles key
   positionMarkers(state),           // -> markers that are part of the position, not the last
                                     //   move (e.g. Aperture's portals): the landing-page
                                     //   thumbnail draws these; markers() should include them

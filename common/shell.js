@@ -506,7 +506,7 @@ export function mount(game, { root = document.body } = {}) {
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
-      markers: lastMove === undefined ? [] : game.markers ? game.markers(state, lastMove, lastInfo) : defaultMarkers(),
+      markers: lastMove === undefined ? [] : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers(),
       selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
       targets,
     });
