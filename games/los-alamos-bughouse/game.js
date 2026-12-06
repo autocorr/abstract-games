@@ -319,10 +319,10 @@ function evaluate(s, player) {
   return score;
 }
 
-// The board colors, with the pockets in a shade between the squares'.
-const POCKET_FILLS = { brown: "#d9c4a2", blue: "#c3ccd2" };
+// The board colors, with the pockets light gray.
+const POCKET_FILL = "#d9d9d9";
 const COLOR_SCHEMES = Object.fromEntries(Object.entries(BOARD_SCHEMES).map(([key, scheme]) => [key, {
-  ...scheme, cellFill: (cell) => (cell.tags.pocket ? POCKET_FILLS[key] : scheme.cellFill(cell)),
+  ...scheme, cellFill: (cell) => (cell.tags.pocket ? POCKET_FILL : scheme.cellFill(cell)),
 }]));
 
 const inner = chessGame({
