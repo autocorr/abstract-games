@@ -17,20 +17,31 @@
 // instead of moving, by Crazyhouse's rules (a Pawn not on the first or last
 // rank; a drop may give check or mate but not leave your King in check).
 // If you are in check on a board, you must answer it there; checkmating
-// either King wins. Stalemate (no move on either board) draws, as does
-// threefold repetition, counting positions across captures and drops (the
-// position includes the hands); there is no fifty-move rule.
+// either King wins. Stalemate (no move on either board) draws, as do 50
+// moves each without a capture or Pawn move (or Pawn drop) on either board,
+// and threefold repetition, counting positions across captures and drops
+// (the position includes the hands).
 //
-// One board holds both: cells 0..35 are the left board, 36..71 the right,
-// at grid columns 0..5 and 8..13, so that no ray or Knight leap crosses the
-// gap. Each board has its own piece types (keys "LP" ... on the left, "RP"
-// ... on the right), so each has its own hand slots; promoted pieces are
-// types of their own (keys "LPQ" ...) that go back to hand as Pawns.
+// One board holds both, and the hands: cells 0..35 are the left board,
+// 36..71 the right, at grid columns 0..5 and 8..13, so that no ray or
+// Knight leap crosses the gap; cells 72..87 are the hands' slots ("pockets",
+// one per player, board and piece), drawn beside their board, far off the
+// grid. Each board has its own piece types (keys "LP" ... on the left, "RP"
+// ... on the right), so each has its own hand in rules.js; promoted pieces
+// are types of their own (keys "LPQ" ...) that go back to hand as Pawns.
 // rules.js keeps one royal square per player in s.royal: s.kings holds one
 // such array per board, and s.royal points at a board's while its moves
 // are generated or played.
+//
+// Inside, a drop is rules.js's [hand slot, to], with the slot an id past
+// the board's cells; the game's moves name the pocket cell instead
+// ([pocket, to]), so a drop is played by clicking a pocket and a square.
+//
+// Two layouts (see game.layouts): the boards side by side with each hand
+// in a row above or below its board, or stacked, the left board on top,
+// with each hand as a 2x2 block beside its board.
 
-import { chessGame, BOARD_SCHEMES } from "../../common/chess/game.js";
+import { chessGame, BOARD_SCHEMES, pieceImage, positionKey } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, KNIGHT, pawn } from "../../common/chess/movement.js";
 import { makeBoard, attachGrid } from "../../common/board/graph.js";
 import { DIRS8 } from "../../common/board/square.js";
@@ -44,6 +55,7 @@ const SIDES = ["L", "R"];
 const N = 6;          // squares per side of a board
 const GAP_COLS = 2;   // grid columns between the boards (more than a Knight's reach)
 const GAP = 0.5;      // drawn gap between the boards, in squares
+const POCKET_GAP = 0.25;   // drawn gap between a board and its hands
 const FILES = "abcdef";
 
 const BASE = [
@@ -70,36 +82,108 @@ const RULES = {
   drops: [LEFT, RIGHT].flatMap((side) => HELD.map((key) => SIDES[side] + key)),
 };
 
-// The two boards as one: the left board's file letters run F..A from the
-// left in capitals, the right board's a..f; a1 and A1 (the squares beside
-// the gap) are dark.
-function createBoard() {
-  const specs = [];
-  for (const side of [LEFT, RIGHT]) {
-    for (let row = 0; row < N; row++) {
-      for (let i = 0; i < N; i++) {
-        const file = side === LEFT ? N - 1 - i : i;   // 0 = a
-        const x = side === LEFT ? i : N + GAP + i, y = N - 1 - row;
-        const name = (side === LEFT ? FILES[file].toUpperCase() : FILES[file]) + (row + 1);
-        specs.push({
-          x, y,
-          poly: [[x - 0.5, y - 0.5], [x + 0.5, y - 0.5], [x + 0.5, y + 0.5], [x - 0.5, y + 0.5]],
-          coord: { col: side === LEFT ? i : N + GAP_COLS + i, row },
-          tags: { name, dark: (file + row) % 2 === 0, side, file },
-        });
-      }
-    }
-  }
-  const board = makeBoard(specs, { pad: 0 });
-  board.cols = 2 * N + GAP_COLS;
-  board.rows = N;
+const typeIndex = (key) => RULES.types.findIndex((t) => t.key === key) + 1;
+const TYPE_COUNT = RULES.types.length + 1;   // rules.js's types, with null at 0
+const SQUARES = 2 * N * N;
+
+// The cells in id order: each board's squares by rank, then the pockets.
+const SQUARE_CELLS = [LEFT, RIGHT].flatMap((side) =>
+  Array.from({ length: N * N }, (_, j) => ({ side, row: Math.floor(j / N), i: j % N })));
+const POCKET_CELLS = [LEFT, RIGHT].flatMap((side) =>
+  [WHITE, BLACK].flatMap((player) => HELD.map((key, k) => ({ side, player, key, k }))));
+
+// Cell centres in each layout. Wide: the boards side by side, each hand a
+// row of four above (Black's) or below (White's) its board. Tall: the left
+// board above the right, each hand a 2x2 block to the right of its board,
+// Black's at the top.
+const PLACE = {
+  wide: {
+    square: ({ side, row, i }) => [side * (N + GAP) + i, N - 1 - row],
+    pocket: ({ side, player, k }) => [side * (N + GAP) + 1 + k, player === BLACK ? -1 - POCKET_GAP : N + POCKET_GAP],
+  },
+  tall: {
+    square: ({ side, row, i }) => [i, side * (N + GAP) + N - 1 - row],
+    pocket: ({ side, player, k }) => [N + POCKET_GAP + (k % 2), side * (N + GAP) + (player === BLACK ? 0 : N - 2) + Math.floor(k / 2)],
+  },
+};
+
+const square = (x, y) => [[x - 0.5, y - 0.5], [x + 0.5, y - 0.5], [x + 0.5, y + 0.5], [x - 0.5, y + 0.5]];
+
+// Cell tags, shared by both layouts. Squares: the left board's file letters
+// run F..A from the left in capitals, the right board's a..f; a1 and A1
+// (the squares beside the gap) are dark; rank numbers on each board's first
+// column. Pockets: pocket (the slot's player, board and type).
+const TAGS = [
+  ...SQUARE_CELLS.map(({ side, row, i }) => {
+    const file = side === LEFT ? N - 1 - i : i;   // 0 = a
+    const name = (side === LEFT ? FILES[file].toUpperCase() : FILES[file]) + (row + 1);
+    return { name, dark: (file + row) % 2 === 0, side, file, rankLabel: i === 0 ? String(row + 1) : null, part: side };
+  }),
+  ...POCKET_CELLS.map(({ side, player, key }) => ({
+    name: `${player === WHITE ? "White" : "Black"} ${SIDES[side]}${key} in hand`, side: -1, pocket: { side, player, key },
+    rankLabel: null, fileLabel: null, part: `${side}${player}`,
+  })),
+];
+
+// The cells of a layout, ids in order; `coord` places them on the rules'
+// grid (pockets far off it).
+function specs(layout) {
+  const place = PLACE[layout];
+  return [
+    ...SQUARE_CELLS.map((c, id) => {
+      const [x, y] = place.square(c);
+      return { x, y, poly: square(x, y), coord: { col: c.side === LEFT ? c.i : N + GAP_COLS + c.i, row: c.row }, tags: TAGS[id] };
+    }),
+    ...POCKET_CELLS.map((c, j) => {
+      const [x, y] = place.pocket(c), id = SQUARES + j;
+      return { x, y, poly: square(x, y), coord: { col: 100 + 10 * id, row: 100 }, tags: TAGS[id] };
+    }),
+  ];
+}
+
+// Lichess look, with rounded corners on each board and each hand.
+function dress(board) {
   board.grid = false;
   board.look = "lichess";
+  const parts = new Map();
+  for (const c of board.cells) {
+    const b = parts.get(c.tags.part) || { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (const [x, y] of c.poly) {
+      b.minX = Math.min(b.minX, x); b.minY = Math.min(b.minY, y);
+      b.maxX = Math.max(b.maxX, x); b.maxY = Math.max(b.maxY, y);
+    }
+    parts.set(c.tags.part, b);
+  }
+  board.parts = [...parts.values()];
+  return board;
+}
+
+function createBoard() {
+  const board = dress(makeBoard(specs("wide"), { pad: 0 }));
+  board.cols = 2 * N + GAP_COLS;
+  board.rows = N;
   attachGrid(board, DIRS8,
     (c) => (Array.isArray(c) ? c.join(",") : `${c.col},${c.row}`),
     (c, [dc, dr]) => [c.col + dc, c.row + dr]);
   board.side = board.cells.map((c) => c.tags.side);
+  // Pocket cell <-> rules.js hand slot (board.size + its hand index).
+  board.slotOfPocket = {};
+  board.pocketOfSlot = {};
+  POCKET_CELLS.forEach(({ side, player, key }, j) => {
+    const slot = board.size + (player - 1) * TYPE_COUNT + typeIndex(SIDES[side] + key);
+    board.slotOfPocket[SQUARES + j] = slot;
+    board.pocketOfSlot[slot] = SQUARES + j;
+  });
   return board;
+}
+
+// The layouts: the board itself (wide) and the stacked arrangement.
+const layoutCache = new WeakMap();
+function layouts(board) {
+  if (!layoutCache.has(board)) {
+    layoutCache.set(board, [board, dress(makeBoard(specs("tall"), { neighbours: board.neighbours, pad: 0 }))]);
+  }
+  return layoutCache.get(board);
 }
 
 // White's first rank across both boards (Black's mirrors it): R N K Q N R
@@ -150,11 +234,10 @@ export function inCheck(s, player) {
 }
 
 // Play the move on its board; a capture goes to the capturer's hand for
-// the other board, a promoted piece as a Pawn. s.clock counts every ply, so
-// that repetition (which forgets positions before a clock reset) spans
-// captures and drops.
+// the other board, a promoted piece as a Pawn. s.clock, the fifty-move
+// count, is reset by a capture or Pawn move (or Pawn drop) on either board.
 function play(s, move) {
-  const side = sideOf(s, move), clock = s.clock;
+  const side = sideOf(s, move);
   s.royal = s.kings[side];
   const info = playMove(s, move);
   s.royal = NONE;
@@ -162,8 +245,21 @@ function play(s, move) {
     const type = s.board.chess.types[typeOf(info.captured)];
     addToHand(s, s.turn, SIDES[1 - side] + type.base);
   }
-  s.clock = clock + 1;
   return info;
+}
+
+// Threefold repetition over the whole game: with drops, a position can
+// recur after captures and Pawn moves, so (unlike chessGame's rule) the
+// history is never cut. s.seen is a list { key, prev } of the positions
+// after each turn, shared by clones.
+function repeated(s) {
+  s.turn = other(s.turn);   // the position as the next player sees it
+  const key = positionKey(s);
+  s.turn = other(s.turn);
+  s.seen = { key, prev: s.seen };
+  let n = 0;
+  for (let p = s.seen; p; p = p.prev) if (p.key === key) n++;
+  return n >= 3 ? { winner: 0, reason: "repetition" } : null;
 }
 
 // For notation: the board (with its rules attached) with lowercase square
@@ -223,11 +319,17 @@ function evaluate(s, player) {
   return score;
 }
 
-const game = chessGame({
+// The board colors, with the pockets in a shade between the squares'.
+const POCKET_FILLS = { brown: "#d9c4a2", blue: "#c3ccd2" };
+const COLOR_SCHEMES = Object.fromEntries(Object.entries(BOARD_SCHEMES).map(([key, scheme]) => [key, {
+  ...scheme, cellFill: (cell) => (cell.tags.pocket ? POCKET_FILLS[key] : scheme.cellFill(cell)),
+}]));
+
+const inner = chessGame({
   id: "los-alamos-bughouse",
   title: "Los Alamos Bughouse",
   url: import.meta.url,
-  colorSchemes: BOARD_SCHEMES,
+  colorSchemes: COLOR_SCHEMES,
   board: createBoard,
   rules: () => RULES,
   setup: () => SETUP,
@@ -240,13 +342,15 @@ const game = chessGame({
       return k;
     });
     s.royal = NONE;
+    s.seen = { key: positionKey(s), prev: null };
   },
   clone(copy) {
     copy.kings = copy.kings.map((k) => k.slice());
     copy.royal = NONE;
   },
-  fiftyMoves: 0,
-  repetition: 3,
+  repetition: 0,
+  afterMove: repeated,
+  reasons: { repetition: () => "The same position occurred three times." },
   alphaBeta: true,
   moves: bughouseMoves,
   inCheck,
@@ -266,9 +370,42 @@ const game = chessGame({
   },
 });
 
-game.alphaBeta.evaluate = evaluate;
+// Drops between the game's form [pocket, to] and rules.js's [slot, to].
+const outward = (s, m) => (Array.isArray(m) && m[0] >= s.board.size ? [s.board.pocketOfSlot[m[0]], m[1]] : m);
+const inward = (s, m) => (Array.isArray(m) && s.board.slotOfPocket[m[0]] !== undefined ? [s.board.slotOfPocket[m[0]], m[1]] : m);
+
+const game = {
+  ...inner,
+  layouts,
+  legalMoves: (s) => inner.legalMoves(s).map((m) => outward(s, m)),
+  applyMove: (s, m) => inner.applyMove(s, inward(s, m)),
+  moveText: (s, m, info, scheme) => inner.moveText(s, inward(s, m), info, scheme),
+  alphaBeta: {
+    ...inner.alphaBeta,
+    evaluate,
+    noisy: (s, m) => inner.alphaBeta.noisy(s, inward(s, m)),
+    order: (s, m) => inner.alphaBeta.order(s, inward(s, m)),
+  },
+  // The pieces on the boards, and in each pocket its piece (faded when
+  // none is held) with the count held.
+  // A position edited by hand starts the repetition history afresh.
+  refresh(s) {
+    s.seen = { key: positionKey(s), prev: null };
+    return inner.refresh(s);
+  },
+  piecesOf(s) {
+    const out = inner.piecesOf(s);
+    POCKET_CELLS.forEach(({ side, player, key }, j) => {
+      const n = handCount(s, player, typeIndex(SIDES[side] + key));
+      const piece = { id: SQUARES + j, player, image: pieceImage(player, key) };
+      out.push(n ? (n > 1 ? { ...piece, label: String(n) } : piece) : { ...piece, opacity: 0.25 });
+    });
+    return out;
+  },
+};
+delete game.hands;   // the hands are pockets on the board
 
 export default game;
 
 // For tests.
-export const internals = { RULES, SETUP };
+export const internals = { RULES, SETUP, SQUARES, POCKET_CELLS };

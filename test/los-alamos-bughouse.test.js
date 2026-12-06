@@ -113,3 +113,52 @@ test("the AI answers with a legal move", async () => {
   const move = mcts(game, s, { timeMs: 300 });
   assert.ok(game.legalMoves(s).some((m) => String(m) === String(move)));
 });
+
+test("drops are played from a pocket cell beside the board", () => {
+  const s = newGame(game, {});
+  play(s, "e3", "d4", "exd4", "D4");
+  const drop = byText(s, "P@C4");
+  const tags = s.board.cells[drop[0]].tags;
+  assert.ok(drop[0] < s.board.size && tags.pocket);
+  assert.deepEqual(tags.pocket, { side: LEFT, player: WHITE, key: "P" });
+  game.applyMove(s, drop);
+  assert.equal(handCount(s, WHITE, type(s, "LP")), 0);
+  // The pocket shows the piece faded when empty.
+  const pocket = game.piecesOf(s).find((p) => p.id === drop[0]);
+  assert.equal(pocket.opacity, 0.25);
+});
+
+test("50 moves each without a capture or Pawn move on either board draw", () => {
+  const s = position({ a1: "wRK", f6: "bRK", A1: "wLK", F6: "bLK" });
+  s.clock = 98;
+  play(s, "Kb1");
+  assert.equal(game.outcome(s), null);
+  // A Pawn move on the other board would have reset it; a King move doesn't.
+  play(s, "KE6");
+  assert.deepEqual(game.outcome(s), { winner: 0 });
+  assert.equal(s.reason, "fifty");
+  const t = position({ a1: "wRK", f6: "bRK", A1: "wLK", F6: "bLK", B2: "wLP" });
+  t.clock = 98;
+  play(t, "B3");
+  assert.equal(t.clock, 0);
+});
+
+test("threefold repetition draws", () => {
+  const s = position({ a1: "wRK", f6: "bRK", A1: "wLK", F6: "bLK" });
+  const dance = ["Kb1", "Kf5", "Ka1", "Kf6"];
+  for (let i = 0; i < 7; i++) play(s, dance[i % 4]);
+  assert.equal(game.outcome(s), null);
+  play(s, dance[3]);
+  assert.deepEqual(game.outcome(s), { winner: 0 });
+  assert.equal(s.reason, "repetition");
+});
+
+test("the stacked layout arranges the same cells, boards one above the other", () => {
+  const board = game.createBoard({});
+  const [wide, tall] = game.layouts(board);
+  assert.equal(wide, board);
+  const at = (b, n) => b.cells[sq(board, n)];
+  assert.ok(at(wide, "a1").x > at(wide, "A1").x && at(wide, "a1").y === at(wide, "A1").y);
+  assert.ok(at(tall, "a1").y > at(tall, "A1").y + 5 && at(tall, "a1").x === at(tall, "F1").x);
+  assert.equal(tall.parts.length, 6);   // two boards, four hands
+});
