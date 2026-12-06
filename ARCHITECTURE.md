@@ -154,7 +154,11 @@ Wavefunction Collapse's) a chessboard is drawn
 as Lichess draws it: no border, margin or framing panel, slightly rounded
 corners, rank numbers and file letters inset in the edge squares, the
 selected square filled dark green, and move targets as green dots, or green
-corners on a capture. With
+corners on a capture. A board made of several pieces (two boards drawn as
+one) may list them as `board.parts` (`{ minX, minY, maxX, maxY }` each), and
+each gets its own rounded corners; cells may give `tags.rankLabel` and
+`tags.fileLabel` (null for none) in place of the coordinates read from their
+names on the first file and rank. With
 `style: "points"` pieces sit on intersections as in Go: the renderer draws
 `board.lines` and star points (`board.dots`) over a continuous surface, and
 the cells stay as click targets. `starPoints(n)` gives the usual Go layout
@@ -259,6 +263,11 @@ export default {
                                     //   played with Place
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
+  layouts(board),                   // -> [board, ...]: arrangements of the same cells (same
+                                    //   ids, coords and tags; other x, y and polygons) for
+                                    //   display, e.g. boards side by side or stacked; the
+                                    //   shell draws the one that fits largest (the first
+                                    //   unless another is clearly larger)
   piecesOf(state, style, scheme),   // -> [{ id, player, label?, image? }]; default reads state.cells;
                                     //   label: short text on the disc (e.g. a group size), or
                                     //   small in the corner of an image;

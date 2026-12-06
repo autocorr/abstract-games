@@ -3,7 +3,7 @@
 // (board plus a gutter of sections), rendering, move input, AI players,
 // history, undo and the URL hash.
 
-import { createRenderer, viewBoxAspect } from "./render.js";
+import { createRenderer, viewBoxAspect, rotatedViewBox } from "./render.js";
 import { fillsRectangle } from "./board/graph.js";
 import { AIPlayer } from "./ai/player.js";
 import { renderChance } from "./chance-view.js";
@@ -206,7 +206,7 @@ export function mount(game, { root = document.body } = {}) {
     selection = [];
     pending = null;
     errorText = "";
-    if (renderer.board !== board) showBoard(renderer.rotation);
+    if (renderer.board !== displayed()) showBoard(renderer.rotation);
     writeHash(settings.options, line);
     render();
     advance();
@@ -473,15 +473,21 @@ export function mount(game, { root = document.body } = {}) {
     return [];
   }
 
+  // The board as drawn: the board, or with game.layouts the arrangement of
+  // its cells that fitBoard chose.
+  let layout = 0;
+  const displayed = () => (game.layouts ? game.layouts(board)[layout] || board : board);
+
   // (Re)draw the static board at a display rotation (see fitBoard). Boards
   // that do not fill a rectangle (hexagons, diamonds, Cairo patches) are
   // drawn straight on the page; rectangular ones keep a framing panel,
   // except Lichess-style chessboards, which stand on the page as on Lichess.
   function showBoard(rotate) {
-    const decor = (game.boardDecor ? game.boardDecor(board, currentScheme()) : []).filter((d) => !d.optional || settings.decor === "on");
-    renderer.setBoard(board, cellFill(), decor, rotate);
-    const lichess = board.look === "lichess";
-    ui.boardWrap.classList.toggle("frameless", !fillsRectangle(board) || lichess);
+    const shown = displayed();
+    const decor = (game.boardDecor ? game.boardDecor(shown, currentScheme()) : []).filter((d) => !d.optional || settings.decor === "on");
+    renderer.setBoard(shown, cellFill(), decor, rotate);
+    const lichess = shown.look === "lichess";
+    ui.boardWrap.classList.toggle("frameless", !fillsRectangle(shown) || lichess);
     ui.boardWrap.classList.toggle("lichess", lichess);
     lastBoardMax = -1;
   }
@@ -682,6 +688,24 @@ export function mount(game, { root = document.body } = {}) {
       const other = renderer.rotation ? 0 : turn;
       if (scale(other) > ROTATE_GAIN * scale(renderer.rotation)) {
         showBoard(other);
+        render();   // redraws pieces and refits; the hysteresis stops it flipping back
+        return;
+      }
+    }
+
+    // Choose among a game's layouts the one that draws its cells clearly
+    // bigger in the space available (hands take a cell's height each).
+    if (game.layouts) {
+      const views = game.layouts(board);
+      const scale = (b) => {
+        const [, , w, h] = rotatedViewBox(b, 0).split(" ").map(Number);
+        return Math.min(availW / w, availH / (h + shown.length * b.unit)) / b.unit;
+      };
+      let best = layout;
+      views.forEach((b, i) => { if (scale(b) > scale(views[best])) best = i; });
+      if (best !== layout && (!views[layout] || scale(views[best]) > ROTATE_GAIN * scale(views[layout]))) {
+        layout = best;
+        showBoard(0);
         render();   // redraws pieces and refits; the hysteresis stops it flipping back
         return;
       }
