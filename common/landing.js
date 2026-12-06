@@ -2,8 +2,9 @@
 // a thumbnail and a favorite star, in four collapsible sections: Favorites
 // (the starred games' titles as a compact list of links, shown once there is
 // one), Original games, Other games (other: true) and Solitaire and puzzle
-// games (solitaire: true). A starred card stays in its section. A search
-// dialog lists every game by title, with its star. mountLanding() also adds the Theme control and the Cache link of
+// games (solitaire: true), each listed by title whatever the registry's
+// order. A starred card stays in its section. A search dialog lists every
+// game by title, with its star. mountLanding() also adds the Theme control and the Cache link of
 // the footer.
 
 import { createRenderer } from "./render.js";
@@ -49,7 +50,8 @@ async function thumbnail(entry, svg) {
 // the Theme control in #theme, the search dialog (#search, #search-dialog)
 // and the Cache link (#cache, #cache-status) in the footer. Each section
 // collapses, remembering whether it is open.
-export function mountLanding(games) {
+export function mountLanding(registry) {
+  const games = [...registry].sort((a, b) => sortTitle(a).localeCompare(sortTitle(b)));
   const cacheText = document.getElementById("cache-status");
   const showCache = (text) => { cacheText.textContent = text ? `(${text})` : ""; };
   cacheStatus().then(showCache);
@@ -94,7 +96,7 @@ export function mountLanding(games) {
     thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
   }
 
-  // The starred games' titles, in registry order; hidden while there are none.
+  // The starred games' titles, by title; hidden while there are none.
   const showFavorites = () => {
     const starred = games.filter((entry) => favorites.has(entry.id));
     favoritesList.replaceChildren(...starred.map((entry) =>
@@ -121,7 +123,7 @@ export function mountLanding(games) {
 // Enter (or a click) opens the first (or clicked) game. "/" opens it too.
 
 const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle" };
-// Sorted by title, leaving out a leading "The".
+// Games sort by title, leaving out a leading "The".
 const sortTitle = (entry) => entry.title.replace(/^The\s+/i, "");
 
 function mountSearch(games, href, starButton) {
@@ -132,16 +134,14 @@ function mountSearch(games, href, starButton) {
   const empty = dialog.querySelector(".search-empty");
   button.append(searchIcon());
 
-  const rows = [...games]
-    .sort((a, b) => sortTitle(a).localeCompare(sortTitle(b)))
-    .map((entry) => {
-      const kind = SECTION_NAMES[entry.solitaire ? "solitaire" : entry.other ? "other" : "original"];
-      const link = h("a", { href: href(entry) },
-        h("span", { class: "search-title" }, entry.title),
-        h("span", { class: "search-kind" }, entry.board));
-      const node = h("li", {}, link, starButton(entry));
-      return { node, link, text: `${entry.title} ${entry.board} ${kind}`.toLowerCase() };
-    });
+  const rows = games.map((entry) => {
+    const kind = SECTION_NAMES[entry.solitaire ? "solitaire" : entry.other ? "other" : "original"];
+    const link = h("a", { href: href(entry) },
+      h("span", { class: "search-title" }, entry.title),
+      h("span", { class: "search-kind" }, entry.board));
+    const node = h("li", {}, link, starButton(entry));
+    return { node, link, text: `${entry.title} ${entry.board} ${kind}`.toLowerCase() };
+  });
   list.append(...rows.map((r) => r.node));
 
   const filter = () => {
