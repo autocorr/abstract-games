@@ -387,7 +387,7 @@ const game = {
     order: (s, m) => inner.alphaBeta.order(s, inward(s, m)),
   },
   // The pieces on the boards, and in each pocket its piece (faded when
-  // none is held) with the count held.
+  // none is held) with the count held in a badge.
   // A position edited by hand starts the repetition history afresh.
   refresh(s) {
     s.seen = { key: positionKey(s), prev: null };
@@ -398,7 +398,7 @@ const game = {
     POCKET_CELLS.forEach(({ side, player, key }, j) => {
       const n = handCount(s, player, typeIndex(SIDES[side] + key));
       const piece = { id: SQUARES + j, player, image: pieceImage(player, key) };
-      out.push(n ? (n > 1 ? { ...piece, label: String(n) } : piece) : { ...piece, opacity: 0.25 });
+      out.push(n ? { ...piece, badge: String(n) } : { ...piece, opacity: 0.25 });
     });
     return out;
   },
