@@ -124,6 +124,8 @@ const FILES = [
   "games/groups/index.html",
   "games/groups/page.js",
   "games/groups/rules.js",
+  "games/hamiltonian-chess/game.js",
+  "games/hamiltonian-chess/index.html",
   "games/harbor-lights/game.js",
   "games/harbor-lights/index.html",
   "games/harbor-lights/patterns.js",
