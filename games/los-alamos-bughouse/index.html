@@ -19,14 +19,14 @@
 
 <template id="rules">
   <p>
-    <i>Los Alamos Bughouse</i> is <i>Bughouse</i> for two players, played on two boards of <i>Los Alamos Chess</i>, the 6×6 game without Bishops played by one of the first chess programs in 1956.
+    In <i>Los Alamos Bughouse</i>, two players play <i>Bughouse</i> on two boards of <i>Los Alamos Chess</i>, the 6×6 game without Bishops played by one of the first chess programs in 1956.
     You play the same color on both boards, and what you capture on one board you drop on the other.
     All the rules of <i>Chess</i> apply, except as described below.
   </p>
   <h3>To Start</h3>
   <p>
     The right board is set up for <i>Los Alamos Chess</i>: a Rook, Knight, Queen, King, Knight and Rook from <code>a1</code> to <code>f1</code>, and a row of Pawns in front.
-    The left board is its mirror image, with its files lettered in capitals.
+    The left board (the top one, when the boards are stacked) is its mirror image, with its files lettered in capitals.
     Both hands begin empty.
     Decide who will move first.
     The first player takes the white pieces (“White”) on both boards and the second player takes the black pieces (“Black”).
@@ -43,10 +43,10 @@
   <p>
     <b>Captures:</b> <b>A piece you capture goes into your hand for the other board</b>, as a piece of your own color.
     A captured piece that was promoted goes into your hand as a Pawn.
-    Your hand for each board is shown beside it (Black's above, White's below).
+    Your hand for each board is shown beside it, Black's toward the top and White's toward the bottom, with a count on any piece held more than once.
   </p>
   <p>
-    <b>Drop:</b> Instead of moving, put a piece from your hand onto any empty square of its board.
+    <b>Drop:</b> Instead of moving, put a piece from your hand onto any empty square of its board: click it in your hand, then the square.
     A Pawn may not be dropped on the first or last rank.
     A drop may give check or even checkmate.
   </p>
@@ -57,8 +57,8 @@
   <h3>Winning</h3>
   <p>
     You win by checkmating either of your opponent's Kings.
-    If you have no legal move on either board and are not in check, the game is a draw, as it is if the same position occurs three times, counting the pieces in both hands.
-    There is no 50-move rule.
+    If you have no legal move on either board and are not in check, the game is a draw.
+    It is also a draw after 50 moves each without a capture or Pawn move on either board (dropping a Pawn counts as a Pawn move), and when the same position occurs three times, counting the pieces in both hands.
   </p>
 </template>
 
