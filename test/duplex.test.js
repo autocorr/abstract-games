@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { LEFT, RIGHT } from "../games/los-alamos-bughouse/game.js";
+import game, { LEFT, RIGHT } from "../games/duplex/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, dropSlot, handCount, WHITE, BLACK } from "../common/chess/rules.js";
 import { describeMove } from "../common/log.js";

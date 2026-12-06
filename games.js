@@ -127,12 +127,12 @@ export const games = [
     module: "games/grounded-chess/game.js",
   },
   {
-    id: "los-alamos-bughouse",
-    title: "Los Alamos Bughouse",
+    id: "duplex",
+    title: "Duplex",
     board: "Two 6×6 chessboards",
     blurb: "Bughouse for two on two boards of Los Alamos Chess, mirror images of each other. You play one color on both and move on either board; pieces you capture go into your hand to drop on the other board. Checkmate either King to win.",
-    path: "games/los-alamos-bughouse/",
-    module: "games/los-alamos-bughouse/game.js",
+    path: "games/duplex/",
+    module: "games/duplex/game.js",
   },
   {
     id: "successive-chess",

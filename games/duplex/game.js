@@ -1,4 +1,4 @@
-// Los Alamos Bughouse: two-player Bughouse on two Los Alamos Chess boards
+// Duplex: two-player Bughouse on two Los Alamos Chess boards
 // (6x6), shown side by side. Pure: no DOM. The chess and the drops come
 // from common/chess.
 //
@@ -326,8 +326,8 @@ const COLOR_SCHEMES = Object.fromEntries(Object.entries(BOARD_SCHEMES).map(([key
 }]));
 
 const inner = chessGame({
-  id: "los-alamos-bughouse",
-  title: "Los Alamos Bughouse",
+  id: "duplex",
+  title: "Duplex",
   url: import.meta.url,
   colorSchemes: COLOR_SCHEMES,
   board: createBoard,
