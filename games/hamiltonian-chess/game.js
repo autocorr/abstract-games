@@ -35,6 +35,18 @@ const ARMY = { K: 1, Q: 1, R: 2, B: 2, N: 2 };
 
 const CHAIN = "#e8a20c";   // the outline on the squares of a winning chain
 
+// The Links aid: each side's longest chain, shown by tinting squares (green
+// in it, red left out), fading the pieces it leaves out, or a line through
+// it, white for White's and black for Black's (a cased line shows on light
+// and dark squares).
+const LINKED = "rgba(40, 170, 60, 0.5)", UNLINKED = "rgba(215, 45, 35, 0.45)";
+const FADED = 0.4;
+const LINES = {
+  [WHITE]: { color: "#f7f7f5", casing: "rgba(14, 15, 19, 0.85)" },
+  [BLACK]: { color: "#16181d", casing: "rgba(255, 255, 255, 0.85)" },
+};
+const LAST_MOVE = "rgba(20, 85, 30, 0.8)";   // the last move's outline, with tints on
+
 const placing = (s) => s.hand.some((n) => n > 0);
 
 // `player`'s pieces as squares, and for each the mask of the others it
@@ -92,39 +104,51 @@ export function longestChain(out) {
   return best;
 }
 
-// A chain through all of `out` as indices, a circuit if there is one (its
-// last piece attacks its first), else a path; null if there is none.
-export function findChain(out) {
+// The longest chain through `out` as indices ({ order, circuit }): among
+// chains through every piece, a circuit (its last piece attacks its first)
+// if there is one.
+export function bestChain(out) {
   const n = out.length, full = (1 << n) - 1;
   if (n === 1) return { order: [0], circuit: true };
-  let path = null;
+  let best = [], circuit = false;
   const order = [];
-  const walk = (v, mask, start) => {
+  const walk = (v, mask) => {
     order.push(v);
+    if (order.length > best.length) best = order.slice();
     if (mask === full) {
-      if (out[v] & (1 << start)) return true;
-      if (!path) path = order.slice();
+      if (out[v] & (1 << order[0])) {
+        best = order.slice();
+        circuit = true;
+        return true;
+      }
     } else {
       for (let next = out[v] & ~mask; next; next &= next - 1) {
         const u = 31 - Math.clz32(next & -next);
-        if (walk(u, mask | (1 << u), start)) return true;
+        if (walk(u, mask | (1 << u))) return true;
       }
     }
     order.pop();
     return false;
   };
-  for (let start = 0; start < n; start++) {
-    if (walk(start, 1 << start, start)) return { order, circuit: true };
-  }
-  return path ? { order: path, circuit: false } : null;
+  for (let start = 0; start < n && !circuit; start++) walk(start, 1 << start);
+  return { order: best, circuit };
 }
 
-// `player`'s chain as squares ({ squares, circuit }), or null.
-export function chainOf(s, player) {
+// `player`'s longest chain as squares in order ({ squares, circuit,
+// complete }); complete: it takes in every piece of theirs on the board.
+export function longestOf(s, player) {
   const { squares, out } = links(s, player);
-  if (!squares.length) return null;
-  const chain = findChain(out);
-  return chain && { squares: chain.order.map((i) => squares[i]), circuit: chain.circuit };
+  const { order, circuit } = bestChain(out);
+  return { squares: order.map((i) => squares[i]), circuit, complete: order.length === squares.length };
+}
+
+// `player`'s chain through all of their pieces ({ squares, circuit }), or
+// null (the subset DP rules most positions out before the search).
+export function chainOf(s, player) {
+  const { out } = links(s, player);
+  if (!out.length || longestChain(out) < out.length) return null;
+  const { squares, circuit } = longestOf(s, player);
+  return { squares, circuit };
 }
 
 // For the AI, from `player`'s view: how many pieces each side's longest
@@ -194,6 +218,41 @@ const game = chessGame({
 // Alpha-beta only, on chains alone (material means nothing here).
 delete game.options.ai;
 game.alphaBeta.evaluate = evaluate;
+
+// The Links aid in Setup (off by default): a display setting, as piece
+// styles are.
+game.pieceStyles = { off: { name: "Off" }, tints: { name: "Tints" }, fade: { name: "Fade" }, lines: { name: "Lines" } };
+game.pieceStylesLabel = "Links";
+const chains = (s) => [WHITE, BLACK].map((p) => ({ player: p, ...longestOf(s, p) }));
+
+const piecesOf = game.piecesOf;
+game.piecesOf = (s, style) => {
+  const pieces = piecesOf(s);
+  if (style !== "fade") return pieces;
+  const linked = new Set(chains(s).flatMap((c) => c.squares));
+  return pieces.map((p) => (linked.has(p.id) ? p : { ...p, opacity: FADED }));
+};
+
+const markers = game.markers;
+game.markers = (s, move, info, style) => {
+  const out = markers(s);
+  if (style === "tints") {
+    // The last move outlined, so its green tint is not taken for a link.
+    const linked = new Set(chains(s).flatMap((c) => c.squares));
+    const tints = [];
+    for (let id = 0; id < s.cells.length; id++) {
+      if (s.cells[id]) tints.push({ id, kind: "tint", color: linked.has(id) ? LINKED : UNLINKED });
+    }
+    return [...tints, ...out.map((m) => (m.kind === "tint" && !m.color ? { id: m.id, kind: "square", color: LAST_MOVE } : m))];
+  }
+  if (style === "lines") {
+    for (const c of chains(s)) {
+      if (c.squares.length < 2) continue;
+      out.push({ id: c.squares[0], kind: "path", ids: c.squares, closed: c.circuit, width: 0.075, ...LINES[c.player] });
+    }
+  }
+  return out;
+};
 
 // No hand panels once every piece is on the board.
 const hands = game.hands;

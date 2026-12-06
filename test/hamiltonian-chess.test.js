@@ -97,3 +97,17 @@ test("the King is an ordinary piece, and one piece left wins", () => {
   assert.deepEqual(game.outcome(t), { winner: BLACK });
   assert.deepEqual(game.outcomeLines(t, game.outcome(t), null), ["Black has one piece left."]);
 });
+
+test("the Links aid shows each side's longest chain", () => {
+  // White's Rook on f5 is left out of White's longest chain (7 of 8).
+  const s = position({ ...DIAGRAM, a5: null, a4: "bR", f6: null, f5: "wR" });
+  const f5 = sq(s.board, "f5");
+  assert.equal(game.piecesOf(s, "off").find((p) => p.id === f5).opacity, undefined);
+  assert.ok(game.piecesOf(s, "fade").find((p) => p.id === f5).opacity < 1);
+  assert.equal(game.piecesOf(s, "fade").filter((p) => p.opacity).length, 1 + 3);   // Black's chain is 5 of 8
+  const tints = game.markers(s, null, null, "tints").filter((m) => m.kind === "tint");
+  assert.equal(tints.length, 16);
+  const paths = game.markers(s, null, null, "lines").filter((m) => m.kind === "path");
+  assert.deepEqual(paths.map((m) => m.ids.length), [7, 5]);
+  assert.deepEqual(game.markers(s, null, null, "off"), []);
+});
