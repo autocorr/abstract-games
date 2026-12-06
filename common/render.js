@@ -557,7 +557,7 @@ export function createRenderer(svg) {
       } else if (m.kind === "path") {
         const points = pointsAttr(m.ids.map((id) => [board.cells[id].x, board.cells[id].y]));
         const width = (m.width || 0.06) * u, tag = m.closed ? "polygon" : "polyline";
-        for (const [stroke, w] of [[m.casing, width + 0.05 * u], [m.color || HIGHLIGHT, width]]) {
+        for (const [stroke, w] of [[m.casing, width + 0.035 * u], [m.color || HIGHLIGHT, width]]) {
           if (!stroke) continue;
           layers.highlights.appendChild(svgEl(tag, {
             points, fill: "none", stroke, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round",
