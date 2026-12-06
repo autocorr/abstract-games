@@ -10,7 +10,8 @@
 // pieces (as SchemingMind plays it), and a Rook that has changed color, even
 // if it later changed back, may no longer castle. A promoted Pawn flips as
 // the piece it promotes to. Stalemate draws, as do 50 moves each without a
-// Pawn move and threefold repetition.
+// Pawn move and threefold repetition. An optional setup leaves out both
+// Queens. The AI is always the alpha-beta search.
 
 import { chessGame } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn, CAN_CAPTURE } from "../../common/chess/movement.js";
@@ -94,9 +95,16 @@ const game = chessGame({
   id: "benedict-chess",
   title: "Benedict Chess",
   url: import.meta.url,
+  options: {
+    setup: {
+      label: "Setup",
+      choices: [{ value: "standard", label: "Standard" }, { value: "noQueens", label: "No Queens" }],
+      default: "standard",
+    },
+  },
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
+  setup: (opts) => [
+    ["R", "N", "B", opts.setup === "noQueens" ? null : "Q", "K", "B", "N", "R"],
     Array(8).fill("P"),
   ],
   repetition: 3,
@@ -130,6 +138,9 @@ const game = chessGame({
     fifty: () => "50 moves each without a Pawn move.",
   },
 });
+
+// Alpha-beta only: no choice of AI in Setup.
+delete game.options.ai;
 
 // Notation without check marks (there is no check), and "#" for the move
 // that turns the King.

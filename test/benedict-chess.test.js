@@ -115,3 +115,13 @@ test("a promoted Pawn flips as its new piece", () => {
   assert.equal(ownerAt(s, "h8"), WHITE);
   assert.deepEqual(game.outcome(s), { winner: WHITE });
 });
+
+test("the alternate setup leaves out both Queens; the AI is always alpha-beta", () => {
+  const s = newGame(game, { setup: "noQueens" });
+  assert.equal(s.cells[sq(s.board, "d1")], 0);
+  assert.equal(s.cells[sq(s.board, "d8")], 0);
+  assert.equal(s.cells.filter((x) => x).length, 30);
+  assert.ok(movesFrom(s, "e1").includes("d1"));
+  assert.deepEqual(Object.keys(game.options), ["setup"]);
+  assert.ok(game.alphaBeta.enabled(s));
+});
