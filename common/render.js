@@ -32,6 +32,7 @@ const HIGHLIGHT = "#ffd54f";
 const MARKER_DOT = "#969ca6";
 const RING_SIZE = 0.52;   // a "ring" marker's default diameter, in cells
 const LABEL_PX = 40;  // font size piece labels are set at before scaling (see drawPieces)
+const BADGE = "#d85000";      // count badges, as on the hand panels' slots
 const LAST_TINT = "rgba(155, 199, 0, 0.41)";   // Lichess's last-move green
 // Lichess's selected square and move-destination greens.
 const LICHESS_SELECTED = "rgba(20, 85, 30, 0.5)";
@@ -413,6 +414,7 @@ export function createRenderer(svg) {
         }));
         // A label goes in the cell's bottom-right corner (on screen), in the
         // player's colours with a halo so it reads on any square.
+        if (p.badge) drawBadge(p.badge, c, u);
         if (p.label) {
           const [dx, dy] = rotatePoint([0.47 * u, 0.46 * u], -rotation);
           const text = svgEl("text", {
@@ -460,6 +462,22 @@ export function createRenderer(svg) {
     }
   }
 
+  // A count badge in the cell's bottom-right corner (on screen), as the
+  // shell's hand panels show one (.hand-count in base.css): white on orange.
+  function drawBadge(text, c, u) {
+    const size = 0.26, h = 1.35 * size, w = Math.max(1.4 * size, (0.62 * text.length + 0.6) * size);
+    const [dx, dy] = rotatePoint([0.5 * u, 0.5 * u], -rotation);
+    const g = svgEl("g", { transform: `translate(${c.x + dx} ${c.y + dy})${rotation ? ` rotate(${-rotation})` : ""} scale(${u})` });
+    g.appendChild(svgEl("rect", { x: -w, y: -h, width: w, height: h, rx: 0.08, fill: BADGE }));
+    const t = svgEl("text", {
+      "font-size": LABEL_PX, "font-weight": 700, "text-anchor": "middle", "dominant-baseline": "central", fill: "#fff",
+      transform: `translate(${-w / 2} ${-h / 2}) scale(${size / LABEL_PX})`,
+    });
+    t.textContent = text;
+    g.appendChild(t);
+    layers.images.appendChild(g);
+  }
+
   // A bar piece: a rounded rectangle offset from the cell's centre, kept
   // level on screen under the display rotation, with its label on it.
   function drawBar(p, c, spec, u) {
@@ -485,7 +503,8 @@ export function createRenderer(svg) {
   //           shadow?, bar?, stroke? }]; image is a URL drawn in place of the disc (e.g. a
   //           chess piece), without a drop shadow, turned by rotate degrees, faded to
   //           opacity (0-1, default opaque), with any label small in the cell's
-  //           bottom-right corner;
+  //           bottom-right corner, or a badge there (text, e.g. a count held,
+  //           white on orange as on the hand panels);
   //           fill and mark colour a neutral piece (player null); size is the
   //           disc's diameter as a fraction of a cell (default 0.84);
   //           offset: [dx, dy] moves the disc off the cell's centre, in

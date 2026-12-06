@@ -273,6 +273,8 @@ export default {
                                     //   small in the corner of an image;
                                     //   image: URL drawn instead of a disc (e.g. a chess piece);
                                     //   a neutral piece has player null and its own fill (and mark)
+                                    //   badge: text in an orange badge in an image's corner,
+                                    //   as the hand panels show counts;
                                     //   rotate: degrees to turn an image (180: upside down);
                                     //   opacity: 0-1 to fade an image (default opaque);
                                     //   size: disc diameter as a fraction of a cell (default 0.84);
