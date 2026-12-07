@@ -11,7 +11,7 @@ import { createRenderer } from "./render.js";
 import { newGame, piecesOf } from "./engine.js";
 import { seededRng } from "./rng.js";
 import { segmented } from "./ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "./theme.js";
+import { THEMES, loadTheme, setTheme, onThemeChange, themedScheme } from "./theme.js";
 import { h, svgEl, rememberOpen } from "./ui/dom.js";
 import { cacheSite, cacheStatus } from "./offline.js";
 
@@ -21,6 +21,8 @@ const SITE_ROOT = new URL("../", import.meta.url);
 // A thumbnail of a game: its default board after a few seeded random moves,
 // drawn with the same renderer the game page uses.
 // A solitaire game draws its own (its module's thumbnail(svg)).
+const redrawn = new Set();   // thumbnails that follow the theme
+
 async function thumbnail(entry, svg) {
   const module = await import(new URL(entry.module, SITE_ROOT).href);
   if (entry.solitaire) return module.thumbnail(svg);
@@ -32,7 +34,14 @@ async function thumbnail(entry, svg) {
     const moves = game.legalMoves(state);
     game.applyMove(state, moves[Math.floor(rng() * moves.length)]);
   }
-  const scheme = game.colorSchemes && Object.values(game.colorSchemes)[0];
+  const first = game.colorSchemes && Object.values(game.colorSchemes)[0];
+  const scheme = themedScheme(first);
+  // A scheme with dark-theme colours: redraw when the theme changes.
+  if (first && first.dark && !redrawn.has(svg)) {
+    redrawn.add(svg);
+    onThemeChange(() => thumbnail(entry, svg).catch(() => {}));
+  }
+  svg.replaceChildren();
   const renderer = createRenderer(svg);
   // Optional decor is off by default, so the thumbnail leaves it out.
   const decor = (game.boardDecor ? game.boardDecor(state.board, scheme) : []).filter((d) => !d.optional);
