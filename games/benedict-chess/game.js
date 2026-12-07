@@ -10,8 +10,13 @@
 // pieces (as SchemingMind plays it), and a Rook that has changed color, even
 // if it later changed back, may no longer castle. A promoted Pawn flips as
 // the piece it promotes to. Stalemate draws, as do 50 moves each without a
-// Pawn move and threefold repetition. An optional setup leaves out both
-// Queens. The AI is always the alpha-beta search.
+// Pawn move and threefold repetition. The AI is always the alpha-beta search.
+//
+// Two Kings (an optional setup): a King stands in place of each Queen, and
+// you win when the enemy has no King left, having flipped both. A flipped
+// King may be flipped back. A King that has changed color, like such a
+// Rook, may no longer castle. s.royal (the one royal square per side the
+// chess rules track) points to the King that may still castle, if any.
 //
 // Swap (pie rule, common/swap.js, optional, off by default, not in the
 // rules text): with "1 move", after White's first move Black may swap
@@ -73,10 +78,27 @@ function flipFrom(s, sq) {
   for (const at of flipped) {
     if (r.types[typeOf(cells[at])].royal) king = true;
     cells[at] ^= 1;   // the owner bit of the piece code
-    for (const def of r.castling) if (def.rook === at) s.castling &= ~def.bit;
+    for (const def of r.castling) if (def.rook === at || def.king === at) s.castling &= ~def.bit;
   }
   s.flipped = flipped;
+  if (king && s.twoKings) pointRoyals(s);
   return king;
+}
+
+// The number of Kings `player` has.
+function kingsOf(s, player) {
+  const types = s.board.chess.types;
+  let n = 0;
+  for (const x of s.cells) if (x && ownerOf(x) === player && types[typeOf(x)].royal) n++;
+  return n;
+}
+
+// With two Kings a side, point each side's royal square to the King on its
+// castling square while that King may castle, else to any King it has.
+function pointRoyals(s) {
+  const r = s.board.chess;
+  s.royal = findRoyals(s.board, s.cells);
+  for (const def of r.castling) if (s.castling & def.bit) s.royal[def.player] = def.king;
 }
 
 // Whether `move` would turn the enemy King.
@@ -109,6 +131,8 @@ function kingDanger(s, player) {
     }
     danger += owner === player ? -40 * near : 40 * near;
   }
+  // With two Kings, the side with more Kings is closer to winning.
+  if (s.twoKings) danger += 500 * (kingsOf(s, player) - kingsOf(s, other(player)));
   return danger;
 }
 
@@ -124,7 +148,7 @@ const base = chessGame({
   options: {
     setup: {
       label: "Setup",
-      choices: [{ value: "standard", label: "Standard" }, { value: "noQueens", label: "No Queens" }],
+      choices: [{ value: "standard", label: "Standard" }, { value: "twoKings", label: "Two Kings" }],
       default: "standard",
     },
     swap: {
@@ -135,12 +159,14 @@ const base = chessGame({
   },
   rules: () => RULES,
   setup: (opts) => [
-    ["R", "N", "B", opts.setup === "noQueens" ? null : "Q", "K", "B", "N", "R"],
+    ["R", "N", "B", opts.setup === "twoKings" ? "K" : "Q", "K", "B", "N", "R"],
     Array(8).fill("P"),
   ],
   repetition: 3,
-  init(s, { swap }) {
+  init(s, { swap, setup }) {
     s.flipped = [];
+    s.twoKings = setup === "twoKings";
+    if (s.twoKings) pointRoyals(s);
     s.swapRule = swap in SWAP_TURN ? swap : "off";
     s.ply = 0;   // turns played (each player's move counts one)
   },
@@ -160,10 +186,13 @@ const base = chessGame({
   },
 
   // The moved piece (the King, after castling; the new piece, after a
-  // promotion) turns the enemy pieces it attacks.
+  // promotion) turns the enemy pieces it attacks. With two Kings, the enemy
+  // must have none left.
   afterMove(s, landing) {
     s.ply++;
-    return flipFrom(s, landing) ? { winner: s.turn, reason: "flipped" } : null;
+    if (!flipFrom(s, landing)) return null;
+    if (!s.twoKings) return { winner: s.turn, reason: "flipped" };
+    return kingsOf(s, other(s.turn)) ? null : { winner: s.turn, reason: "flippedBoth" };
   },
 
   markers: (s) => (s.flipped || []).map((id) => ({ id, kind: "square", color: FLIPPED })),
@@ -173,6 +202,7 @@ const base = chessGame({
   alphaBeta: { evaluate: kingDanger, key: (s) => (s.ply <= SWAP_TURN[s.swapRule] ? `${s.ply},${s.swapClosed ? 1 : 0}` : "") },
   reasons: {
     flipped: (loser) => `${loser}'s King changed color.`,
+    flippedBoth: (loser) => `${loser} has no King left.`,
     fifty: () => "50 moves each without a Pawn move.",
   },
 });
@@ -185,10 +215,11 @@ function swapColours(s) {
   const cells = new Uint8Array(s.cells.length);
   s.cells.forEach((x, sq) => { if (x) cells[mirror(sq)] = x ^ 1; });   // the owner is the low bit
   s.cells = cells;
-  s.royal = findRoyals(b, cells);
   // Rights are White's bits, then Black's, in the same order.
   const half = r.castling.length / 2, mask = (1 << half) - 1;
   s.castling = ((s.castling & mask) << half) | ((s.castling >> half) & mask);
+  s.royal = findRoyals(b, cells);
+  if (s.twoKings) pointRoyals(s);
   s.ep = -1;
   s.flipped = s.flipped.map(mirror);
   if (s.last) s.last = s.last.map(mirror);
@@ -218,7 +249,7 @@ game.moveText = (s, move) => {
 function wins(s, move) {
   const after = game.clone(s);
   game.applyMove(after, move);
-  return after.reason === "flipped";
+  return after.reason === "flipped" || after.reason === "flippedBoth";
 }
 
 // "Fifty moves" in the status line counts Pawn moves only; under "3
