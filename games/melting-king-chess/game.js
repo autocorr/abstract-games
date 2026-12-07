@@ -31,9 +31,11 @@ const RULES = {
   stalemate: "loss",
 };
 
-// The AI: each King move left is worth a little, the first few the most.
-const KING_MOVE_VALUE = [0, 40, 70, 90, 105, 115, 120];
-const kingMoveValue = (n) => KING_MOVE_VALUE[Math.min(n, KING_MOVE_VALUE.length - 1)] + Math.max(0, n - 6);
+// The AI: each King move left is worth something, the last few the most
+// (tuned in self-play: triple the first values tried won clearly at short
+// searches and was even at deeper ones).
+const KING_MOVE_VALUE = [0, 120, 210, 270, 315, 345, 360];
+const kingMoveValue = (n) => KING_MOVE_VALUE[Math.min(n, KING_MOVE_VALUE.length - 1)] + 3 * Math.max(0, n - 6);
 
 const base = chessGame({
   id: "melting-king-chess",
