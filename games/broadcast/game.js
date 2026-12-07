@@ -61,9 +61,12 @@ const SIZES = [3, 4, 5, 6, 7, 8, 9, 10];   // hexagon 3-6
 const sizeAllowed = (size, { shape }) => shape !== "hexagon" || size <= 6;
 
 // The scoring corners are darker (a stack's shading covers them once filled).
+// The corner marks, off the board, are black on the light theme's page and
+// white on the dark theme's.
+const MARKS_LIGHT = "#111", MARKS_DARK = "#ffffff";
 const colorSchemes = {
-  brown: { name: "Brown", cellFill: (c) => (c.tags.scoring ? "#d9a05b" : "#f0d9b5") },
-  blue: { name: "Blue", cellFill: (c) => (c.tags.scoring ? "#8fb3cf" : "#dee3e6") },
+  brown: { name: "Brown", cellFill: (c) => (c.tags.scoring ? "#d9a05b" : "#f0d9b5"), cornerMarks: MARKS_LIGHT, dark: { cornerMarks: MARKS_DARK } },
+  blue: { name: "Blue", cellFill: (c) => (c.tags.scoring ? "#8fb3cf" : "#dee3e6"), cornerMarks: MARKS_LIGHT, dark: { cornerMarks: MARKS_DARK } },
 };
 
 // Stacks are drawn as piles of bars (common/stacks.js); a stack too tall to
@@ -402,8 +405,8 @@ export default withSwap({
     const result = s.dice[1] ? `difference ${difference(s)}` : null;
     return [dicePanel(s.dice.map((v) => v || null), { title: "Dice", owner: s.turn, active: !s.over && s.phase === "roll", result })];
   },
-  boardDecor(board) {
-    return [{ segments: cornerMarks(board), stroke: "#111", width: MARK_WIDTH, optional: true }];
+  boardDecor(board, scheme) {
+    return [{ segments: cornerMarks(board), stroke: scheme?.cornerMarks || MARKS_LIGHT, width: MARK_WIDTH, optional: true }];
   },
   piecesOf(s, style) {
     return piles.piecesOf(s.stacks, style);

@@ -73,6 +73,14 @@ test("corner marks wrap the scoring corners, off the board, and are optional", (
   assert.equal(game.optionalDecor, "Corner marks");
 });
 
+test("corner marks are black, or white on the dark theme", () => {
+  const board = hex().board;
+  for (const scheme of Object.values(game.colorSchemes)) {
+    assert.equal(game.boardDecor(board, scheme)[0].stroke, "#111");
+    assert.equal(game.boardDecor(board, { ...scheme, ...scheme.dark })[0].stroke, "#ffffff");
+  }
+});
+
 test("White may swap before their first roll", () => {
   const s = tri(7, "on");
   roll(s, 4, 4);
