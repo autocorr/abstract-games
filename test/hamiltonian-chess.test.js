@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { links, longestChain, chainOf } from "../games/hamiltonian-chess/game.js";
+import game, { links, longestChain, longestOf, chainOf } from "../games/hamiltonian-chess/game.js";
 import { newGame } from "../common/engine.js";
+import { seededRng } from "../common/rng.js";
 import { pieceCode, ownerOf, typeOf, WHITE, BLACK } from "../common/chess/rules.js";
 
 const sq = (board, name) => board.cells.find((c) => c.tags.name === name).id;
@@ -110,4 +111,58 @@ test("the Links aid shows each side's longest chain", () => {
   const paths = game.markers(s, null, null, "lines").filter((m) => m.kind === "path");
   assert.deepEqual(paths.map((m) => m.ids.length), [7, 5]);
   assert.deepEqual(game.markers(s, null, null, "off"), []);
+});
+
+// Brute force over every order of the pieces: the longest run of distinct
+// pieces each attacking the next, and whether all of them close a circuit.
+function bruteForce(out) {
+  const n = out.length;
+  let best = n ? 1 : 0, circuit = false;
+  const order = [];
+  const walk = () => {
+    best = Math.max(best, order.length);
+    if (order.length === n && n > 1 && (out[order[n - 1]] & (1 << order[0]))) circuit = true;
+    for (let u = 0; u < n; u++) {
+      if (order.includes(u)) continue;
+      if (order.length && !(out[order[order.length - 1]] & (1 << u))) continue;
+      order.push(u);
+      walk();
+      order.pop();
+    }
+  };
+  walk();
+  return { best, circuit: circuit || n === 1 };
+}
+
+test("chains visit each piece once, matching a brute-force search", () => {
+  const rng = seededRng(7), types = ["K", "Q", "R", "R", "B", "B", "N", "N"];
+  for (let trial = 0; trial < 2000; trial++) {
+    // Half the trials crowd the pieces into a 4x4 corner, where they link
+    // often enough for long paths and circuits.
+    const crowd = trial % 2 === 1;
+    const pieces = {}, free = [...Array(64).keys()].filter((i) => !crowd || (i % 8 < 4 && i < 32));
+    for (const side of ["w", "b"]) {
+      const count = 1 + Math.floor(rng() * (crowd ? 7 : 8));
+      for (const t of types.slice(0, count)) {
+        const at = free.splice(Math.floor(rng() * free.length), 1)[0];
+        pieces["abcdefgh"[at % 8] + (1 + Math.floor(at / 8))] = side + t;
+      }
+    }
+    const s = position(pieces);
+    for (const p of [WHITE, BLACK]) {
+      const { squares, out } = links(s, p);
+      const brute = bruteForce(out);
+      assert.equal(longestChain(out), brute.best);
+      const chain = longestOf(s, p);
+      // No piece twice; each attacks the next; the circuit closes for real.
+      assert.equal(new Set(chain.squares).size, chain.squares.length);
+      assert.equal(chain.squares.length, brute.best);
+      const at = chain.squares.map((q) => squares.indexOf(q));
+      for (let i = 1; i < at.length; i++) assert.ok(out[at[i - 1]] & (1 << at[i]));
+      if (chain.circuit && at.length > 1) assert.ok(out[at[at.length - 1]] & (1 << at[0]));
+      const complete = brute.best === squares.length;
+      assert.equal(!!chainOf(s, p), complete);
+      if (complete) assert.equal(chain.circuit, brute.circuit);
+    }
+  }
 });
