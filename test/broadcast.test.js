@@ -73,6 +73,11 @@ test("corner marks wrap the scoring corners, off the board, and are optional", (
   assert.equal(game.optionalDecor, "Corner marks");
 });
 
+test("Setup: one color scheme, and the board size", () => {
+  assert.deepEqual(Object.keys(game.colorSchemes), ["brown"]);
+  assert.equal(game.options.size.label, "Board size");
+});
+
 test("corner marks are black, or white on the dark theme", () => {
   const board = hex().board;
   for (const scheme of Object.values(game.colorSchemes)) {

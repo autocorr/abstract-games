@@ -66,7 +66,6 @@ const sizeAllowed = (size, { shape }) => shape !== "hexagon" || size <= 6;
 const MARKS_LIGHT = "#111", MARKS_DARK = "#ffffff";
 const colorSchemes = {
   brown: { name: "Brown", cellFill: (c) => (c.tags.scoring ? "#d9a05b" : "#f0d9b5"), cornerMarks: MARKS_LIGHT, dark: { cornerMarks: MARKS_DARK } },
-  blue: { name: "Blue", cellFill: (c) => (c.tags.scoring ? "#8fb3cf" : "#dee3e6"), cornerMarks: MARKS_LIGHT, dark: { cornerMarks: MARKS_DARK } },
 };
 
 // Stacks are drawn as piles of bars on a cell shaded for the player on top
@@ -297,7 +296,7 @@ export default withSwap({
       choices: [{ value: "triangle", label: "Triangle" }, { value: "hexagon", label: "Hexagon" }],
       default: "triangle",
     },
-    size: { label: "Board side", choices: SIZES, default: 7, allowed: sizeAllowed },
+    size: { label: "Board size", choices: SIZES, default: 7, allowed: sizeAllowed },
     freeSows: { label: "Free sows", choices: FREE_CHOICES, default: 1 },
     swap: {
       label: "Swap rule",
