@@ -652,19 +652,21 @@ function goalScore(before) {
 
 // ---- pieces ----------------------------------------------------------------------
 
-// Meeples in the team's color; the goalie wears a bold number 1. Data URLs
+// Slim meeples in the team's color; the goalie wears a bold number 1. Data URLs
 // on a 45-unit square, as common/pieces/triangles.js.
-const MEEPLE = "M22.5 5 C18 5 15 8.2 15 12.2 C15 14.8 16.2 16.6 17.8 17.8 L8 21 C5 22.2 4 24.6 5 26.6 " +
-  "C6 28.4 8.2 28.6 10.6 27.9 L14.6 26.7 L10 38 C9.4 39.8 10.4 41 12.2 41 L19.2 41 L22.5 34 L25.8 41 " +
-  "L32.8 41 C34.6 41 35.6 39.8 35 38 L30.4 26.7 L34.4 27.9 C36.8 28.6 39 28.4 40 26.6 C41 24.6 40 22.2 " +
-  "37 21 L27.2 17.8 C28.8 16.6 30 14.8 30 12.2 C30 8.2 27 5 22.5 5 Z";
+const MEEPLE = "M22.5 3.5 C19 3.5 16.8 6 16.8 9.2 C16.8 11.4 17.8 13 19.2 14 L11 17.4 C8.6 18.4 8 20.6 9 22.2 " +
+  "C10 23.6 11.8 23.6 13.6 23 L16.4 22 L13.4 38.6 C13 40.4 14 41.5 15.6 41.5 L20.4 41.5 L22.5 33 L24.6 41.5 " +
+  "L29.4 41.5 C31 41.5 32 40.4 31.6 38.6 L28.6 22 L31.4 23 C33.2 23.6 35 23.6 36 22.2 C37 20.6 36.4 18.4 34 17.4 " +
+  "L25.8 14 C27.2 13 28.2 11.4 28.2 9.2 C28.2 6 26 3.5 22.5 3.5 Z";
 // A bold "1", drawn as a shape so it needs no font.
 const ONE = "M18.6 20.6 L23.2 16.6 L26.6 16.6 L26.6 30.4 L29.2 30.4 L29.2 34 L18.8 34 L18.8 30.4 L22 30.4 L22 22.3 L18.6 24.6 Z";
+// The 1 sits on the slim meeple's chest, a little smaller than drawn.
+const ONE_ON_CHEST = "translate(22.5 22.8) scale(0.85) translate(-23.9 -25.3)";
 const svgUrl = (body) => "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">${body}</svg>`);
 function meeple(fill, goalie) {
   return svgUrl(`<path d="${MEEPLE}" fill="${fill}" stroke="${OUTLINE}" stroke-width="1.5" stroke-linejoin="round"/>` +
-    (goalie ? `<path d="${ONE}" fill="#fff" stroke="${OUTLINE}" stroke-width="0.9" stroke-linejoin="round"/>` : ""));
+    (goalie ? `<path d="${ONE}" fill="#fff" stroke="${OUTLINE}" stroke-width="1" stroke-linejoin="round" transform="${ONE_ON_CHEST}"/>` : ""));
 }
 const IMAGES = {
   [BLUE]: [meeple(BLUE_FILL, true), meeple(BLUE_FILL, false)],
