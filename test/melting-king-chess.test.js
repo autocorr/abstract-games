@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game from "../games/countdown-chess/game.js";
+import game from "../games/melting-king-chess/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, findRoyals, WHITE, BLACK } from "../common/chess/rules.js";
 

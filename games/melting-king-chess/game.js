@@ -1,4 +1,4 @@
-// Countdown Chess: chess in which each King may move only a fixed number of
+// Melting King Chess: chess in which each King may move only a fixed number of
 // times (an option, 5 to 30). Castling counts as a King move. A King with no
 // moves left stays where it is for the rest of the game: it can still be
 // checked and checkmated, and stalemate loses. 50 moves each without a
@@ -36,8 +36,8 @@ const KING_MOVE_VALUE = [0, 40, 70, 90, 105, 115, 120];
 const kingMoveValue = (n) => KING_MOVE_VALUE[Math.min(n, KING_MOVE_VALUE.length - 1)] + Math.max(0, n - 6);
 
 const base = chessGame({
-  id: "countdown-chess",
-  title: "Countdown Chess",
+  id: "melting-king-chess",
+  title: "Melting King Chess",
   url: import.meta.url,
   options: {
     kingMoves: { label: "King moves", choices: KING_MOVES, default: DEFAULT_KING_MOVES, testDefault: true },

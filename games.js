@@ -208,12 +208,12 @@ export const games = [
     module: "games/annan-chess/game.js",
   },
   {
-    id: "countdown-chess",
-    title: "Countdown Chess",
+    id: "melting-king-chess",
+    title: "Melting King Chess",
     board: "Chessboard",
     blurb: "Chess in which each King may move only a fixed number of times, and then never again. Stalemate loses.",
-    path: "games/countdown-chess/",
-    module: "games/countdown-chess/game.js",
+    path: "games/melting-king-chess/",
+    module: "games/melting-king-chess/game.js",
   },
 
   // Traditional games and games by other designers.
