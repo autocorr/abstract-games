@@ -139,9 +139,6 @@ const game = chessGame({
   },
 });
 
-// Alpha-beta only: no choice of AI in Setup.
-delete game.options.ai;
-
 // Notation without check marks (there is no check), and "#" for the move
 // that turns the King.
 game.moveText = (s, move) => {

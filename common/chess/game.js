@@ -47,8 +47,7 @@
 //   reasons              { reason: (loserName, s) => line } outcome lines
 //   alphaBeta            { evaluate(s, player), key(s) } or true: the AI
 //                           searches by alpha-beta (common/ai/alphabeta.js)
-//                           instead of MCTS, with an "AI" option to choose
-//                           MCTS again. evaluate adds a variant's terms to
+//                           instead of MCTS. evaluate adds a variant's terms to
 //                           the chess evaluation (see chessEvaluation), key
 //                           names variant state the position key lacks.
 //                           Only for games without chance plies after setup.
@@ -81,12 +80,6 @@ export const BOARD_SCHEMES = Object.fromEntries(Object.entries({
 
 export const PROMOTE = "promote:";
 
-// The AI option of variants searched by alpha-beta.
-const AI_OPTION = {
-  label: "AI",
-  choices: [{ value: "alphabeta", label: "Alpha-beta" }, { value: "mcts", label: "MCTS" }],
-  default: "alphabeta",
-};
 const LAST_MOVE = "rgba(14, 15, 19, 0.75)";
 
 const PIECE_URLS = Object.fromEntries([WHITE, BLACK].flatMap((p) => ["K", "Q", "R", "B", "N", "P"].map((l) => {
@@ -356,7 +349,7 @@ export function chessGame(v) {
     title: v.title,
     url: v.url,
     players,
-    options: v.alphaBeta ? { ...(v.options || {}), ai: AI_OPTION } : v.options || {},
+    options: v.options || {},
     ...(v.colorSchemes !== null ? { colorSchemes: v.colorSchemes || BOARD_SCHEMES } : {}),
     // Promotion buttons name the piece: "Promote to Queen".
     moveLabel(s, move) {
@@ -388,7 +381,6 @@ export function chessGame(v) {
       };
       const hand = emptyHand(board);
       if (hand) s.hand = hand;
-      if (v.alphaBeta) s.ai = opts.ai;
       if (v.init) v.init(s, opts);
       if (repetition) s.history = [positionKey(s)];
       if (v.setupPly && !v.setupPly.done(s)) s.phase = "setup";
@@ -453,7 +445,6 @@ export function chessGame(v) {
 
     ...(v.alphaBeta ? {
       alphaBeta: {
-        enabled: (s) => s.ai !== "mcts",
         evaluate: (s, player) => chessEvaluation(s, player) + (ab.evaluate ? ab.evaluate(s, player) : 0),
         key: (s) => positionKey(s) + "|" + s.phase + s.pending + (ab.key ? "|" + ab.key(s) : ""),
         noisy: noisyMove,
