@@ -1,23 +1,22 @@
 // Street Soccer: Corné van Moorsel's soccer game (Cwali). Pure: no DOM.
 //
 // An 8x12 board: a 6x10 field inside the lines (files b-g, ranks 2-11)
-// with one row of squares around it, where players may also go. Blue
+// with one row of squares around it, where players may also go. Yellow
 // defends the goal below rank 1 (d1 and e1 are the goal mouth, cells no
-// player enters) and attacks the one at d12/e12; Orange the reverse. Each
+// player enters) and attacks the one at d12/e12; Red the reverse. Each
 // team has a goalie and four outfielders.
 //
-// Setup: Blue places its five players one at a time ([cell]), goalie
-// first, then Orange does. The goalie goes on one of the two squares in front
-// of its goal (FRONT); no one else may. At least one outfielder goes on the
-// team's half of the center circle (CIRCLE), at least one more in its own
-// half and at least one in the other half, and none on the opponent's half
-// of the circle.
+// Setup: each team starts with its goalie and one outfielder in place
+// (START): the goalie on a square in front of its goal (FRONT), the
+// outfielder on its half of the center circle (CIRCLE). Yellow then places
+// its other three outfielders one at a time ([cell]), then Red does. They
+// may not go in the center circle or in front of either goal, and at least
+// one of the three goes in the opponent's half.
 //
-// Kick-off: each team rolls a die (chance plies; ties roll again). The
-// higher roll kicks the ball from one of its players on its half of the
-// circle, as many squares as the difference ([kicker, dest]); it may not
-// score. That is its first turn; the turns then alternate, a "minute" being
-// one turn each.
+// Kick-off: two dice are rolled (chance plies; doubles roll again), and
+// Yellow kicks the ball from its outfielder in the circle as many squares
+// as their difference ([kicker, dest]); it may not score. That is Yellow's
+// first turn; the turns then alternate, a "minute" being one turn each.
 //
 // A turn: roll the die, then move one player exactly that many orthogonal
 // steps, never onto a player or a goal cell and never entering a square
@@ -54,22 +53,23 @@ import { squareBoard } from "../../common/board/square.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel, ROLL_PREFIX } from "../../common/dice.js";
 
-const BLUE = 1, ORANGE = 2;
+const YELLOW = 1, RED = 2;
 const COLS = 8, ROWS = 12, SIZE = COLS * ROWS;
 const REGULATION = 50, EXTRA = 20;   // coach turns: 25 minutes, then up to 10
 const TEAM = 5;                      // pieces per team; piece 0 of each is the goalie
 const PASS = "pass";
 
-const BLUE_FILL = "#2f6bd6", ORANGE_FILL = "#e2492f";
+// Bright shades, so both teams stand out on the dark floodlit pitch too.
+const YELLOW_FILL = "#ffd02e", RED_FILL = "#ff3b3b";
 const PLAYERS = {
-  [BLUE]: { name: "Blue", fill: BLUE_FILL, mark: "#ffffff" },
-  [ORANGE]: { name: "Orange", fill: ORANGE_FILL, mark: "#ffffff" },
+  [YELLOW]: { name: "Yellow", fill: YELLOW_FILL, mark: "#1b1b1f" },
+  [RED]: { name: "Red", fill: RED_FILL, mark: "#ffffff" },
 };
 const OUTLINE = "#0e0f13";
 // The last move's trails: the runner's in its team's color and the ball's
 // in white, both see-through so they stay lighter than the pieces.
 const translucent = (hex, alpha) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")}, ${alpha})`;
-const TRAIL = { [BLUE]: translucent(BLUE_FILL, 0.6), [ORANGE]: translucent(ORANGE_FILL, 0.6) };
+const TRAIL = { [YELLOW]: translucent(YELLOW_FILL, 0.6), [RED]: translucent(RED_FILL, 0.6) };
 const BALL_TRAIL = "rgba(255, 255, 255, 0.65)";
 
 const colorSchemes = {
@@ -91,7 +91,7 @@ const at = (col, row) => row * COLS + col;
 const colOf = (id) => id % COLS;
 const rowOf = (id) => (id - (id % COLS)) / COLS;
 const other = (p) => 3 - p;
-const teamOf = (piece) => (piece < TEAM ? BLUE : ORANGE);
+const teamOf = (piece) => (piece < TEAM ? YELLOW : RED);
 const isGoalie = (piece) => piece % TEAM === 0;
 const firstPiece = (team) => (team - 1) * TEAM;
 
@@ -111,17 +111,21 @@ for (let id = 0; id < SIZE; id++) {
 // in front of the goal, its penalty area and its half of the center circle.
 const GOAL_OF = new Uint8Array(SIZE), FRONT_OF = new Uint8Array(SIZE);
 const BOX_OF = new Uint8Array(SIZE), CIRCLE_OF = new Uint8Array(SIZE);
-const FRONT = { [BLUE]: [at(3, 1), at(4, 1)], [ORANGE]: [at(3, 10), at(4, 10)] };
-for (const [team, goal, front, box, circle] of [[BLUE, 0, 1, 2, 5], [ORANGE, 11, 10, 9, 6]]) {
+const FRONT = { [YELLOW]: [at(3, 1), at(4, 1)], [RED]: [at(3, 10), at(4, 10)] };
+// The pieces in place before the setup: each team's goalie, then the
+// outfielder who kicks off (d2 and d6; Red's mirrored through the center).
+const START = { [YELLOW]: [at(3, 1), at(3, 5)], [RED]: [at(4, 10), at(4, 6)] };
+const PLACED = TEAM - START[YELLOW].length;   // outfielders each team places
+for (const [team, goal, front, box, circle] of [[YELLOW, 0, 1, 2, 5], [RED, 11, 10, 9, 6]]) {
   for (const col of [3, 4]) {
     GOAL_OF[at(col, goal)] = team;
     FRONT_OF[at(col, front)] = BOX_OF[at(col, front)] = BOX_OF[at(col, box)] = team;
     CIRCLE_OF[at(col, circle)] = team;
   }
 }
-const halfOf = (id) => (rowOf(id) < ROWS / 2 ? BLUE : ORANGE);
+const halfOf = (id) => (rowOf(id) < ROWS / 2 ? YELLOW : RED);
 // How far a cell is from the goal `team` attacks, in rows.
-const toGoal = (id, team) => (team === BLUE ? ROWS - 1 - rowOf(id) : rowOf(id));
+const toGoal = (id, team) => (team === YELLOW ? ROWS - 1 - rowOf(id) : rowOf(id));
 
 // ---- rule checks -----------------------------------------------------------
 
@@ -192,7 +196,7 @@ function ballFree(occ, ball, team) {
 function shiftFrom(pos, occ, i, from, ball) {
   const goal = FRONT_OF[from], col = colOf(from), row = rowOf(from);
   const side = col === 3 ? -1 : 1;
-  for (const to of [at(col, row + (goal === BLUE ? 1 : -1)), at(col + side, row), at(col - 2 * side, row)]) {
+  for (const to of [at(col, row + (goal === YELLOW ? 1 : -1)), at(col + side, row), at(col - 2 * side, row)]) {
     if (!occ[to] && to !== ball && mayStand(pos, i, to)) return to;
   }
   return -1;
@@ -385,21 +389,23 @@ function kickMoves(s, from, power, noGoal) {
   return dests.filter((d) => GOAL_OF[d] || ballFree(s.occ, d, s.turn)).map((d) => [from, d]);
 }
 
-// The squares where the next piece of the setup may go.
+// The team placing and the piece it places next in the setup.
+const setupTeam = (s) => (s.placed < PLACED ? YELLOW : RED);
+const setupPiece = (s) => firstPiece(setupTeam(s)) + START[YELLOW].length + (s.placed % PLACED);
+
+// The squares where the next outfielder of the setup may go: not in the
+// circle, and one of the three in the opponent's half.
 function setupMoves(s) {
-  const team = s.turn, i = firstPiece(team) + (s.placed % TEAM);
-  if (isGoalie(i)) return FRONT[team].map((c) => [c]);
-  const placed = [];
-  for (let j = firstPiece(team) + 1; j < i; j++) placed.push(s.pos[j]);
-  const left = firstPiece(team) + TEAM - 1 - i;   // outfielders still to place after this one
+  const team = setupTeam(s), i = setupPiece(s);
+  const away = (c) => halfOf(c) !== team;
+  let need = true;
+  for (let j = firstPiece(team) + START[YELLOW].length; j < i; j++) if (away(s.pos[j])) need = false;
+  const last = i === firstPiece(team) + TEAM - 1;
   const out = [];
   for (let c = 0; c < SIZE; c++) {
-    if (s.occ[c] || GOAL_OF[c] || CIRCLE_OF[c] === other(team) || !mayStand(s.pos, i, c)) continue;
-    const cells = [...placed, c];
-    const circle = cells.some((x) => CIRCLE_OF[x] === team);
-    const own = cells.filter((x) => halfOf(x) === team).length;
-    const away = cells.some((x) => halfOf(x) !== team);
-    if (Math.max(circle ? 0 : 1, 2 - own) + (away ? 0 : 1) <= left) out.push([c]);
+    if (s.occ[c] || GOAL_OF[c] || CIRCLE_OF[c] || !mayStand(s.pos, i, c)) continue;
+    if (last && need && !away(c)) continue;
+    out.push([c]);
   }
   return out;
 }
@@ -425,7 +431,7 @@ function endTurn(s, scored) {
   const t = s.turns, [, v, b] = s.goals;
   let over = false, winner = 0;
   if (scored && t > REGULATION) { over = true; winner = s.turn; }
-  else if (t === REGULATION && v !== b) { over = true; winner = v > b ? BLUE : ORANGE; }
+  else if (t === REGULATION && v !== b) { over = true; winner = v > b ? YELLOW : RED; }
   else if (t === REGULATION + EXTRA) { over = true; winner = s.lastScorer; }
   if (over) {
     s.over = true;
@@ -457,20 +463,19 @@ function play(s, move) {
   const team = s.turn;
   switch (s.phase) {
     case "setup": {
-      const i = firstPiece(team) + (s.placed % TEAM), cell = move[0];
-      put(s, i, cell);
+      const cell = move[0];
+      put(s, setupPiece(s), cell);
       s.placed++;
-      if (s.placed === 2 * TEAM) { s.phase = "toss"; s.moves = null; }
-      else { s.turn = s.placed < TEAM ? BLUE : ORANGE; s.moves = setupMoves(s); }
-      return { cell, goalie: isGoalie(i) };
+      if (s.placed === 2 * PLACED) { s.phase = "toss"; s.turn = YELLOW; s.moves = null; }
+      else { s.turn = setupTeam(s); s.moves = setupMoves(s); }
+      return { cell };
     }
     case "toss": {
       s.rolls = [...(s.rolls.length === 2 ? [] : s.rolls), rolledValue(move)];
       if (s.rolls.length < 2) return null;
       const [v, b] = s.rolls;
       if (v === b) return { tie: true };
-      s.turn = v > b ? BLUE : ORANGE;
-      s.die = Math.abs(v - b);
+      s.die = s.face = Math.abs(v - b);
       s.phase = "kickoff";
       const kickers = Array.from(s.pos.subarray(firstPiece(s.turn) + 1, firstPiece(s.turn) + TEAM)).filter((c) => CIRCLE_OF[c] === s.turn);
       s.moves = kickers.flatMap((c) => kickMoves(s, c, s.die, true));
@@ -479,7 +484,7 @@ function play(s, move) {
     }
     case "roll":
     case "restartRoll":
-      s.die = rolledValue(move);
+      s.die = s.face = rolledValue(move);
       if (s.phase === "roll") {
         s.phase = "move";
         s.moves = turnMoves(s);
@@ -606,18 +611,18 @@ function evaluate(s, team) {
     - 0.08 * keeperAway;
 }
 
-// A formation for the setup, from the team's own end: rows are counted
-// from its goal line, columns from its left (Orange's mirrored).
-const FORMATION = [[[3, 5], [4, 5]], [[2, 3], [5, 3]], [[1, 5], [6, 5]], [[2, 7], [5, 7]]];
+// A formation for the setup's three outfielders, from the team's own end:
+// rows are counted from its goal line, columns from its left (Red's
+// mirrored).
+const FORMATION = [[[2, 3], [5, 3]], [[1, 5], [6, 5]], [[2, 7], [5, 7]]];
 
 function aiMove(s, { rng }) {
   if (s.over || !s.moves) return null;
   const moves = s.moves, team = s.turn;
   if (moves.length === 1) return moves[0];
   if (s.phase === "setup") {
-    const k = s.placed % TEAM;
-    if (k > 0) {
-      const options = FORMATION[k - 1].map(([c, r]) => (team === BLUE ? at(c, r) : at(COLS - 1 - c, ROWS - 1 - r)));
+    {
+      const options = FORMATION[s.placed % PLACED].map(([c, r]) => (team === YELLOW ? at(c, r) : at(COLS - 1 - c, ROWS - 1 - r)));
       const ok = moves.filter((m) => options.includes(m[0]));
       if (ok.length) return ok[Math.floor(rng() * ok.length)];
     }
@@ -642,7 +647,7 @@ const name = (p) => PLAYERS[p].name;
 const cellName = (s, id) => s.board.cells[id].tags.name;
 const minute = (s) => Math.floor(s.turns / 2) + 1;
 const clock = (s) => (s.turns >= REGULATION ? `Extra time, minute ${minute(s)}` : `Minute ${minute(s)}`);
-const scoreText = (s) => `${s.goals[BLUE]}–${s.goals[ORANGE]}`;
+const scoreText = (s) => `${s.goals[YELLOW]}–${s.goals[RED]}`;
 // The score after a goal by the side to move in `before`.
 function goalScore(before) {
   const goals = before.goals.slice();
@@ -669,27 +674,27 @@ function meeple(fill, goalie) {
     (goalie ? `<path d="${ONE}" fill="#fff" stroke="${OUTLINE}" stroke-width="1" stroke-linejoin="round" transform="${ONE_ON_CHEST}"/>` : ""));
 }
 const IMAGES = {
-  [BLUE]: [meeple(BLUE_FILL, true), meeple(BLUE_FILL, false)],
-  [ORANGE]: [meeple(ORANGE_FILL, true), meeple(ORANGE_FILL, false)],
+  [YELLOW]: [meeple(YELLOW_FILL, true), meeple(YELLOW_FILL, false)],
+  [RED]: [meeple(RED_FILL, true), meeple(RED_FILL, false)],
 };
-// A black and white soccer ball with a soft shadow, at a cell's center or
-// (beside a player at a restart) small in its lower right corner.
-function soccerBall(x, y, r) {
-  const at = (k, rr) => {
-    const a = -Math.PI / 2 + (2 * Math.PI * k) / 5;
-    return [x + rr * Math.cos(a), y + rr * Math.sin(a)].map((v) => v.toFixed(2));
-  };
-  let body = `<ellipse cx="${x}" cy="${(y + r * 0.9).toFixed(2)}" rx="${(r * 0.85).toFixed(2)}" ry="${(r * 0.28).toFixed(2)}" fill="rgba(0,0,0,0.25)"/>` +
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${OUTLINE}" stroke-width="1.2"/>` +
-    `<polygon points="${[0, 1, 2, 3, 4].map((k) => at(k, r * 0.36).join(",")).join(" ")}" fill="${OUTLINE}"/>`;
-  for (let k = 0; k < 5; k++) {
-    const [x1, y1] = at(k, r * 0.36), [x2, y2] = at(k, r * 0.97);
-    body += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${OUTLINE}" stroke-width="0.9"/>`;
-    body += `<polygon points="${at(k, r * 0.78).join(",")} ${at(k - 0.22, r * 0.98).join(",")} ${at(k + 0.22, r * 0.98).join(",")}" fill="${OUTLINE}"/>`;
+// The ball is a white die with rounded corners showing the last roll (blank
+// before the first), with a soft shadow: at a cell's center, or (beside a
+// player, as at a restart) small in its lower right corner.
+const PIPS = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]],
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+  [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
+function dieFace(x, y, half, value) {
+  const f = (v) => v.toFixed(2);
+  let body = `<ellipse cx="${x}" cy="${f(y + half * 1.05)}" rx="${f(half * 0.95)}" ry="${f(half * 0.25)}" fill="rgba(0,0,0,0.25)"/>` +
+    `<rect x="${f(x - half)}" y="${f(y - half)}" width="${f(2 * half)}" height="${f(2 * half)}" rx="${f(half * 0.32)}" ` +
+    `fill="#fff" stroke="${OUTLINE}" stroke-width="1.2"/>`;
+  for (const [dx, dy] of PIPS[value]) {
+    body += `<circle cx="${f(x + dx * half * 0.5)}" cy="${f(y + dy * half * 0.5)}" r="${f(half * 0.17)}" fill="${OUTLINE}"/>`;
   }
   return svgUrl(body);
 }
-const BALL = soccerBall(22.5, 22.5, 10.4), BALL_BESIDE = soccerBall(35, 35, 7.4);
+const BALL = PIPS.map((_, v) => dieFace(22.5, 22.5, 10, v));
+const BALL_BESIDE = PIPS.map((_, v) => dieFace(35, 35, 7.2, v));
 
 // ---- the pitch -------------------------------------------------------------------
 
@@ -749,14 +754,15 @@ export default {
   initialState(board) {
     const s = {
       board,
-      pos: new Int8Array(2 * TEAM).fill(-1),   // each piece's cell; pieces 0-4 Blue, 5-9 Orange
+      pos: new Int8Array(2 * TEAM).fill(-1),   // each piece's cell; pieces 0-4 Yellow, 5-9 Red
       occ: new Int8Array(SIZE),                // piece + 1 on each cell, or 0
       ball: -1,
       phase: "setup",   // setup, toss, kickoff, roll, move, keeper, restartRoll, restart, over
-      turn: BLUE,
+      turn: YELLOW,
       placed: 0,
       rolls: [],        // the kick-off dice
       die: 0,
+      face: 0,          // the last roll, shown on the ball
       turns: 0,         // coach turns played since the kick-off
       goals: [0, 0, 0],
       lastScorer: 0,
@@ -765,6 +771,8 @@ export default {
       moves: null,      // the legal moves at a decision, else null
       shown: null,      // the info of the last move on the board, for its markers
     };
+    for (const team of [YELLOW, RED]) START[team].forEach((cell, k) => put(s, firstPiece(team) + k, cell));
+    s.ball = START[YELLOW][1];   // at Yellow's feet, for the kick-off
     s.moves = setupMoves(s);
     return s;
   },
@@ -775,7 +783,7 @@ export default {
     return s.phase === "toss" || s.phase === "roll" || s.phase === "restartRoll" ? CHANCE : s.turn;
   },
   currentPlayer(s) {
-    if (s.phase === "toss") return s.rolls.length === 1 ? ORANGE : BLUE;
+    if (s.phase === "toss") return YELLOW;
     return s.turn;
   },
   chances(s) {
@@ -811,7 +819,7 @@ export default {
       if (cell >= 0) out.push({ id: cell, player: teamOf(i), image: IMAGES[teamOf(i)][isGoalie(i) ? 0 : 1] });
     });
     if (s.ball >= 0) {
-      out.push({ id: s.ball, player: null, fill: "#ffffff", image: s.occ[s.ball] ? BALL_BESIDE : BALL });
+      out.push({ id: s.ball, player: null, fill: "#ffffff", image: (s.occ[s.ball] ? BALL_BESIDE : BALL)[s.face] });
     }
     return out;
   },
@@ -833,7 +841,7 @@ export default {
     if (typeof move === "string") return move === PASS ? "pass" : null;
     const n = (id) => cellName(before, id);
     switch (before.phase) {
-      case "setup": return `${info.goalie ? "goalie " : ""}${n(move[0])}`;
+      case "setup": return n(move[0]);
       case "keeper": return `goalie ${n(move[0])}`;
       case "kickoff": return `kick-off ${n(move[0])}–${n(move[1])}`;
       case "restart": return info.goal ? `kick ${n(move[0])}, goal ${goalScore(before)}` : `kick ${n(move[0])}–${n(move[1])}`;
@@ -848,13 +856,14 @@ export default {
     const who = name(s.turn);
     switch (s.phase) {
       case "setup": {
-        const k = s.placed % TEAM;
-        return k === 0 ? `${who}: place your goalie in front of your goal.` : `${who}: place outfielder ${k} of 4.`;
+        const k = (s.placed % PLACED) + 1;
+        const away = k === PLACED && s.moves.every(([c]) => halfOf(c) !== s.turn) ? `, in ${name(other(s.turn))}'s half` : "";
+        return `${who}: place outfielder ${k} of ${PLACED}${away}.`;
       }
-      case "toss": return s.rolls.length === 2 ? "A tie: roll again for the kick-off…" : "Rolling for the kick-off…";
+      case "toss": return s.rolls.length === 2 ? "Doubles: roll again for the kick-off…" : "Rolling for the kick-off…";
       case "kickoff": return s.moves[0] === PASS
-        ? `${who} won the kick-off but cannot kick.`
-        : `${who} won the kick-off: kick the ball ${s.die} ${s.die === 1 ? "square" : "squares"} from your half of the center circle.`;
+        ? `${who} cannot kick off.`
+        : `${who} kicks off: kick the ball ${s.die} ${s.die === 1 ? "square" : "squares"} from the center circle.`;
       case "roll": return `${clock(s)}: ${who} rolls…`;
       case "move": return s.moves[0] === PASS ? `${clock(s)}: ${who} rolled ${s.die} and cannot move.` : `${clock(s)}: ${who} rolled ${s.die}: move a player.`;
       case "keeper": return `${clock(s)}: ${who} restarts: place your goalie in front of your goal.`;
@@ -866,10 +875,12 @@ export default {
   chanceView(s) {
     if (s.phase === "setup" || s.over) return [];
     if (s.phase === "toss" || s.phase === "kickoff") {
-      const fresh = s.phase === "toss" && s.rolls.length === 2;   // a tie, about to roll again
-      return [BLUE, ORANGE].map((p, k) => dicePanel([fresh ? null : s.rolls[k] ?? null], {
-        title: name(p), owner: p, active: s.phase === "toss" && (fresh ? k === 0 : s.rolls.length === k),
-      }));
+      const fresh = s.phase === "toss" && s.rolls.length === 2;   // doubles, about to roll again
+      const dice = fresh ? [null, null] : [s.rolls[0] ?? null, s.rolls[1] ?? null];
+      return [dicePanel(dice, {
+        title: "Kick-off", owner: YELLOW, active: s.phase === "toss",
+        result: s.phase === "kickoff" ? `difference ${s.die}` : null,
+      })];
     }
     if (s.phase === "keeper") return [];
     return [dicePanel([s.die || null], { owner: s.turn, active: s.phase === "roll" || s.phase === "restartRoll" })];
@@ -880,13 +891,13 @@ export default {
   outcomeLines(s) {
     const score = scoreText(s);
     if (s.turns <= REGULATION) return [`Final score ${score}.`];
-    if (s.winner && s.goals[BLUE] !== s.goals[ORANGE]) return [`Final score ${score}, with a golden goal in extra time.`];
+    if (s.winner && s.goals[YELLOW] !== s.goals[RED]) return [`Final score ${score}, with a golden goal in extra time.`];
     if (s.winner) return [`Final score ${score} after extra time: ${name(s.winner)} scored last.`];
     return ["No goals after extra time."];
   },
 };
 
 export const internals = {
-  BLUE, ORANGE, TEAM, REGULATION, EXTRA, PASS, at, GOAL_OF, FRONT_OF, BOX_OF, CIRCLE_OF,
+  YELLOW, RED, TEAM, REGULATION, EXTRA, PASS, at, GOAL_OF, FRONT_OF, BOX_OF, CIRCLE_OF,
   setupMoves, turnMoves, kickMoves, ballFree, shiftFrom, walks, endTurn,
 };
