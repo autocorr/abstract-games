@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Annan Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+<template id="rules">
+  <p>
+    <i>Annan Chess</i> is <i>Crazyhouse</i> with the rule of the Japanese variant <i>Annan Shogi</i>: a piece backed up by a friendly piece moves as the piece behind it.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>, but with the Pawns on the a-, d- and h-files one square farther forward (White's on a3, d3 and h3; Black's on a6, d6 and h6).
+    Both hands start empty.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either move a piece or <i>drop</i> a piece from your hand.
+  </p>
+  <p>
+    <b>Empowered:</b> A piece with one of your pieces directly behind it (on the next square toward your side of the board) moves and captures <b>only as the piece behind it</b> does, not as itself.
+    This includes the King: it may move as the piece behind it, and any piece directly in front of it moves as a King.
+    A King still counts as the King, whatever it moves as.
+    For example, at the start the Pawn on e2 moves as a King, and the Pawns on b2 and g2 as Knights.
+  </p>
+  <p>
+    <b>Check:</b> Pieces give check as they move, so moving, capturing or dropping a piece behind another can give check or get out of it.
+  </p>
+  <p>
+    <b>Pawns:</b> A Pawn moving as another piece may move onto its first or last rank, and promotes on the last rank.
+    Only a Pawn moving as a Pawn may move two squares forward from its second rank, capture <i>en passant</i>, or be captured <i>en passant</i> after a two-square move.
+    Any other piece moving as a Pawn steps one square forward and captures one square diagonally forward.
+  </p>
+  <p>
+    <b>Captures:</b> A piece you capture goes into your hand, as a piece of your own color.
+    A captured piece that was promoted goes into your hand as a Pawn.
+  </p>
+  <p>
+    <b>Drop:</b> Instead of moving, put one piece from your hand onto any empty square.
+    Your hand is shown beside the board (Black's above, White's below), with a count on each piece you hold; click a piece there and then a square.
+    A Pawn may not be dropped on the first or last rank.
+    A drop may give check or even checkmate, and like any move it may not leave your own King in check.
+    A dropped Rook gives no right to castle.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmate.
+    Stalemate is a draw, as is the same position occurring three times, counting the pieces in both hands.
+    There is no 50-move rule.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

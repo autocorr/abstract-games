@@ -199,6 +199,14 @@ export const games = [
     path: "games/harbor-lights/",
     module: "games/harbor-lights/game.js",
   },
+  {
+    id: "annan-chess",
+    title: "Annan Chess",
+    board: "Chessboard",
+    blurb: "Crazyhouse in which a piece with a friendly piece directly behind it moves only as that piece does, the King included. Pieces you capture go into your hand to drop back onto the board.",
+    path: "games/annan-chess/",
+    module: "games/annan-chess/game.js",
+  },
 
   // Traditional games and games by other designers.
   {
