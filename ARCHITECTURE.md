@@ -21,7 +21,8 @@ common/
                             layout, landing page
   favicon.svg               site icon: a 2x2 brown checkerboard, linked by each page head
   fonts/                    Inter variable font (SIL OFL), subset by .tools/scripts/subset_inter.py
-  theme.js                  the site-wide Theme setting (auto / light / dark)
+  theme.js                  the site-wide Theme setting (auto / light / dark); isDark(),
+                            onThemeChange(), themedScheme() for schemes with dark colours
   theme-init.js             classic script in each page head: applies the saved theme before paint
   landing.js                mountLanding(entries): the landing page's collapsible sections of
                             cards, thumbnails, favorite stars (starred games also linked by
@@ -201,6 +202,10 @@ export default {
     // optional players: { 1: { name, fill, mark?, edge? }, ... } renames and
     //   recolours the players (player rows, log, hints); the game's own hooks
     //   get the scheme
+    // optional dark: { cellFill, ... } overrides used while the page is in
+    //   the dark theme (themedScheme() in theme.js); boardDecor and the
+    //   other hooks get the merged scheme, and the board redraws when the
+    //   theme changes
   },
   schemesInText: false,             // optional: the schemes change only colours, never
                                     //   text, so the conformance tests check the log
@@ -502,7 +507,9 @@ after it; plies of no player get an unnumbered line.
 site-wide by `theme.js`) overrides it with `data-theme` on `<html>`, and
 `theme-init.js` applies a saved choice before first paint. The landing page
 has the same control. Board colours belong to the games and do not change
-with the theme, though the dark theme dims boards slightly. Text is set in
+with the theme, though the dark theme dims boards slightly; a colour scheme
+may give `dark` overrides, which the page uses while the theme is dark (the
+board redraws when it changes). Text is set in
 Inter, self-hosted and preloaded by each page.
 
 `mount()` returns a small handle (`state`, `moves` (the whole line),

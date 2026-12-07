@@ -10,7 +10,7 @@ import { renderChance } from "./chance-view.js";
 import { h, svgEl, escapeHtml, section } from "./ui/dom.js";
 import { buildSetup, choiceRow } from "./ui/setup.js";
 import { loadSettings, saveSettings, readHash, writeHash } from "./ui/settings.js";
-import { THEMES, loadTheme, setTheme } from "./theme.js";
+import { THEMES, loadTheme, setTheme, onThemeChange, themedScheme } from "./theme.js";
 import { createLogView } from "./ui/move-list.js";
 import { playAndDescribe, logEntries, groupTurns, moveLabel, stepCursor } from "./log.js";
 import { timeline, isLive, jump, play, undoTarget } from "./timeline.js";
@@ -153,8 +153,13 @@ export function mount(game, { root = document.body } = {}) {
 
   const renderer = createRenderer(ui.board);
   renderer.onCellClick(onCellClick);
+  // A scheme with dark-theme colours redraws when the theme changes.
+  if (game.colorSchemes && Object.values(game.colorSchemes).some((s) => s.dark)) {
+    onThemeChange(() => { showBoard(renderer.rotation); render(); });
+  }
 
-  const currentScheme = () => (game.colorSchemes && game.colorSchemes[settings.scheme]) || null;
+  // The scheme chosen in Setup, with its dark-theme colours while the page is dark.
+  const currentScheme = () => themedScheme((game.colorSchemes && game.colorSchemes[settings.scheme]) || null);
   // The players' names and colours: the scheme's own, if it has them.
   const playersNow = () => (currentScheme() || {}).players || game.players;
 
