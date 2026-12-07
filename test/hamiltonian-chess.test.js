@@ -106,8 +106,6 @@ test("the Links aid shows each side's longest chain", () => {
   assert.equal(game.piecesOf(s, "off").find((p) => p.id === f5).opacity, undefined);
   assert.ok(game.piecesOf(s, "fade").find((p) => p.id === f5).opacity < 1);
   assert.equal(game.piecesOf(s, "fade").filter((p) => p.opacity).length, 1 + 3);   // Black's chain is 5 of 8
-  const tints = game.markers(s, null, null, "tints").filter((m) => m.kind === "tint");
-  assert.equal(tints.length, 16);
   const paths = game.markers(s, null, null, "lines").filter((m) => m.kind === "path");
   assert.deepEqual(paths.map((m) => m.ids.length), [7, 5]);
   assert.deepEqual(game.markers(s, null, null, "off"), []);

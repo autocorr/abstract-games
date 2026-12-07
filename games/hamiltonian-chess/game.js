@@ -35,17 +35,14 @@ const ARMY = { K: 1, Q: 1, R: 2, B: 2, N: 2 };
 
 const CHAIN = "#e8a20c";   // the outline on the squares of a winning chain
 
-// The Links aid: each side's longest chain, shown by tinting squares (green
-// in it, red left out), fading the pieces it leaves out, or a line through
-// it, white for White's and black for Black's (a cased line shows on light
-// and dark squares).
-const LINKED = "rgba(40, 170, 60, 0.5)", UNLINKED = "rgba(215, 45, 35, 0.45)";
+// The Links aid: each side's longest chain, shown by fading the pieces it
+// leaves out, or by a line through it, white for White's and black for
+// Black's (a cased line shows on light and dark squares).
 const FADED = 0.4;
 const LINES = {
   [WHITE]: { color: "#f7f7f5", casing: "rgba(14, 15, 19, 0.85)" },
   [BLACK]: { color: "#16181d", casing: "rgba(255, 255, 255, 0.85)" },
 };
-const LAST_MOVE = "rgba(20, 85, 30, 0.8)";   // the last move's outline, with tints on
 
 const placing = (s) => s.hand.some((n) => n > 0);
 
@@ -221,7 +218,7 @@ game.alphaBeta.evaluate = evaluate;
 
 // The Links aid in Setup (off by default): a display setting, as piece
 // styles are.
-game.pieceStyles = { off: { name: "Off" }, tints: { name: "Tints" }, fade: { name: "Fade" }, lines: { name: "Lines" } };
+game.pieceStyles = { off: { name: "Off" }, fade: { name: "Fade" }, lines: { name: "Lines" } };
 game.pieceStylesLabel = "Links";
 const chains = (s) => [WHITE, BLACK].map((p) => ({ player: p, ...longestOf(s, p) }));
 
@@ -236,15 +233,6 @@ game.piecesOf = (s, style) => {
 const markers = game.markers;
 game.markers = (s, move, info, style) => {
   const out = markers(s);
-  if (style === "tints") {
-    // The last move outlined, so its green tint is not taken for a link.
-    const linked = new Set(chains(s).flatMap((c) => c.squares));
-    const tints = [];
-    for (let id = 0; id < s.cells.length; id++) {
-      if (s.cells[id]) tints.push({ id, kind: "tint", color: linked.has(id) ? LINKED : UNLINKED });
-    }
-    return [...tints, ...out.map((m) => (m.kind === "tint" && !m.color ? { id: m.id, kind: "square", color: LAST_MOVE } : m))];
-  }
   if (style === "lines") {
     for (const c of chains(s)) {
       if (c.squares.length < 2) continue;
