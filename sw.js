@@ -143,6 +143,8 @@ const FILES = [
   "games/klondike/index.html",
   "games/klondike/page.js",
   "games/klondike/rules.js",
+  "games/knight-relay-chess/game.js",
+  "games/knight-relay-chess/index.html",
   "games/liquefaction/game.js",
   "games/liquefaction/index.html",
   "games/lottery-chess/game.js",

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knight Relay Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In Mannis Charosh's <i>Knight Relay Chess</i> (1972), the Knights lend their move to the pieces they defend, but can neither capture nor be captured.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make a <i>Chess</i> move, using any power your Knights relay.
+  </p>
+  <p>
+    <b>Relay:</b> Any piece of yours other than a King or Knight that one of your Knights defends (stands a Knight's move away from) may also move or capture as a Knight.
+    It keeps this power only as long as it stays defended.
+    For example, a Rook on d4 with your Knight on b3 may move to e6, and capture there.
+  </p>
+  <p>
+    <b>Knights:</b> Knights cannot capture, and <b>cannot be captured</b>.
+    So a Knight never gives check, though a piece it relays power to may.
+  </p>
+  <p>
+    <b>Pawns:</b> A Pawn may not use relayed power to move or capture onto its first or last rank.
+    A Pawn relayed back to its starting rank may again move two squares forward.
+    There is no <i>en passant</i>.
+    A Pawn may promote to a Knight, which relays power like any other.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmating your opponent's King.
+    If you have no legal move and are not in check, the game is a draw by stalemate.
+    The game is also a draw after 50 moves each without a capture or Pawn move, or when the same position occurs three times.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
