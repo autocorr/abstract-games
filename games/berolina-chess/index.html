@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berolina Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In Edmund Nebermann's <i>Berolina Chess</i> (1926), the Pawns move diagonally and capture straight ahead, the reverse of <i>Chess</i>.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make a <i>Chess</i> move.
+    Every piece moves as in <i>Chess</i> except the Pawn.
+  </p>
+  <p>
+    <b>Pawn:</b> A Pawn moves one square diagonally forward to an empty square.
+    It captures one square straight forward.
+  </p>
+  <p>
+    <b>Double step:</b> On its first move, a Pawn may instead move two squares diagonally forward in a straight line, provided both squares are empty.
+  </p>
+  <p>
+    <b>En passant:</b> Right after an enemy Pawn makes a double step, your Pawn standing straight in front of the square it passed over may capture it <i>en passant</i>.
+    Move your Pawn onto that square, and remove the enemy Pawn.
+    For example, if White plays b2–d4, a black Pawn on c4 may capture on c3.
+    You must do this on your very next move or not at all.
+  </p>
+  <p>
+    <b>Promotion:</b> A Pawn reaching the last rank promotes to a Queen, Rook, Bishop or Knight of your choice.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmating your opponent's King.
+    If you have no legal move and are not in check, the game is a draw by stalemate.
+    The game is also a draw after 50 moves each without a capture or Pawn move, or when the same position occurs three times.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
