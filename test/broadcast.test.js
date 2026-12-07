@@ -331,10 +331,10 @@ test("stacks draw as piles of bars on a cell shaded for the top checker", () => 
   const bars = ps.filter((p) => p.bar && p.id === 0);
   assert.deepEqual(bars.map((p) => p.player), [1, 2, 1]);
   assert.ok(bars[0].bar.y > bars[1].bar.y && bars[1].bar.y > bars[2].bar.y, "bottom checker lowest");
-  assert.ok(ps.every((p) => !p.label && p.shadow === false));
+  assert.ok(ps.every((p) => !p.label && p.shadow === false), "no heights on short piles");
 });
 
-test("a stack too tall to sow is one block as tall as a pile of five", () => {
+test("a stack too tall to sow is one block marked 6+, as tall as a pile of five", () => {
   const s = tri();
   stack(s, 0, [1, 1, 1, 2, 2]);
   stack(s, 1, [1, 1, 1, 2, 2, 2]);
@@ -347,6 +347,7 @@ test("a stack too tall to sow is one block as tall as a pile of five", () => {
     const block = ps.filter((p) => p.bar && p.id === id);
     assert.equal(block.length, 1);
     assert.equal(block[0].player, top, "in the top checker's colour");
+    assert.equal(block[0].label, "6+");
     assert.ok(Math.abs(block[0].bar.height - span(five)) < 1e-9);
     assert.equal(block[0].bar.width, five[0].width);
   }

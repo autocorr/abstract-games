@@ -71,8 +71,8 @@ const colorSchemes = {
 
 // Stacks are drawn as piles of bars on a cell shaded for the player on top
 // (common/stacks.js). A stack too tall to sow is one solid block, as tall as
-// a pile of the tallest sowable height, in the top checker's colour: what
-// lies under its top no longer matters.
+// a pile of the tallest sowable height, in the top checker's colour and
+// marked "6+": what lies under its top no longer matters.
 const piles = stackDrawer();
 
 // The bars of a pile of n checkers, bottom first, and the height they span.
@@ -83,13 +83,13 @@ function pileHeight(n) {
 }
 const BLOCK = (() => {
   const [{ width, x = 0 }] = pileBars(UNSOWABLE - 1);
-  return { width, x, height: pileHeight(UNSOWABLE - 1), y: 0 };
+  return { width, x, height: pileHeight(UNSOWABLE - 1), y: 0, labelSize: 0.27 };
 })();
 
 function stackPieces(stacks) {
   const tall = (id) => stacks[id].length >= UNSOWABLE;
   const shown = stacks.map((st, id) => (tall(id) ? st.slice(-1) : st));
-  return piles.piecesOf(shown, "shaded").map((p) => (p.bar && tall(p.id) ? { ...p, stroke: 0.025, bar: BLOCK } : p));
+  return piles.piecesOf(shown, "shaded").map((p) => (p.bar && tall(p.id) ? { ...p, stroke: 0.025, bar: BLOCK, label: `${UNSOWABLE}+` } : p));
 }
 
 // The hex-hex corners that score: those in directions NE, W and SE (DIRS6).
