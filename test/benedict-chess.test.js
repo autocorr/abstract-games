@@ -118,13 +118,46 @@ test("a promoted Pawn flips as its new piece", () => {
   assert.deepEqual(game.outcome(s), { winner: WHITE });
 });
 
-test("the alternate setup leaves out both Queens; the AI is always alpha-beta", () => {
-  const s = newGame(game, { setup: "noQueens" });
-  assert.equal(s.cells[sq(s.board, "d1")], 0);
-  assert.equal(s.cells[sq(s.board, "d8")], 0);
-  assert.equal(s.cells.filter((x) => x).length, 30);
-  assert.ok(movesFrom(s, "e1").includes("d1"));
+test("Two Kings puts a King in place of each Queen; the AI is always alpha-beta", () => {
+  const s = newGame(game, { setup: "twoKings" });
+  const kind = (at) => s.board.chess.types[typeOf(s.cells[sq(s.board, at)])].key;
+  assert.equal(kind("d1"), "K");
+  assert.equal(kind("d8"), "K");
+  assert.equal(s.cells.filter((x) => x).length, 32);
+  assert.equal(name(s.board, s.royal[WHITE]), "e1");
+  assert.equal(name(s.board, s.royal[BLACK]), "e8");
   assert.deepEqual(Object.keys(game.options), ["setup", "swap"]);
+});
+
+// A Two Kings game with only the given pieces.
+function twoKings(pieces, { turn = WHITE, castling = 0 } = {}) {
+  const s = position(pieces, { turn, castling });
+  s.twoKings = true;
+  return s;
+}
+
+test("Two Kings: flipping one King does not win; flipping the last one does", () => {
+  const s = twoKings({ d1: "wK", e1: "wK", a6: "bK", h8: "bK", b1: "wR", h1: "wR" });
+  play(s, "b1-b6");
+  assert.equal(ownerAt(s, "a6"), WHITE);
+  assert.equal(game.outcome(s), null);
+  play(s, "h8-g8");
+  play(s, "h1-h8");
+  assert.equal(ownerAt(s, "g8"), WHITE);
+  assert.deepEqual(game.outcome(s), { winner: WHITE });
+  assert.equal(s.reason, "flippedBoth");
+});
+
+test("Two Kings: a flipped King may be flipped back, but may not castle", () => {
+  const s = twoKings({ e1: "wK", h1: "wR", a3: "wK", d5: "wR", g5: "bN", a8: "bK" }, { turn: BLACK, castling: 15 });
+  play(s, "g5-f3");
+  assert.equal(ownerAt(s, "e1"), BLACK);
+  assert.equal(game.outcome(s), null);
+  play(s, "d5-d1");
+  assert.equal(ownerAt(s, "e1"), WHITE);
+  assert.equal(game.outcome(s), null);
+  play(s, "a8-b8");
+  assert.ok(!movesFrom(s, "e1").includes("g1"));
 });
 
 const search = (s, nodes = 30000) => alphaBeta(game, s, { timeMs: 60000, maxNodes: nodes, rng: seededRng(1) });
