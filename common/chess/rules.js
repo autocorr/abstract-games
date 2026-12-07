@@ -21,7 +21,9 @@
 //               both the royal and its castler, unless castleTurns is false
 //     castler:  the piece the royal castles with (a Rook)
 //     pawn:     moves are written without a letter; resets the fifty-move
-//               count; a double step allows en passant
+//               count; a double step (two squares straight or diagonally
+//               forward) allows en passant, by a step the pawn may only
+//               capture with
 //     home:     relative rank (0 = the player's first) where atoms'
 //               `initial` reach applies; default 1
 //     promote:  keys this type may promote to on the last rank
@@ -43,7 +45,9 @@
 //
 // Positions hold: cells (Uint8Array of piece codes, 0 empty), royal
 // ([, white square, black square], -1 if none), castling (rights bits), ep
-// (en passant target or -1), clock (plies since a capture or pawn move),
+// (en passant target or -1), epPawn (the pawn that double-stepped past ep;
+// -1 or missing: the one a straight double step left beside the capturer's
+// destination), clock (plies since a capture or pawn move),
 // pending (square of a pawn to promote, or -1), and with drops hand
 // (Uint8Array of counts, see handIndex).
 //
@@ -279,13 +283,21 @@ export function castlingMoves(s, player) {
   return out;
 }
 
-export const isEnPassant = (s, [from, to]) =>
-  to === s.ep && !s.cells[to] && s.board.chess.col[from] !== s.board.chess.col[to] &&
-  s.board.chess.types[typeOf(s.cells[from])].pawn;
+// Does piece `x` on `from` reach `to` in one step it may only capture with?
+function captureStep(r, x, from, to) {
+  const dx = r.col[to] - r.col[from], dy = r.row[to] - r.row[from];
+  return r.moves[ownerOf(x)][typeOf(x)].some(({ v, can }) =>
+    can === CAN_CAPTURE && r.vecs[v][0] === dx && r.vecs[v][1] === dy);
+}
+
+export function isEnPassant(s, [from, to]) {
+  const r = s.board.chess, x = s.cells[from];
+  return to === s.ep && !s.cells[to] && !!x && r.types[typeOf(x)].pawn && captureStep(r, x, from, to);
+}
 
 // The square of the pawn an en passant capture to `to` takes.
 function epVictim(s, from, to) {
-  return s.board.at(s.board.chess.col[to], s.board.chess.row[from]);
+  return s.epPawn >= 0 ? s.epPawn : s.board.at(s.board.chess.col[to], s.board.chess.row[from]);
 }
 
 // The piece code `x` turns into when it moves (itself unless its type
@@ -425,8 +437,10 @@ export function playMove(s, move) {
       if ([def.king, def.rook].some((sq) => sq === from || sq === to)) s.castling &= ~def.bit;
     }
   }
-  const doubleStep = type.pawn && Math.abs(r.row[to] - r.row[from]) === 2 && r.col[to] === r.col[from];
-  s.ep = doubleStep ? s.board.at(r.col[from], (r.row[from] + r.row[to]) / 2) : -1;
+  const dc = Math.abs(r.col[to] - r.col[from]);
+  const doubleStep = !castle && type.pawn && Math.abs(r.row[to] - r.row[from]) === 2 && (dc === 0 || dc === 2);
+  s.ep = doubleStep ? s.board.at((r.col[from] + r.col[to]) / 2, (r.row[from] + r.row[to]) / 2) : -1;
+  s.epPawn = doubleStep ? to : -1;
   s.clock = captured || type.pawn ? 0 : s.clock + 1;
   s.last = castle ? [from, castle.kingTo] : [from, to];
   const lastRow = player === WHITE ? r.rows - 1 : 0;
@@ -464,7 +478,16 @@ export function notation(s, move, legal = []) {
   const castle = from === s.royal[ownerOf(x)] ? castleOf(s, move) : null;
   if (castle) return castle.name;
   const capture = (s.cells[to] !== 0 && ownerOf(s.cells[to]) !== ownerOf(x)) || isEnPassant(s, move);
-  if (type.pawn) return (capture ? name(from)[0] + "x" : "") + name(to);
+  if (type.pawn) {
+    if (capture) return name(from)[0] + "x" + name(to);
+    // Pawns that move diagonally may share a destination: name the file.
+    const player = ownerOf(x);
+    const rival = legal.some(([f, d]) => {
+      const y = d === to && f !== from && f < s.cells.length && s.cells[f];
+      return y && ownerOf(y) === player && r.types[typeOf(y)].pawn;
+    });
+    return (rival ? name(from).match(/^[a-z]+/)[0] : "") + name(to);
+  }
   // Name the file, rank or square of origin if a piece with the same letter
   // (either face of a two-faced piece) could also go there.
   const player = ownerOf(x);

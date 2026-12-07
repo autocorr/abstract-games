@@ -64,7 +64,7 @@ import { squareBoard } from "../board/square.js";
 import { CHANCE, pickWeighted, cachedBoards } from "../engine.js";
 import {
   WHITE, BLACK, other, attachRules, setupCells, findRoyals, legalMoves, playMove, promotePending, inCheck as rulesInCheck,
-  notation, material, ownerOf, typeOf, emptyHand, dropSlot, handCount, isDrop,
+  notation, material, ownerOf, typeOf, emptyHand, dropSlot, handCount, isDrop, isEnPassant,
 } from "./rules.js";
 
 export const PLAYERS = {
@@ -109,16 +109,19 @@ export function fiftyHint(s, plies = 100) {
 // the capture would leave the mover in check.)
 function epCapturable(s) {
   if (s.ep < 0) return false;
-  const r = s.board.chess, row = r.row[s.ep] + (s.turn === WHITE ? -1 : 1);
-  return [-1, 1].some((dc) => {
-    const x = s.cells[s.board.at(r.col[s.ep] + dc, row)];
-    return x && ownerOf(x) === s.turn && r.types[typeOf(x)].pawn;
-  });
+  const r = s.board.chess;
+  for (let dc = -1; dc <= 1; dc++) {
+    for (let dr = -1; dr <= 1; dr++) {
+      const from = s.board.at(r.col[s.ep] + dc, r.row[s.ep] + dr);
+      if (from >= 0 && s.cells[from] && ownerOf(s.cells[from]) === s.turn && isEnPassant(s, [from, s.ep])) return true;
+    }
+  }
+  return false;
 }
 
 // A string naming a position for the repetition rule.
 export function positionKey(s) {
-  const ep = epCapturable(s) ? s.ep : -1;
+  const ep = epCapturable(s) ? s.ep + "," + (s.epPawn ?? -1) : -1;
   let key = String.fromCharCode(...s.cells) + "|" + s.turn + "|" + s.castling + "|" + ep;
   if (s.hand) key += "|" + s.hand.join(",");
   return key;
@@ -139,7 +142,7 @@ function noisyMove(s, move) {
   const x = s.cells[from], y = s.cells[to];
   if (y && ownerOf(y) !== ownerOf(x)) return true;
   if (!r.types[typeOf(x)].pawn) return false;
-  return r.row[to] === (ownerOf(x) === WHITE ? r.rows - 1 : 0) || (to === s.ep && r.col[to] !== r.col[from]);
+  return r.row[to] === (ownerOf(x) === WHITE ? r.rows - 1 : 0) || isEnPassant(s, move);
 }
 
 // Captures by most valuable victim, then least valuable attacker; then
@@ -374,6 +377,7 @@ export function chessGame(v) {
         pending: -1,
         castling: r.castling.reduce((bits, d) => bits | d.bit, 0),
         ep: -1,
+        epPawn: -1,
         clock: 0,
         last: null,
         winner: null,

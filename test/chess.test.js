@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { squareBoard } from "../common/board/square.js";
 import { chessGame } from "../common/chess/game.js";
-import { KING, QUEEN, ROOK, KNIGHT, NIGHTRIDER, QUEEN_CANNON, pawn, images } from "../common/chess/movement.js";
+import { KING, QUEEN, ROOK, KNIGHT, NIGHTRIDER, QUEEN_CANNON, pawn, leap, images } from "../common/chess/movement.js";
 import {
   attachRules, attacked, inCheck, legalMoves, playMove, notation, pieceCode, WHITE, BLACK,
   emptyHand, addToHand, dropSlot, handCount, material, slotOf,
@@ -24,6 +24,12 @@ const SPEC = {
     // A two-faced Rook: "T" turns into "U" when it moves, and back.
     { key: "T", name: "Rook", letter: "R", moves: ROOK, castler: true, becomes: "U" },
     { key: "U", name: "Rook", letter: "R", moves: ROOK, castler: true, becomes: "T" },
+    // A Berolina pawn: moves diagonally forward (two from its home rank),
+    // captures straight forward.
+    { key: "BP", name: "Pawn", letter: "", pawn: true, promote: ["Q"], moves: [
+      leap(1, 1, { dirs: [[-1, 1], [1, 1]], relative: true, mode: "m", initial: 2 }),
+      leap(0, 1, { dirs: [[0, 1]], relative: true, mode: "c" }),
+    ] },
   ],
   castling: [
     { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
@@ -83,6 +89,32 @@ test("pawns: double step, en passant, captures", () => {
   assert.deepEqual(from(s, "d4", BLACK), ["d4-d3", "d4-e3"]);
   playMove(s, [sq(s.board, "d4"), sq(s.board, "e3")]);
   assert.equal(s.cells[sq(s.board, "e4")], 0);
+});
+
+test("diagonal double steps: blocked by a piece passed over, captured en passant straight on", () => {
+  const s = position({ b2: "wBP", d2: "wBP", c4: "bBP", b4: "bBP", e1: "wK", e8: "bK", c3: "bN" });
+  assert.deepEqual(from(s, "b2"), ["b2-a3"]);   // the Knight on c3 blocks b2-d4 and is not capturable
+  s.cells[sq(s.board, "c3")] = 0;
+  assert.deepEqual(from(s, "b2"), ["b2-a3", "b2-c3", "b2-d4"]);
+  playMove(s, [sq(s.board, "b2"), sq(s.board, "d4")]);
+  assert.equal(s.board.cells[s.ep].tags.name, "c3");
+  assert.equal(s.board.cells[s.epPawn].tags.name, "d4");
+  // c4 takes en passant straight forward; b4's diagonal step to c3 is a plain move.
+  assert.ok(from(s, "c4", BLACK).includes("c4-c3"));
+  const plain = { ...s, cells: s.cells.slice() };
+  playMove(plain, [sq(s.board, "b4"), sq(s.board, "c3")]);
+  assert.ok(plain.cells[sq(s.board, "d4")]);
+  assert.equal(notation(s, [sq(s.board, "c4"), sq(s.board, "c3")]), "cxc3");
+  const info = playMove(s, [sq(s.board, "c4"), sq(s.board, "c3")]);
+  assert.ok(info.captured);
+  assert.equal(s.cells[sq(s.board, "d4")], 0);
+});
+
+test("pawn moves that share a destination name the file", () => {
+  const s = position({ c2: "wBP", e2: "wBP", e1: "wK", e8: "bK" });
+  const legal = legalMoves(s, WHITE);
+  assert.equal(notation(s, [sq(s.board, "c2"), sq(s.board, "d3")], legal), "cd3");
+  assert.equal(notation(s, [sq(s.board, "c2"), sq(s.board, "b3")], legal), "b3");
 });
 
 test("castling by destination or onto the rook, not through check", () => {
