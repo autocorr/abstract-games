@@ -12,10 +12,23 @@
 // the piece it promotes to. Stalemate draws, as do 50 moves each without a
 // Pawn move and threefold repetition. An optional setup leaves out both
 // Queens. The AI is always the alpha-beta search.
+//
+// Swap (pie rule, common/swap.js, optional, off by default, not in the
+// rules text): with "1 move", after White's first move Black may swap
+// instead of moving. With "3 moves", the first player plays White's first
+// move, Black's first move and White's second move, and then the second
+// player (Black) may swap. Swapping reflects the position across the
+// middle of the board and exchanges its colors (pieces and castling
+// rights), so each player keeps their color and side of the board, and
+// White moves next. In the 3-move opening no move may flip a King (the
+// first player, moving for both sides, could otherwise simply win). The
+// search sees the swap as a move like any other, so
+// the first player's AI plays an opening it is content to have swapped.
 
-import { chessGame } from "../../common/chess/game.js";
+import { chessGame, PROMOTE } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn, CAN_CAPTURE } from "../../common/chess/movement.js";
-import { legalMoves, playMove, notation, ownerOf, typeOf } from "../../common/chess/rules.js";
+import { legalMoves, playMove, notation, ownerOf, typeOf, other, findRoyals, WHITE, BLACK } from "../../common/chess/rules.js";
+import { withSwap } from "../../common/swap.js";
 
 const RULES = {
   types: [
@@ -66,6 +79,14 @@ function flipFrom(s, sq) {
   return king;
 }
 
+// Whether `move` would turn the enemy King.
+function flipsKing(s, move) {
+  const after = base.clone(s);
+  const { landing } = playMove(after, move);
+  const r = s.board.chess;
+  return attackedBy(after, landing).some((at) => r.types[typeOf(after.cells[at])].royal);
+}
+
 // For the AI, from `player`'s view: enemy pieces close to a King (the
 // first piece within two squares along each line from it) threaten to
 // turn it with their next move.
@@ -91,7 +112,12 @@ function kingDanger(s, player) {
   return danger;
 }
 
-const game = chessGame({
+// The turn (counting each player's move) at which Black may swap, by the
+// swap option; under "3 moves" White plays the turns before it, Black's too.
+const SWAP_TURN = { off: -1, 1: 1, 3: 3 };
+const playsForBlack = (s) => s.swapRule === "3" && s.ply === 1;
+
+const base = chessGame({
   id: "benedict-chess",
   title: "Benedict Chess",
   url: import.meta.url,
@@ -101,6 +127,11 @@ const game = chessGame({
       choices: [{ value: "standard", label: "Standard" }, { value: "noQueens", label: "No Queens" }],
       default: "standard",
     },
+    swap: {
+      label: "Swap rule",
+      choices: [{ value: "off", label: "Off" }, { value: "1", label: "1 move" }, { value: "3", label: "3 moves" }],
+      default: "off",
+    },
   },
   rules: () => RULES,
   setup: (opts) => [
@@ -108,13 +139,17 @@ const game = chessGame({
     Array(8).fill("P"),
   ],
   repetition: 3,
-  init(s) {
+  init(s, { swap }) {
     s.flipped = [];
+    s.swapRule = swap in SWAP_TURN ? swap : "off";
+    s.ply = 0;   // turns played (each player's move counts one)
   },
 
-  // Chess moves to empty squares only: no captures.
+  // Chess moves to empty squares only: no captures; and none that flips a
+  // King in the 3-move swap opening.
   moves(s, player) {
-    return legalMoves(s, player).filter(([, to]) => !s.cells[to]);
+    const moves = legalMoves(s, player).filter(([, to]) => !s.cells[to]);
+    return s.swapRule === "3" && s.ply < 3 ? moves.filter((m) => !flipsKing(s, m)) : moves;
   },
 
   // No en passant: a double step leaves no target.
@@ -127,22 +162,53 @@ const game = chessGame({
   // The moved piece (the King, after castling; the new piece, after a
   // promotion) turns the enemy pieces it attacks.
   afterMove(s, landing) {
+    s.ply++;
     return flipFrom(s, landing) ? { winner: s.turn, reason: "flipped" } : null;
   },
 
   markers: (s) => (s.flipped || []).map((id) => ({ id, kind: "square", color: FLIPPED })),
 
-  alphaBeta: { evaluate: kingDanger },
+  // In the swap opening, the turn count and whether the swap has been
+  // decided matter too.
+  alphaBeta: { evaluate: kingDanger, key: (s) => (s.ply <= SWAP_TURN[s.swapRule] ? `${s.ply},${s.swapClosed ? 1 : 0}` : "") },
   reasons: {
     flipped: (loser) => `${loser}'s King changed color.`,
     fifty: () => "50 moves each without a Pawn move.",
   },
 });
 
+// The swap: reflect the position across the middle rank and exchange its
+// colors, then start the new mover's turn.
+function swapColours(s) {
+  const b = s.board, r = b.chess;
+  const mirror = (sq) => (sq < 0 ? -1 : b.at(r.col[sq], r.rows - 1 - r.row[sq]));
+  const cells = new Uint8Array(s.cells.length);
+  s.cells.forEach((x, sq) => { if (x) cells[mirror(sq)] = x ^ 1; });   // the owner is the low bit
+  s.cells = cells;
+  s.royal = findRoyals(b, cells);
+  // Rights are White's bits, then Black's, in the same order.
+  const half = r.castling.length / 2, mask = (1 << half) - 1;
+  s.castling = ((s.castling & mask) << half) | ((s.castling >> half) & mask);
+  s.ep = -1;
+  s.flipped = s.flipped.map(mirror);
+  if (s.last) s.last = s.last.map(mirror);
+  s.turn = other(s.turn);
+  base.refresh(s);
+}
+
+// Under "3 moves", White plays Black's first move.
+const toMove = (s) => (playsForBlack(s) && s.winner === null ? WHITE : base.toMove(s));
+
+const game = withSwap(
+  { ...base, swapColours, toMove, currentPlayer: (s) => (playsForBlack(s) ? WHITE : base.currentPlayer(s)) },
+  { offer: (s) => s.ply === SWAP_TURN[s.swapRule] && s.turn === BLACK && s.phase === "move" },
+);
+
 // Notation without check marks (there is no check), and "#" for the move
 // that turns the King.
 game.moveText = (s, move) => {
   if (typeof move === "string") {
+    if (!move.startsWith(PROMOTE)) return null;
     const letter = s.board.chess.types[s.board.chess.byKey[move.slice(move.indexOf(":") + 1)]].letter;
     return "=" + letter + (wins(s, move) ? "#" : "");
   }
@@ -155,8 +221,14 @@ function wins(s, move) {
   return after.reason === "flipped";
 }
 
-// "Fifty moves" in the status line counts Pawn moves only.
+// "Fifty moves" in the status line counts Pawn moves only; under "3
+// moves", White is told to move for Black.
 const turnHint = game.turnHint;
-game.turnHint = (s, scheme) => turnHint(s, scheme).replace("without a capture or pawn move", "without a Pawn move");
+game.turnHint = (s, scheme) => {
+  const hint = turnHint(s, scheme).replace("without a capture or pawn move", "without a Pawn move");
+  if (!playsForBlack(s) || s.winner !== null) return hint;
+  const names = (scheme && scheme.players) || game.players;
+  return `${names[WHITE].name} to move for ${names[BLACK].name}.`;
+};
 
 export default game;

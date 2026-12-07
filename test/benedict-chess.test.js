@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import game from "../games/benedict-chess/game.js";
 import { newGame } from "../common/engine.js";
-import { pieceCode, ownerOf, findRoyals, WHITE, BLACK } from "../common/chess/rules.js";
+import { alphaBeta } from "../common/ai/alphabeta.js";
+import { seededRng } from "../common/rng.js";
+import { pieceCode, ownerOf, typeOf, findRoyals, WHITE, BLACK } from "../common/chess/rules.js";
 
 const sq = (board, name) => board.cells.find((c) => c.tags.name === name).id;
 const name = (board, id) => board.cells[id].tags.name;
@@ -122,5 +124,106 @@ test("the alternate setup leaves out both Queens; the AI is always alpha-beta", 
   assert.equal(s.cells[sq(s.board, "d8")], 0);
   assert.equal(s.cells.filter((x) => x).length, 30);
   assert.ok(movesFrom(s, "e1").includes("d1"));
-  assert.deepEqual(Object.keys(game.options), ["setup"]);
+  assert.deepEqual(Object.keys(game.options), ["setup", "swap"]);
+});
+
+const search = (s, nodes = 30000) => alphaBeta(game, s, { timeMs: 60000, maxNodes: nodes, rng: seededRng(1) });
+const pieceAt = (s, at) => {
+  const x = s.cells[sq(s.board, at)];
+  return x ? (ownerOf(x) === WHITE ? "w" : "b") + s.board.chess.types[typeOf(x)].key : null;
+};
+
+test("the swap is off by default", () => {
+  const s = newGame(game, {});
+  play(s, "e2-e4");
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  assert.equal(game.toMove(s), BLACK);
+});
+
+test("1 move: Black may swap after White's first move; White moves next", () => {
+  const s = newGame(game, { swap: "1" });
+  play(s, "g1-f3");
+  assert.ok(game.legalMoves(s).includes("swap"));
+  game.applyMove(s, "swap");
+  assert.equal(s.turn, WHITE);
+  assert.equal(game.toMove(s), WHITE);
+  assert.equal(pieceAt(s, "f6"), "bN");
+  assert.equal(pieceAt(s, "g8"), null);
+  assert.equal(pieceAt(s, "g1"), "wN");
+  assert.equal(pieceAt(s, "e1"), "wK");
+  assert.equal(name(s.board, s.royal[BLACK]), "e8");
+  assert.equal(s.castling, 15);
+  assert.deepEqual(s.last.map((id) => name(s.board, id)).sort(), ["f6", "g8"]);
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  play(s, "e2-e4");
+  assert.ok(!game.legalMoves(s).includes("swap"));
+});
+
+test("1 move: declining the swap is playing a move", () => {
+  const s = newGame(game, { swap: "1" });
+  play(s, "e2-e4", "e7-e5");
+  assert.equal(s.turn, WHITE);
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  play(s, "d2-d4");
+  assert.ok(!game.legalMoves(s).includes("swap"));
+});
+
+test("3 moves: White plays the first three moves, then Black may swap", () => {
+  const s = newGame(game, { swap: "3" });
+  assert.equal(game.toMove(s), WHITE);
+  play(s, "e2-e4");
+  assert.equal(s.turn, BLACK);
+  assert.equal(game.toMove(s), WHITE, "White moves for Black");
+  assert.equal(game.turnHint(s, null), "White to move for Black.");
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  play(s, "e7-e5");
+  assert.equal(game.toMove(s), WHITE);
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  play(s, "g1-h3");
+  assert.equal(game.toMove(s), BLACK);
+  assert.ok(game.legalMoves(s).includes("swap"));
+  const declined = game.clone(s);
+  play(declined, "b8-c6");
+  assert.ok(!game.legalMoves(declined).includes("swap"));
+  game.applyMove(s, "swap");
+  // White's pieces (e4, Nh3) are now Black's (e5, Nh6), and Black's e5 is
+  // White's e4: White, with one move made, moves next.
+  assert.equal(game.toMove(s), WHITE);
+  assert.equal(pieceAt(s, "e5"), "bP");
+  assert.equal(pieceAt(s, "h6"), "bN");
+  assert.equal(pieceAt(s, "e4"), "wP");
+  assert.equal(pieceAt(s, "g1"), "wN");
+  assert.ok(!game.legalMoves(s).includes("swap"));
+});
+
+test("3 moves: no opening move may flip a King", () => {
+  const s = newGame(game, { swap: "3" });
+  play(s, "e2-e4", "d7-d6");
+  const bb5 = toMove(s, "f1-b5");
+  assert.ok(!game.legalMoves(s).some((m) => String(m) === String(bb5)));
+  assert.ok(movesFrom(s, "f1").includes("c4"));
+  // Without the swap opening, 2. Bb5 wins.
+  const off = newGame(game, {});
+  play(off, "e2-e4", "d7-d6", "f1-b5");
+  assert.deepEqual(game.outcome(off), { winner: WHITE });
+});
+
+test("the AI swaps a lopsided opening and declines one it can win", () => {
+  // 1. Nc3 Nf6 2. Nd5 flips the f6 Knight and the c7 and e7 Pawns.
+  const good = newGame(game, { swap: "3" });
+  play(good, "b1-c3", "g8-f6", "c3-d5");
+  assert.equal(pieceAt(good, "f6"), "wN");
+  assert.equal(search(good), "swap");
+  // 1. f3 e5 2. g4 opens the e1-h4 diagonal: Qh4 flips the King.
+  const bad = newGame(game, { swap: "3" });
+  play(bad, "f2-f3", "e7-e5", "g2-g4");
+  assert.deepEqual(search(bad).map((id) => name(bad.board, id)), ["d8", "h4"]);
+});
+
+test("the AI moves for Black in the 3-move opening", () => {
+  const s = newGame(game, { swap: "3" });
+  play(s, "e2-e4");
+  const move = search(s, 5000);
+  assert.ok(game.legalMoves(s).some((m) => String(m) === String(move)));
+  assert.equal(ownerOf(s.cells[move[0]]), BLACK);
 });
