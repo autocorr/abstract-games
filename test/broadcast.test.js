@@ -318,45 +318,45 @@ test("the log gives the difference with the second die", () => {
   assert.equal(game.moveText(s, "roll:2"), "rolled 2, difference 3");
 });
 
-test("stacks draw as piles of bars; the capped top is larger", () => {
+test("stacks draw as piles of bars on a cell shaded for the top checker", () => {
+  assert.equal(game.pieceStyles, undefined, "one style, no choice");
+  assert.equal(game.pieceLabels, undefined, "no heights");
   const s = tri();
   stack(s, 0, [1, 2, 1]);
-  const ps = game.piecesOf(s, "capped");
-  assert.deepEqual(ps.map((p) => p.player), [1, 2, 1]);
-  assert.ok(ps[0].bar.y > ps[1].bar.y && ps[1].bar.y > ps[2].bar.y, "bottom checker lowest");
-  assert.ok(ps[2].bar.width > ps[1].bar.width && ps[2].bar.height > ps[1].bar.height);
-
-  const plain = game.piecesOf(s, "plain");
-  assert.ok(plain.every((p) => p.bar.width === plain[0].bar.width && !p.label));
-  assert.ok(plain[0].bar.y > plain[2].bar.y);
-});
-
-test("heights show only on stacks too tall to sow", () => {
-  const s = tri();
-  stack(s, 0, [1, 2, 1]);
-  stack(s, 1, [1, 1, 1, 2, 2]);
-  stack(s, 2, [1, 1, 1, 2, 2, 2]);
-  for (const style of ["shaded", "capped"]) {
-    const labelled = game.piecesOf(s, style).filter((p) => p.label);
-    assert.deepEqual(labelled.map((p) => [p.id, p.label]), [[2, "6"]], style);
-  }
+  stack(s, 1, [2, 2, 1, 2]);
   const ps = game.piecesOf(s);
   const tiles = ps.filter((p) => p.tile);
-  assert.deepEqual(tiles.map((p) => p.id), [0, 1, 2]);
+  assert.deepEqual(tiles.map((p) => p.id), [0, 1]);
   assert.notEqual(tiles[0].fill, tiles[1].fill, "shaded by owner");
-  const six = ps.find((p) => p.label);
-  assert.ok(six.bar.labelX > six.bar.x + six.bar.width / 2, "the height sits to the right");
-  for (const style of ["shaded", "capped", "plain"]) {
-    assert.ok(game.piecesOf(s, style).every((p) => p.shadow === false), `${style}: no shadows`);
+  const bars = ps.filter((p) => p.bar && p.id === 0);
+  assert.deepEqual(bars.map((p) => p.player), [1, 2, 1]);
+  assert.ok(bars[0].bar.y > bars[1].bar.y && bars[1].bar.y > bars[2].bar.y, "bottom checker lowest");
+  assert.ok(ps.every((p) => !p.label && p.shadow === false));
+});
+
+test("a stack too tall to sow is one block as tall as a pile of five", () => {
+  const s = tri();
+  stack(s, 0, [1, 1, 1, 2, 2]);
+  stack(s, 1, [1, 1, 1, 2, 2, 2]);
+  stack(s, 2, Array.from({ length: 11 }, (_, i) => 1 + (i % 2)));
+  const ps = game.piecesOf(s);
+  const span = (bars) => Math.max(...bars.map((b) => b.y + b.height / 2)) - Math.min(...bars.map((b) => b.y - b.height / 2));
+  const five = ps.filter((p) => p.bar && p.id === 0).map((p) => p.bar);
+  assert.equal(five.length, 5);
+  for (const [id, top] of [[1, 2], [2, 1]]) {
+    const block = ps.filter((p) => p.bar && p.id === id);
+    assert.equal(block.length, 1);
+    assert.equal(block[0].player, top, "in the top checker's colour");
+    assert.ok(Math.abs(block[0].bar.height - span(five)) < 1e-9);
+    assert.equal(block[0].bar.width, five[0].width);
   }
 });
 
 test("tall stacks stay within the cell", () => {
   const s = tri();
-  stack(s, 0, Array.from({ length: 20 }, (_, i) => 1 + (i % 2)));
-  for (const style of ["shaded", "capped", "plain"]) {
-    for (const { bar } of game.piecesOf(s, style).filter((p) => p.bar)) {
-      assert.ok(bar.height > 0 && Math.abs(bar.y) + bar.height / 2 <= 0.4, `${style} y ${bar.y}`);
-    }
+  for (let n = 1; n <= 20; n++) stack(s, n, Array.from({ length: n }, (_, i) => 1 + (i % 2)));
+  for (const { bar } of game.piecesOf(s).filter((p) => p.bar)) {
+    assert.ok(bar.height > 0 && Math.abs(bar.y) + bar.height / 2 <= 0.4, `y ${bar.y}`);
   }
 });
+
