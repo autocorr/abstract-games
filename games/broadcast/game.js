@@ -45,7 +45,7 @@ import { triangleBoard, hexHexBoard, DIRS6 } from "../../common/board/hex.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
 import { withSwap } from "../../common/swap.js";
-import { stackDrawer, stackStyles } from "../../common/stacks.js";
+import { stackDrawer } from "../../common/stacks.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
@@ -61,14 +61,35 @@ const SIZES = [3, 4, 5, 6, 7, 8, 9, 10];   // hexagon 3-6
 const sizeAllowed = (size, { shape }) => shape !== "hexagon" || size <= 6;
 
 // The scoring corners are darker (a stack's shading covers them once filled).
+// The corner marks, off the board, are black on the light theme's page and
+// white on the dark theme's.
+const MARKS_LIGHT = "#111", MARKS_DARK = "#ffffff";
 const colorSchemes = {
-  brown: { name: "Brown", cellFill: (c) => (c.tags.scoring ? "#d9a05b" : "#f0d9b5") },
-  blue: { name: "Blue", cellFill: (c) => (c.tags.scoring ? "#8fb3cf" : "#dee3e6") },
+  brown: { name: "Brown", cellFill: (c) => (c.tags.scoring ? "#d9a05b" : "#f0d9b5"), cornerMarks: MARKS_LIGHT, dark: { cornerMarks: MARKS_DARK } },
 };
 
-// Stacks are drawn as piles of bars (common/stacks.js); a stack too tall to
-// sow shows its height.
-const piles = stackDrawer({ labelFrom: UNSOWABLE });
+// Stacks are drawn as piles of bars on a cell shaded for the player on top
+// (common/stacks.js). A stack too tall to sow is one solid block, as tall as
+// a pile of the tallest sowable height, in the top checker's colour and
+// marked "6+": what lies under its top no longer matters.
+const piles = stackDrawer();
+
+// The bars of a pile of n checkers, bottom first, and the height they span.
+const pileBars = (n) => piles.piecesOf([Array(n).fill(BLACK)], "shaded").filter((p) => p.bar).map((p) => p.bar);
+function pileHeight(n) {
+  const bars = pileBars(n), bottom = bars[0], top = bars[n - 1];
+  return bottom.y + bottom.height / 2 - (top.y - top.height / 2);
+}
+const BLOCK = (() => {
+  const [{ width, x = 0 }] = pileBars(UNSOWABLE - 1);
+  return { width, x, height: pileHeight(UNSOWABLE - 1), y: 0, labelSize: 0.27 };
+})();
+
+function stackPieces(stacks) {
+  const tall = (id) => stacks[id].length >= UNSOWABLE;
+  const shown = stacks.map((st, id) => (tall(id) ? st.slice(-1) : st));
+  return piles.piecesOf(shown, "shaded").map((p) => (p.bar && tall(p.id) ? { ...p, stroke: 0.025, bar: BLOCK, label: `${UNSOWABLE}+` } : p));
+}
 
 // The hex-hex corners that score: those in directions NE, W and SE (DIRS6).
 const HEX_SCORING = [1, 3, 5];
@@ -275,7 +296,7 @@ export default withSwap({
       choices: [{ value: "triangle", label: "Triangle" }, { value: "hexagon", label: "Hexagon" }],
       default: "triangle",
     },
-    size: { label: "Board side", choices: SIZES, default: 7, allowed: sizeAllowed },
+    size: { label: "Board size", choices: SIZES, default: 7, allowed: sizeAllowed },
     freeSows: { label: "Free sows", choices: FREE_CHOICES, default: 1 },
     swap: {
       label: "Swap rule",
@@ -288,8 +309,6 @@ export default withSwap({
     return move === FREE ? `Free sow (${s.free[s.turn]} left)` : null;
   },
   colorSchemes,
-  pieceStyles: stackStyles,
-  pieceLabels: "Stack heights",
   optionalDecor: "Corner marks",
 
   createBoard: cachedBoards((o) => `${o.shape}/${o.size}`, buildBoard),
@@ -402,11 +421,11 @@ export default withSwap({
     const result = s.dice[1] ? `difference ${difference(s)}` : null;
     return [dicePanel(s.dice.map((v) => v || null), { title: "Dice", owner: s.turn, active: !s.over && s.phase === "roll", result })];
   },
-  boardDecor(board) {
-    return [{ segments: cornerMarks(board), stroke: "#111", width: MARK_WIDTH, optional: true }];
+  boardDecor(board, scheme) {
+    return [{ segments: cornerMarks(board), stroke: scheme?.cornerMarks || MARKS_LIGHT, width: MARK_WIDTH, optional: true }];
   },
-  piecesOf(s, style) {
-    return piles.piecesOf(s.stacks, style);
+  piecesOf(s) {
+    return stackPieces(s.stacks);
   },
   // Outlines on the cells of the last move, and dots on the stacks the roll
   // lets the mover sow or cap.
@@ -419,7 +438,7 @@ export default withSwap({
         for (const id of ids) {
           // The dot goes under a short pile, clear of the bars.
           const h = s.stacks[id].length;
-          out.push({ id, kind: "target", y: h > 1 && h < 5 ? piles.cappedPile(h) / 2 + 0.13 : 0 });
+          out.push({ id, kind: "target", y: h > 1 && h < 5 ? pileHeight(h) / 2 + 0.13 : 0 });
         }
       }
     }
