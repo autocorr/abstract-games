@@ -7,6 +7,7 @@
 
 import { chessGame } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, leap } from "../../common/chess/movement.js";
+import { typeOf } from "../../common/chess/rules.js";
 
 // A Berolina Pawn: a step diagonally forward to an empty square (two from
 // its starting rank, not past a piece), a capture straight forward.
@@ -30,7 +31,19 @@ const RULES = {
   ],
 };
 
-const game = chessGame({
+// The Cburnett Pawn (common/pieces/cburnett) with a dot of the other color
+// in the middle of its three circles, to tell Berolina Pawns apart.
+const PAWN_PATH = "m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38 C 17.33,16.5 16,18.59 16,21 c 0,2.03 0.94,3.84 2.41,5.03 C 15.41,27.09 11,31.58 11,39.5 H 34 C 34,31.58 29.59,27.09 26.59,26.03 28.06,24.84 29,23.03 29,21 29,18.59 27.67,16.5 25.72,15.38 26.21,14.71 26.5,13.89 26.5,13 c 0,-2.21 -1.79,-4 -4,-4 z";
+function pawnImage(fill, dot) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
+    `<path d="${PAWN_PATH}" fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>` +
+    `<circle cx="22.5" cy="21" r="1.9" fill="${dot}"/></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const PAWN_IMAGES = { 1: pawnImage("#fff", "#000"), 2: pawnImage("#000", "#fff") };
+const PAWN_T = 6;   // type index (from 1, in RULES.types order)
+
+const base = chessGame({
   id: "berolina-chess",
   title: "Berolina Chess",
   url: import.meta.url,
@@ -42,5 +55,13 @@ const game = chessGame({
   repetition: 3,
   alphaBeta: true,
 });
+
+const game = {
+  ...base,
+  piecesOf(s, ...rest) {
+    return base.piecesOf(s, ...rest).map((p) =>
+      (typeOf(s.cells[p.id]) === PAWN_T ? { ...p, image: PAWN_IMAGES[p.player] } : p));
+  },
+};
 
 export default game;
