@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anti-Kings II</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In Peter Aaronson's <i>Anti-Kings II</i>, each side has a second royal piece, the <i>Anti-King</i>, which is in check whenever it is <i>not</i> attacked.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>, and add an Anti-King for each side, drawn as an upside-down King.
+    White's Anti-King starts on d6 and Black's on d3, each in front of the enemy Pawns.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make a <i>Chess</i> move, or move your Anti-King.
+  </p>
+  <p>
+    <b>Anti-King:</b> The Anti-King moves one square in any direction, like a King.
+    It may not capture enemy pieces, but it may capture your own pieces, except your King.
+    It can never be captured.
+  </p>
+  <p>
+    <b>Anti-check:</b> Your Anti-King is in check whenever <b>no enemy piece attacks it</b>.
+    You may not end your turn with your Anti-King in check, just as you may not leave your King in check.
+    The enemy King does not attack your Anti-King, so only the other enemy pieces count.
+    An Anti-King gives no check to either King.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmating your opponent: they have no legal move, and either their King is attacked or their Anti-King is not.
+    If you have no legal move and neither of your royal pieces is in check, the game is a draw by stalemate.
+    The game is also a draw after 50 moves each without a capture or Pawn move, or when the same position occurs three times.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

@@ -275,6 +275,15 @@ export const games = [
     module: "games/hamiltonian-chess/game.js",
   },
   {
+    id: "anti-kings-ii",
+    other: true,
+    title: "Anti-Kings II",
+    board: "Chessboard",
+    blurb: "Chess with a second royal piece each, the Anti-King, which is in check whenever no enemy piece attacks it. It moves like a King, captures only friendly pieces, and can never be captured.",
+    path: "games/anti-kings-ii/",
+    module: "games/anti-kings-ii/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
