@@ -127,3 +127,12 @@ test("a Pawn promoted to a Knight relays power", () => {
   play(s, "h5-h4");
   assert.ok(movesFrom(s, "d7").includes("f8"));
 });
+
+test("Knights' squares are shaded and relayed pieces framed; relayed moves are strong targets", () => {
+  const s = position(EXAMPLE);
+  const marks = game.positionMarkers(s).map((m) => `${m.kind}:${name(s.board, m.id)}`).sort();
+  assert.deepEqual(marks, ["corners:e6", "shade:b7", "shade:c2", "shade:c3", "shade:d4"]);
+  assert.ok(game.strongTarget(s, toMove(s, "e6-c7")));
+  assert.ok(!game.strongTarget(s, toMove(s, "e6-e7")));
+  assert.ok(!game.strongTarget(s, toMove(s, "d4-f5")));   // a Knight's own move
+});

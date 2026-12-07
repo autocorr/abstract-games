@@ -153,7 +153,28 @@ function notate(s, move, legal) {
   return text;
 }
 
-const game = chessGame({
+// Knights' squares hatched (they cannot capture or be captured), and an L
+// at each corner of the square of a piece with relayed power.
+function positionMarkers(s) {
+  const out = [];
+  s.cells.forEach((x, sq) => {
+    if (!x) return;
+    if (typeOf(x) === KNIGHT_T) out.push({ id: sq, kind: "shade", fine: true });
+    else if (hasRelay(s, sq, ownerOf(x))) out.push({ id: sq, kind: "corners" });
+  });
+  return out;
+}
+
+// A relayed move: a Knight's move by any piece but a Knight.
+function relayMove(s, move) {
+  if (!Array.isArray(move) || move.length !== 2) return false;
+  const [from, to] = move, r = s.board.chess, x = s.cells[from];
+  if (!x || typeOf(x) === KNIGHT_T) return false;
+  const dc = Math.abs(r.col[to] - r.col[from]), dr = Math.abs(r.row[to] - r.row[from]);
+  return dc * dr === 2;
+}
+
+const base = chessGame({
   id: "knight-relay-chess",
   title: "Knight Relay Chess",
   url: import.meta.url,
@@ -166,8 +187,12 @@ const game = chessGame({
   inCheck,
   play,
   notation: notate,
+  positionMarkers,
   repetition: 3,
   alphaBeta: true,
 });
+
+// Relayed moves' targets are drawn in a darker green.
+const game = { ...base, strongTarget: relayMove };
 
 export default game;
