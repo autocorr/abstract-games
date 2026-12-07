@@ -74,12 +74,14 @@ test("kick-off: Yellow kicks the difference of two dice from the circle, then Re
   game.applyMove(s, "roll:2");
   assert.equal(game.toMove(s), YELLOW, "Yellow kicks off whichever die is higher");
   assert.equal(s.face, 3, "the ball shows the difference");
+  assert.equal(s.turns, 0, "the setup and the kick-off dice take no time");
   const kicks = movesOf(s);
   assert.ok(kicks.length && kicks.every((m) => m.startsWith("d6 ")));
   assert.ok(kicks.includes("d6 d9"), "three squares straight up");
   assert.ok(!kicks.some((m) => m.endsWith(" d12") || m.endsWith(" e12")), "no goal");
   game.applyMove(s, [sq(s, "d6"), sq(s, "d9")]);
   assert.equal(s.ball, sq(s, "d9"));
+  assert.equal(s.turns, 1, "the kick-off is Yellow's first turn");
   assert.equal(game.toMove(s), CHANCE);
   assert.equal(game.currentPlayer(s), RED);
 });
