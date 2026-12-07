@@ -266,6 +266,15 @@ export const games = [
     module: "games/benedict-chess/game.js",
   },
   {
+    id: "hamiltonian-chess",
+    other: true,
+    title: "Hamiltonian Chess",
+    board: "Chessboard",
+    blurb: "Chess without Pawns or check, starting from an empty board on which each player places the other's pieces. You win when all of your pieces form a chain in which each attacks the next.",
+    path: "games/hamiltonian-chess/",
+    module: "games/hamiltonian-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
