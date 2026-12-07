@@ -207,6 +207,14 @@ export const games = [
     path: "games/annan-chess/",
     module: "games/annan-chess/game.js",
   },
+  {
+    id: "melting-king-chess",
+    title: "Melting King Chess",
+    board: "Chessboard",
+    blurb: "Chess in which each King may move only a fixed number of times, and then never again. Stalemate loses.",
+    path: "games/melting-king-chess/",
+    module: "games/melting-king-chess/game.js",
+  },
 
   // Traditional games and games by other designers.
   {
