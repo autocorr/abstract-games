@@ -298,15 +298,20 @@ export default {
                                     //   color: its stroke, which also draws it on an empty cell)
                                     //   | "dot" | "target" (y: cells below the centre, level
                                     //   on screen); under pieces: "shade" (hatched
-                                    //   cell), "square" (cell outline), "tint" (translucent
+                                    //   cell; fine: true for finer hatching), "square" (cell outline), "tint" (translucent
                                     //   fill, by default Lichess's last-move green), "check"
                                     //   (Lichess's red glow over the cell), "path" ({ ids,
                                     //   color, width?, casing?, closed? }: a line through the
-                                    //   cells' centres; id: the first of ids); style: the
+                                    //   cells' centres; id: the first of ids), "corners" (an L
+                                    //   at each corner of the cell, default black); style: the
                                     //   pieceStyles key
   positionMarkers(state),           // -> markers that are part of the position, not the last
                                     //   move (e.g. Aperture's portals): the landing-page
-                                    //   thumbnail draws these; markers() should include them
+                                    //   thumbnail draws these, as does the board before the
+                                    //   first move; markers() should include them
+  strongTarget(state, move),        // -> true to draw the move's target in a darker green
+                                    //   when a partial move is selected (Lichess boards),
+                                    //   e.g. moves a piece has only for the moment
   hands(state),                     // -> [{ player, side: "top" | "bottom", slots: [{ id, image,
                                     //   name, count }] }]: pieces held off the board, shown
                                     //   above and below it; slot ids come after the cells

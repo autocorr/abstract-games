@@ -38,6 +38,9 @@ const LAST_TINT = "rgba(155, 199, 0, 0.41)";   // Lichess's last-move green
 const LICHESS_SELECTED = "rgba(20, 85, 30, 0.5)";
 const LICHESS_DEST = "rgba(20, 85, 30, 0.5)";
 const LICHESS_CAPTURE = "rgba(20, 85, 0, 0.3)";
+// Darker greens for strong targets (moves a game sets apart, see draw()).
+const LICHESS_DEST_STRONG = "rgba(14, 66, 21, 0.74)";
+const LICHESS_CAPTURE_STRONG = "rgba(14, 66, 0, 0.5)";
 const CORNER_RADIUS = 0.05;   // a Lichess board's rounded corners, in cells
 const COORD_SIZE = 0.17;      // coordinate font size, in cells
 
@@ -105,9 +108,12 @@ export function createRenderer(svg) {
   const seq = ++filterSeq;
   const shadowId = `pieceShadow${seq}`;
   const hatchId = `cellHatch${seq}`;
+  const fineHatchId = `cellHatchFine${seq}`;
   const glowId = `checkGlow${seq}`;
   const destId = `moveDest${seq}`;
   const captureId = `captureDest${seq}`;
+  const destStrongId = `moveDestStrong${seq}`;
+  const captureStrongId = `captureDestStrong${seq}`;
   const clipId = `boardClip${seq}`;
   let coordNodes = [];
 
@@ -163,6 +169,13 @@ export function createRenderer(svg) {
     });
     hatch.appendChild(svgEl("rect", { x: 0, y: 0, width: 0.07 * u, height: 0.2 * u, fill: "rgba(14, 15, 19, 0.3)" }));
     defs.appendChild(hatch);
+    // Finer, denser hatching ("shade" with fine: true).
+    const fine = svgEl("pattern", {
+      id: fineHatchId, patternUnits: "userSpaceOnUse", width: 0.09 * u, height: 0.09 * u,
+      patternTransform: "rotate(45)",
+    });
+    fine.appendChild(svgEl("rect", { x: 0, y: 0, width: 0.03 * u, height: 0.09 * u, fill: "rgba(14, 15, 19, 0.3)" }));
+    defs.appendChild(fine);
     // Lichess's check glow: an ellipse out to the cell's corners, solid red
     // in the middle, fading out before the corners.
     const glow = svgEl("radialGradient", { id: glowId, r: Math.SQRT1_2 });
@@ -175,15 +188,20 @@ export function createRenderer(svg) {
     // Lichess's move destinations (radial gradients out to the cell's
     // corners, as its CSS draws them): a dot on an empty square, and on an
     // occupied one the corners outside a circle.
-    const dest = svgEl("radialGradient", { id: destId, r: Math.SQRT1_2 });
-    dest.append(
-      svgEl("stop", { offset: "19%", "stop-color": LICHESS_DEST }),
-      svgEl("stop", { offset: "20%", "stop-color": LICHESS_DEST, "stop-opacity": 0 }));
-    const capture = svgEl("radialGradient", { id: captureId, r: Math.SQRT1_2 });
-    capture.append(
-      svgEl("stop", { offset: "79%", "stop-color": LICHESS_CAPTURE, "stop-opacity": 0 }),
-      svgEl("stop", { offset: "80%", "stop-color": LICHESS_CAPTURE }));
-    defs.append(dest, capture);
+    for (const [id, colour] of [[destId, LICHESS_DEST], [destStrongId, LICHESS_DEST_STRONG]]) {
+      const dest = svgEl("radialGradient", { id, r: Math.SQRT1_2 });
+      dest.append(
+        svgEl("stop", { offset: "19%", "stop-color": colour }),
+        svgEl("stop", { offset: "20%", "stop-color": colour, "stop-opacity": 0 }));
+      defs.appendChild(dest);
+    }
+    for (const [id, colour] of [[captureId, LICHESS_CAPTURE], [captureStrongId, LICHESS_CAPTURE_STRONG]]) {
+      const capture = svgEl("radialGradient", { id, r: Math.SQRT1_2 });
+      capture.append(
+        svgEl("stop", { offset: "79%", "stop-color": colour, "stop-opacity": 0 }),
+        svgEl("stop", { offset: "80%", "stop-color": colour }));
+      defs.appendChild(capture);
+    }
     const lichess = board.look === "lichess";
     if (lichess) {
       // Each part (board.parts, default the whole board) gets rounded corners.
@@ -524,17 +542,20 @@ export function createRenderer(svg) {
   //           default 0.52, the stroke scaled to match), "dot", and "target"
   //           (the highlight dot of a selectable cell, y cells below the
   //           centre, e.g. clear of a label). Under the pieces: "shade"
-  //           (hatched cell), "square" (cell outline, default highlight
+  //           (hatched cell; fine: true for denser, finer hatching), "square" (cell outline, default highlight
   //           colour), "tint" (cell filled with a translucent colour, by
   //           default Lichess's last-move green) and "check" (red glow over
   //           the cell, as Lichess shows a King in check), and "path" (a line
-//           through the centres of cells `ids`, in order: color, width in
-//           cells (default 0.06), casing: a colour drawn wider beneath it,
-//           closed: back to the first; id is the first of ids).
+  //           through the centres of cells `ids`, in order: color, width in
+  //           cells (default 0.06), casing: a colour drawn wider beneath it,
+  //           closed: back to the first; id is the first of ids), and
+  //           "corners" (an L at each corner of the cell, as a frame:
+  //           color, default black).
   // selected: cell ids in the current partial move
   // targets:  cell ids that would extend the partial move (Lichess boards:
   //           green dots, or corners on an occupied cell)
-  function draw({ pieces = [], players = {}, markers = [], selected = [], targets = [] }) {
+  // strong:   those of targets drawn in a darker green (Lichess boards only)
+  function draw({ pieces = [], players = {}, markers = [], selected = [], targets = [], strong = [] }) {
     const u = board.unit;
     const owner = new Map(pieces.map((p) => [p.id, pieceSpec(p, players)]));
 
@@ -543,7 +564,7 @@ export function createRenderer(svg) {
       const c = board.cells[m.id];
       if (!c) continue;
       if (m.kind === "shade") {
-        layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: `url(#${hatchId})` }));
+        layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: `url(#${m.fine ? fineHatchId : hatchId})` }));
       } else if (m.kind === "square") {
         const inset = c.poly.map(([x, y]) => [c.x + (x - c.x) * 0.94, c.y + (y - c.y) * 0.94]);
         layers.highlights.appendChild(svgEl("polygon", {
@@ -552,6 +573,21 @@ export function createRenderer(svg) {
         }));
       } else if (m.kind === "tint") {
         layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: m.color || LAST_TINT }));
+      } else if (m.kind === "corners") {
+        // Along each corner's two edges, a fifth of the way, inset from
+        // the cell's edge.
+        const w = 0.055 * u, gap = (w / 2 + 0.05 * u) * Math.SQRT2, n = c.poly.length;
+        const inset = c.poly.map(([x, y]) => {
+          const k = 1 - gap / Math.hypot(x - c.x, y - c.y);
+          return [c.x + (x - c.x) * k, c.y + (y - c.y) * k];
+        });
+        const toward = ([x, y], [px, py]) => [x + (px - x) * 0.2, y + (py - y) * 0.2];
+        inset.forEach((p, i) => {
+          layers.highlights.appendChild(svgEl("polyline", {
+            points: pointsAttr([toward(p, inset[(i + n - 1) % n]), p, toward(p, inset[(i + 1) % n])]),
+            fill: "none", stroke: m.color || "#000", "stroke-width": w, "stroke-linejoin": "miter",
+          }));
+        });
       } else if (m.kind === "check") {
         layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: `url(#${glowId})` }));
       } else if (m.kind === "path") {
@@ -599,9 +635,9 @@ export function createRenderer(svg) {
     // Lichess boards: targets under the pieces, a dot or capture corners.
     if (lichess) {
       for (const id of targets) {
-        layers.highlights.appendChild(svgEl("polygon", {
-          points: pointsAttr(board.cells[id].poly), fill: `url(#${owner.has(id) ? captureId : destId})`,
-        }));
+        const dark = strong.includes(id);
+        const fill = owner.has(id) ? (dark ? captureStrongId : captureId) : (dark ? destStrongId : destId);
+        layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(board.cells[id].poly), fill: `url(#${fill})` }));
       }
     }
     const targetDots = [...(lichess ? [] : targets.map((id) => ({ id }))), ...markers.filter((m) => m.kind === "target")];
