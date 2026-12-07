@@ -123,5 +123,4 @@ test("the alternate setup leaves out both Queens; the AI is always alpha-beta", 
   assert.equal(s.cells.filter((x) => x).length, 30);
   assert.ok(movesFrom(s, "e1").includes("d1"));
   assert.deepEqual(Object.keys(game.options), ["setup"]);
-  assert.ok(game.alphaBeta.enabled(s));
 });

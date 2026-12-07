@@ -567,8 +567,8 @@ noisy moves. Plies are played with `clone` and `applyMove`, so each node
 costs a full move generation. A ply after which the same player moves again
 (a promotion choice) costs no depth. `chessGame` supplies the hooks for a
 variant that sets `alphaBeta` (a material and placement evaluation,
-captures and promotions as noisy moves) and adds an AI option, Alpha-beta
-or MCTS; Aperture, Grounded Chess, Alice Chess and Shaolin King use it. To
+captures and promotions as noisy moves); Aperture, Grounded Chess, Alice
+Chess, Shaolin King, Benedict Chess and Hamiltonian Chess use it. To
 compare the two searches, `node .tools/scripts/match.mjs <game id> [games]
 [ms per move]` plays them against each other.
 

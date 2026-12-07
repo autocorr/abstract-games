@@ -64,11 +64,7 @@ test("alpha-beta leaves the state alone and returns null when the game is over",
   assert.equal(search(grounded, over), null);
 });
 
-test("the AI option picks MCTS or alpha-beta", () => {
-  const ab = newGame(grounded, {});
-  assert.equal(ab.ai, "alphabeta");
-  assert.ok(grounded.alphaBeta.enabled(ab));
-  assert.ok(!grounded.alphaBeta.enabled(newGame(grounded, { ai: "mcts" })));
+test("mcts() hands chess variants to alpha-beta", () => {
   // mcts() hands alpha-beta positions over, within its budget.
   const s = position(grounded, { g1: "wK", a1: "wR", g8: "bK", f7: "bP", g7: "bP", h7: "bP", b5: "bN" });
   assert.equal(named(s, mcts(grounded, s, { timeMs: 60000, iterations: 200, rng: seededRng(1) })), "a1-a8");

@@ -212,8 +212,7 @@ const game = chessGame({
   alphaBeta: true,
 });
 
-// Alpha-beta only, on chains alone (material means nothing here).
-delete game.options.ai;
+// Alpha-beta on chains alone (material means nothing here).
 game.alphaBeta.evaluate = evaluate;
 
 // The Links aid in Setup (off by default): a display setting, as piece
