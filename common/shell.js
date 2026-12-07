@@ -500,9 +500,12 @@ export function mount(game, { root = document.body } = {}) {
   function render() {
     const over = isOver();
     const legal = over ? [] : game.legalMoves(state);
-    const targets = selection.length
-      ? [...new Set(legal.filter((m) => Array.isArray(m) && m.length > selection.length && startsWith(m, selection))
-          .map((m) => m[selection.length]))]
+    const extending = selection.length
+      ? legal.filter((m) => Array.isArray(m) && m.length > selection.length && startsWith(m, selection))
+      : [];
+    const targets = [...new Set(extending.map((m) => m[selection.length]))];
+    const strong = game.strongTarget
+      ? [...new Set(extending.filter((m) => game.strongTarget(state, m)).map((m) => m[selection.length]))]
       : [];
     const lastMove = line.moves[line.cursor - 1];
     const pieces = piecesOf(game, state, settings.pieceStyle, currentScheme());
@@ -511,9 +514,11 @@ export function mount(game, { root = document.body } = {}) {
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
-      markers: lastMove === undefined ? [] : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers(),
+      markers: lastMove === undefined ? (game.positionMarkers ? game.positionMarkers(state) : [])
+        : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers(),
       selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
       targets,
+      strong,
     });
     loupeStale = true;
     renderHands(legal);
