@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Street Soccer</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Corné van Moorsel's <i>Street Soccer</i>, published by his company Cwali, plays a soccer match on a board.
+    Whatever your run leaves of the die roll goes into the kick, so a clever run and a chain of passes can carry the ball the length of the pitch.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Decide who will move first.
+    The first player takes the blue team (“Blue”), defending the lower goal, and the second player takes the orange team (“Orange”).
+    Each team has four outfielders and a goalie, who wears number 1.
+  </p>
+  <p>
+    Blue places their team, then Orange: (<b>1</b>) the goalie on one of the two squares in front of your goal, (<b>2</b>) an outfielder on your half of the center circle, (<b>3</b>) another in your half, and (<b>4</b>) another in your opponent's half.
+    No one may start on the opponent's half of the circle.
+  </p>
+  <p>
+    <b>Kick-off:</b> Each player rolls the die, rolling again on a tie.
+    As their first turn, the higher roller kicks the ball from their player in the circle as many squares as the difference, without scoring.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, roll the die and <i>move</i> one of your players that many squares, <i>kicking</i> the ball if you reach it.
+  </p>
+  <p>
+    <b>Move:</b> Step orthogonally, never onto a player or onto a square already crossed this turn.
+    Players may leave the lines, but not enter a goal.
+    You must use the whole roll unless you reach the ball, and pass only if you cannot move.
+  </p>
+  <p>
+    <b>Kick:</b> Stop on the ball and kick it in any of eight directions, as many squares as the unused steps <b>plus one</b>.
+    It may bend 45° once, may not cross an opponent, and must stop on an empty square.
+  </p>
+  <p>
+    <b>Pass:</b> A ball reaching one of your players goes on from there in any direction, with its remaining squares plus one and a new bend.
+  </p>
+  <p>
+    <b>Goal:</b> Score by kicking the ball into your opponent's goal from one of the two squares in front of it, ending the kick.
+    Their next turn is a restart: they place their goalie in front of their goal and kick as many squares as they roll, rolling again on a 1.
+  </p>
+  <p>
+    <b>Fair play:</b> Only a team's goalie may end a move on the two squares in front of its goal.
+    Another player may kick from there, then shifts one square away from the goal, else one toward the nearer sideline, else two toward the other.
+    At most one of your outfielders may stand in your 2×2 penalty area.
+    Your move may not wall the ball in with your players against fewer than three edges of the board, and must leave each team a path of empty squares to the ball.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    A match lasts 25 minutes, each a turn for both teams.
+    You win if you have scored more goals.
+    On a tie, play up to 10 more minutes, and the next goal wins.
+    Failing that, the team that scored last wins; with no goals, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

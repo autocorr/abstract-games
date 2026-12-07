@@ -181,6 +181,8 @@ const FILES = [
   "games/spider/index.html",
   "games/spider/page.js",
   "games/spider/rules.js",
+  "games/street-soccer/game.js",
+  "games/street-soccer/index.html",
   "games/successive-chess/game.js",
   "games/successive-chess/index.html",
   "games/tripeaks/game.js",

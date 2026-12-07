@@ -284,6 +284,16 @@ export const games = [
     module: "games/ataxx/game.js",
   },
 
+  {
+    id: "street-soccer",
+    other: true,
+    title: "Street Soccer",
+    board: "8×12 square grid pitch",
+    blurb: "Soccer by the roll of a die: run one of your five players that many squares, and if you reach the ball, kick it the steps left over plus one, passing between teammates for extra distance. You win by scoring more goals in 25 turns each.",
+    path: "games/street-soccer/",
+    module: "games/street-soccer/game.js",
+  },
+
   // Solitaire and puzzle games: one-player games with their own page code.
   {
     id: "freecell",
