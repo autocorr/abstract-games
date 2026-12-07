@@ -284,6 +284,15 @@ export const games = [
     module: "games/anti-kings-ii/game.js",
   },
   {
+    id: "berolina-chess",
+    other: true,
+    title: "Berolina Chess",
+    board: "Chessboard",
+    blurb: "Chess with Pawns that move one square diagonally forward and capture straight forward. On its first move a Pawn may step two squares diagonally, and can be taken en passant.",
+    path: "games/berolina-chess/",
+    module: "games/berolina-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
