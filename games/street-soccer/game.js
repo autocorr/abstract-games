@@ -66,6 +66,11 @@ const PLAYERS = {
   [BLUE]: { name: "Blue", fill: BLUE_FILL, mark: "#ffffff" },
 };
 const OUTLINE = "#0e0f13";
+// The last move's trails: the runner's in its team's color and the ball's
+// in white, both see-through so they stay lighter than the pieces.
+const translucent = (hex, alpha) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")}, ${alpha})`;
+const TRAIL = { [VERMILION]: translucent(VERMILION_FILL, 0.5), [BLUE]: translucent(BLUE_FILL, 0.5) };
+const BALL_TRAIL = "rgba(255, 255, 255, 0.55)";
 const LINE = "rgba(255, 255, 255, 0.85)";
 
 const colorSchemes = {
@@ -787,10 +792,10 @@ export default {
     if (info.cell !== undefined) out.push({ id: info.cell, kind: "square" });
     const team = info.mover;
     if (info.route && info.route.length > 1) {
-      out.push({ id: info.route[0], kind: "path", ids: info.route, width: 0.08, color: PLAYERS[team].fill, casing: OUTLINE });
+      out.push({ id: info.route[0], kind: "path", ids: info.route, width: 0.08, color: TRAIL[team] });
     }
     if (info.ballRoute && info.ballRoute.length > 1) {
-      out.push({ id: info.ballRoute[0], kind: "path", ids: info.ballRoute, width: 0.05, color: "#ffffff", casing: OUTLINE });
+      out.push({ id: info.ballRoute[0], kind: "path", ids: info.ballRoute, width: 0.05, color: BALL_TRAIL });
     }
     return out;
   },
