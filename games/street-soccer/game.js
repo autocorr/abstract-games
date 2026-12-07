@@ -3,11 +3,11 @@
 // An 8x12 board: a 6x10 field inside the lines (files b-g, ranks 2-11)
 // with one row of squares around it, where players may also go. Blue
 // defends the goal below rank 1 (d1 and e1 are the goal mouth, cells no
-// player enters) and attacks the one at d12/e12; Vermilion the reverse. Each
+// player enters) and attacks the one at d12/e12; Orange the reverse. Each
 // team has a goalie and four outfielders.
 //
 // Setup: Blue places its five players one at a time ([cell]), goalie
-// first, then Vermilion does. The goalie goes on one of the two squares in front
+// first, then Orange does. The goalie goes on one of the two squares in front
 // of its goal (FRONT); no one else may. At least one outfielder goes on the
 // team's half of the center circle (CIRCLE), at least one more in its own
 // half and at least one in the other half, and none on the opponent's half
@@ -54,22 +54,22 @@ import { squareBoard } from "../../common/board/square.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel, ROLL_PREFIX } from "../../common/dice.js";
 
-const BLUE = 1, VERMILION = 2;
+const BLUE = 1, ORANGE = 2;
 const COLS = 8, ROWS = 12, SIZE = COLS * ROWS;
 const REGULATION = 50, EXTRA = 20;   // coach turns: 25 minutes, then up to 10
 const TEAM = 5;                      // pieces per team; piece 0 of each is the goalie
 const PASS = "pass";
 
-const BLUE_FILL = "#2f6bd6", VERMILION_FILL = "#e2492f";
+const BLUE_FILL = "#2f6bd6", ORANGE_FILL = "#e2492f";
 const PLAYERS = {
   [BLUE]: { name: "Blue", fill: BLUE_FILL, mark: "#ffffff" },
-  [VERMILION]: { name: "Vermilion", fill: VERMILION_FILL, mark: "#ffffff" },
+  [ORANGE]: { name: "Orange", fill: ORANGE_FILL, mark: "#ffffff" },
 };
 const OUTLINE = "#0e0f13";
 // The last move's trails: the runner's in its team's color and the ball's
 // in white, both see-through so they stay lighter than the pieces.
 const translucent = (hex, alpha) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")}, ${alpha})`;
-const TRAIL = { [BLUE]: translucent(BLUE_FILL, 0.6), [VERMILION]: translucent(VERMILION_FILL, 0.6) };
+const TRAIL = { [BLUE]: translucent(BLUE_FILL, 0.6), [ORANGE]: translucent(ORANGE_FILL, 0.6) };
 const BALL_TRAIL = "rgba(255, 255, 255, 0.65)";
 
 const colorSchemes = {
@@ -91,7 +91,7 @@ const at = (col, row) => row * COLS + col;
 const colOf = (id) => id % COLS;
 const rowOf = (id) => (id - (id % COLS)) / COLS;
 const other = (p) => 3 - p;
-const teamOf = (piece) => (piece < TEAM ? BLUE : VERMILION);
+const teamOf = (piece) => (piece < TEAM ? BLUE : ORANGE);
 const isGoalie = (piece) => piece % TEAM === 0;
 const firstPiece = (team) => (team - 1) * TEAM;
 
@@ -111,15 +111,15 @@ for (let id = 0; id < SIZE; id++) {
 // in front of the goal, its penalty area and its half of the center circle.
 const GOAL_OF = new Uint8Array(SIZE), FRONT_OF = new Uint8Array(SIZE);
 const BOX_OF = new Uint8Array(SIZE), CIRCLE_OF = new Uint8Array(SIZE);
-const FRONT = { [BLUE]: [at(3, 1), at(4, 1)], [VERMILION]: [at(3, 10), at(4, 10)] };
-for (const [team, goal, front, box, circle] of [[BLUE, 0, 1, 2, 5], [VERMILION, 11, 10, 9, 6]]) {
+const FRONT = { [BLUE]: [at(3, 1), at(4, 1)], [ORANGE]: [at(3, 10), at(4, 10)] };
+for (const [team, goal, front, box, circle] of [[BLUE, 0, 1, 2, 5], [ORANGE, 11, 10, 9, 6]]) {
   for (const col of [3, 4]) {
     GOAL_OF[at(col, goal)] = team;
     FRONT_OF[at(col, front)] = BOX_OF[at(col, front)] = BOX_OF[at(col, box)] = team;
     CIRCLE_OF[at(col, circle)] = team;
   }
 }
-const halfOf = (id) => (rowOf(id) < ROWS / 2 ? BLUE : VERMILION);
+const halfOf = (id) => (rowOf(id) < ROWS / 2 ? BLUE : ORANGE);
 // How far a cell is from the goal `team` attacks, in rows.
 const toGoal = (id, team) => (team === BLUE ? ROWS - 1 - rowOf(id) : rowOf(id));
 
@@ -425,7 +425,7 @@ function endTurn(s, scored) {
   const t = s.turns, [, v, b] = s.goals;
   let over = false, winner = 0;
   if (scored && t > REGULATION) { over = true; winner = s.turn; }
-  else if (t === REGULATION && v !== b) { over = true; winner = v > b ? BLUE : VERMILION; }
+  else if (t === REGULATION && v !== b) { over = true; winner = v > b ? BLUE : ORANGE; }
   else if (t === REGULATION + EXTRA) { over = true; winner = s.lastScorer; }
   if (over) {
     s.over = true;
@@ -461,7 +461,7 @@ function play(s, move) {
       put(s, i, cell);
       s.placed++;
       if (s.placed === 2 * TEAM) { s.phase = "toss"; s.moves = null; }
-      else { s.turn = s.placed < TEAM ? BLUE : VERMILION; s.moves = setupMoves(s); }
+      else { s.turn = s.placed < TEAM ? BLUE : ORANGE; s.moves = setupMoves(s); }
       return { cell, goalie: isGoalie(i) };
     }
     case "toss": {
@@ -469,7 +469,7 @@ function play(s, move) {
       if (s.rolls.length < 2) return null;
       const [v, b] = s.rolls;
       if (v === b) return { tie: true };
-      s.turn = v > b ? BLUE : VERMILION;
+      s.turn = v > b ? BLUE : ORANGE;
       s.die = Math.abs(v - b);
       s.phase = "kickoff";
       const kickers = Array.from(s.pos.subarray(firstPiece(s.turn) + 1, firstPiece(s.turn) + TEAM)).filter((c) => CIRCLE_OF[c] === s.turn);
@@ -607,7 +607,7 @@ function evaluate(s, team) {
 }
 
 // A formation for the setup, from the team's own end: rows are counted
-// from its goal line, columns from its left (Vermilion's mirrored).
+// from its goal line, columns from its left (Orange's mirrored).
 const FORMATION = [[[3, 5], [4, 5]], [[2, 3], [5, 3]], [[1, 5], [6, 5]], [[2, 7], [5, 7]]];
 
 function aiMove(s, { rng }) {
@@ -642,7 +642,7 @@ const name = (p) => PLAYERS[p].name;
 const cellName = (s, id) => s.board.cells[id].tags.name;
 const minute = (s) => Math.floor(s.turns / 2) + 1;
 const clock = (s) => (s.turns >= REGULATION ? `Extra time, minute ${minute(s)}` : `Minute ${minute(s)}`);
-const scoreText = (s) => `${s.goals[BLUE]}–${s.goals[VERMILION]}`;
+const scoreText = (s) => `${s.goals[BLUE]}–${s.goals[ORANGE]}`;
 // The score after a goal by the side to move in `before`.
 function goalScore(before) {
   const goals = before.goals.slice();
@@ -670,7 +670,7 @@ function meeple(fill, goalie) {
 }
 const IMAGES = {
   [BLUE]: [meeple(BLUE_FILL, true), meeple(BLUE_FILL, false)],
-  [VERMILION]: [meeple(VERMILION_FILL, true), meeple(VERMILION_FILL, false)],
+  [ORANGE]: [meeple(ORANGE_FILL, true), meeple(ORANGE_FILL, false)],
 };
 // A black and white soccer ball with a soft shadow, at a cell's center or
 // (beside a player at a restart) small in its lower right corner.
@@ -749,7 +749,7 @@ export default {
   initialState(board) {
     const s = {
       board,
-      pos: new Int8Array(2 * TEAM).fill(-1),   // each piece's cell; pieces 0-4 Blue, 5-9 Vermilion
+      pos: new Int8Array(2 * TEAM).fill(-1),   // each piece's cell; pieces 0-4 Blue, 5-9 Orange
       occ: new Int8Array(SIZE),                // piece + 1 on each cell, or 0
       ball: -1,
       phase: "setup",   // setup, toss, kickoff, roll, move, keeper, restartRoll, restart, over
@@ -775,7 +775,7 @@ export default {
     return s.phase === "toss" || s.phase === "roll" || s.phase === "restartRoll" ? CHANCE : s.turn;
   },
   currentPlayer(s) {
-    if (s.phase === "toss") return s.rolls.length === 1 ? VERMILION : BLUE;
+    if (s.phase === "toss") return s.rolls.length === 1 ? ORANGE : BLUE;
     return s.turn;
   },
   chances(s) {
@@ -867,7 +867,7 @@ export default {
     if (s.phase === "setup" || s.over) return [];
     if (s.phase === "toss" || s.phase === "kickoff") {
       const fresh = s.phase === "toss" && s.rolls.length === 2;   // a tie, about to roll again
-      return [BLUE, VERMILION].map((p, k) => dicePanel([fresh ? null : s.rolls[k] ?? null], {
+      return [BLUE, ORANGE].map((p, k) => dicePanel([fresh ? null : s.rolls[k] ?? null], {
         title: name(p), owner: p, active: s.phase === "toss" && (fresh ? k === 0 : s.rolls.length === k),
       }));
     }
@@ -880,13 +880,13 @@ export default {
   outcomeLines(s) {
     const score = scoreText(s);
     if (s.turns <= REGULATION) return [`Final score ${score}.`];
-    if (s.winner && s.goals[BLUE] !== s.goals[VERMILION]) return [`Final score ${score}, with a golden goal in extra time.`];
+    if (s.winner && s.goals[BLUE] !== s.goals[ORANGE]) return [`Final score ${score}, with a golden goal in extra time.`];
     if (s.winner) return [`Final score ${score} after extra time: ${name(s.winner)} scored last.`];
     return ["No goals after extra time."];
   },
 };
 
 export const internals = {
-  BLUE, VERMILION, TEAM, REGULATION, EXTRA, PASS, at, GOAL_OF, FRONT_OF, BOX_OF, CIRCLE_OF,
+  BLUE, ORANGE, TEAM, REGULATION, EXTRA, PASS, at, GOAL_OF, FRONT_OF, BOX_OF, CIRCLE_OF,
   setupMoves, turnMoves, kickMoves, ballFree, shiftFrom, walks, endTurn,
 };
