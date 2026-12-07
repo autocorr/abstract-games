@@ -293,6 +293,15 @@ export const games = [
     module: "games/berolina-chess/game.js",
   },
   {
+    id: "knight-relay-chess",
+    other: true,
+    title: "Knight Relay Chess",
+    board: "Chessboard",
+    blurb: "Chess in which any piece a friendly Knight defends may also move and capture as a Knight. Knights themselves cannot capture or be captured.",
+    path: "games/knight-relay-chess/",
+    module: "games/knight-relay-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
