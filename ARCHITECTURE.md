@@ -256,6 +256,9 @@ export default {
                                     //   decor in the scheme's colours)
   optionalDecor,                    // e.g. "Corner marks": Setup offers Show / Hide (saved,
                                     //   no new game; Hide by default) for optional decor
+  markerAid,                        // e.g. "Capturable pieces": Setup offers Off / On (saved,
+                                    //   no new game; off by default) for aidMarkers
+  aidMarkers(s),                    // -> markers (as for markers) drawn while markerAid is on
   pieceStyles,                      // e.g. { bars: { name: "Bars" }, discs: { name: "Discs" } }:
                                     //   Setup offers them as "Pieces" (saved, no new game; the
                                     //   first is the default) and piecesOf and markers get the key
@@ -449,7 +452,8 @@ sections are open is saved site-wide. Settings are saved per game in
 `localStorage` (`common/ui/settings.js`); option changes start a new game
 at once, and a link's options become the saved ones. Display settings
 (colour scheme, piece style, Show / Hide for a game's `pieceLabels` and
-`optionalDecor`, Confirm moves for a `placementAid` game) only redraw, and stay out of the URL.
+`optionalDecor`, Confirm moves for a `placementAid` game, a game's
+`markerAid`) only redraw, and stay out of the URL.
 
 A board whose cells fill a rectangle (square grids) sits on a framing panel;
 other shapes (hexagons, diamonds, Cairo patches) are drawn straight on the

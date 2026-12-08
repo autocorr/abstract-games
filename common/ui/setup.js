@@ -73,7 +73,7 @@ export function choiceRow(label, choices, value, onChange) {
 // Returns { node, optionControls, setPlayerNames } where optionControls maps
 // each game option key to its control, so the shell can keep them in step
 // with the position, and setPlayerNames(players) relabels the player rows.
-export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onScheme, onPieceStyle, onLabels, onDecor, onConfirm, extraRows = [] }) {
+export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onScheme, onPieceStyle, onLabels, onDecor, onConfirm, onAid, extraRows = [] }) {
   const node = h("div", { class: "setup" });
   const optionControls = {};
   // A colour scheme may name the players (scheme.players).
@@ -118,6 +118,12 @@ export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onSch
   if (game.placementAid) {
     node.append(choiceRow("Confirm moves", [{ value: "off", label: "Off" }, { value: "on", label: "On" }],
       settings.confirm, onConfirm).node);
+  }
+  // A game's markerAid (e.g. "Capturable pieces") marks cells to help a
+  // player: Off / On, off by default.
+  if (game.markerAid) {
+    node.append(choiceRow(game.markerAid, [{ value: "off", label: "Off" }, { value: "on", label: "On" }],
+      settings.aid, onAid).node);
   }
   node.append(...extraRows);
   // Rename the player rows (e.g. when the colour scheme changes).
