@@ -12,13 +12,13 @@
 //     capturer's hand as a Fish. Instead of moving, you may drop a Fish
 //     from your hand onto any empty square. A Fish on the board never
 //     moves or captures, but it blocks and can be captured.
-//   - A player with no legal move loses (stalemate loses). With a Fish
+//   - A player with no legal move wins (stalemate wins). With a Fish
 //     in hand there is always a move, so this happens only to a player
 //     with an empty hand whose pieces are all stuck (or all gone).
 // Pawns promote to Queen, Rook, Bishop or Knight. There is no fifty-move
 // rule; a position occurring three times draws, counting both hands.
 
-import { chessGame, pieceImage } from "../../common/chess/game.js";
+import { chessGame, chessEvaluation, pieceImage } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
 import { legalMoves, playMove, addToHand, isDrop, isEnPassant, ownerOf, typeOf, dropSlot, handCount, other } from "../../common/chess/rules.js";
 
@@ -33,7 +33,6 @@ const RULES = {
     { key: "F", name: "Fish", letter: "F", value: 1, moves: [], fish: true },
   ],
   check: false,
-  stalemate: "loss",
   drops: ["F"],
 };
 
@@ -63,7 +62,7 @@ export function isCapture(s, move) {
   return (y !== 0 && ownerOf(y) !== ownerOf(s.cells[move[0]])) || isEnPassant(s, move);
 }
 
-// The AI: Fish in hand count as material, as Fish on the board already do.
+// Fish in `player`'s hand.
 function handFish(s, player) {
   return handCount(s, player, s.board.chess.byKey.F);
 }
@@ -104,8 +103,17 @@ const base = chessGame({
     return info;
   },
 
+  // Having no move wins.
+  noMoves: (s) => ({ winner: s.turn, reason: "stalemate" }),
+  reasons: {
+    stalemate: () => "Stalemate: the player with no legal move wins.",
+  },
+
+  // The AI: as in Losing Chess, material (pieces on the board and Fish in
+  // hand) is a burden, so the chess evaluation is turned around. The
+  // evaluate hook is added to the chess evaluation, hence the factor 2.
   alphaBeta: {
-    evaluate: (s, player) => 100 * (handFish(s, player) - handFish(s, other(player))),
+    evaluate: (s, player) => -2 * chessEvaluation(s, player) - 100 * (handFish(s, player) - handFish(s, other(player))),
   },
 });
 

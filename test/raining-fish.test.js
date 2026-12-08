@@ -75,11 +75,12 @@ test("no castling", () => {
   assert.ok(!names(s).some((m) => m.startsWith("O-O")));
 });
 
-test("a player with no legal move loses", () => {
+test("a player with no legal move wins", () => {
   // White's Pawn is blocked and White's hand is empty.
   const s = position({ e4: "wP", e5: "bF", a8: "bK" });
-  assert.equal(s.winner, BLACK);
+  assert.equal(s.winner, WHITE);
   assert.equal(s.reason, "stalemate");
+  assert.deepEqual(game.outcomeLines(s, null, null), ["Stalemate: the player with no legal move wins."]);
   // With a Fish in hand, White can drop instead.
   const t = position({ e4: "wP", e5: "bF", a8: "bK" }, { hands: { [WHITE]: 1 } });
   assert.equal(t.winner, null);
