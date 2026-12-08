@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marseillais Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Marseillais Chess</i>, invented in Marseille around 1920, you make two moves each turn.
+    This is the modern, balanced version, in which White's first turn is a single move (Robert Bruce, 1963).
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make two <i>Chess</i> moves, with the same piece or with two different pieces.
+    Castling counts as one move.
+    White's first turn is a single move.
+  </p>
+  <p>
+    <b>Check:</b> <b>If your first move gives check, your turn ends</b> without a second move.
+    If you are in check, your first move must get out of it.
+    Neither move may leave your own King in check.
+    If you have no legal second move, your turn ends after one.
+  </p>
+  <p>
+    <b>En passant:</b> You may capture a Pawn <i>en passant</i> only if its double step was the last move of your opponent's turn, and only with your first move.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmating your opponent's King: it is in check at the start of their turn and no first move gets it out.
+    If you have no legal move at the start of your turn and are not in check, the game is a draw by stalemate.
+    The game is also a draw after 50 turns each without a capture or Pawn move, or when the same position occurs three times at the start of a turn.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
