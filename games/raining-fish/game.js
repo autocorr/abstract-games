@@ -37,12 +37,14 @@ const RULES = {
   check: false,
 };
 
-// A Fish facing left, in the Cburnett manner: two crossing arcs and a
-// forked tail. A white one has a white body and black ink; a black one a
-// black body with a white eye.
+// A Fish, in the Cburnett manner: two crossing arcs and a forked tail,
+// drawn facing left, then tilted 45 degrees nose up and moved up and left
+// to centre it optically (halfway between the centre of its bounding box
+// and its centre of area, as the thin tail weighs little). A white one has
+// a white body and black ink; a black one a black body with a white eye.
 function fishSvg(body, ink, detail) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
-    `<g stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
+    `<g transform="translate(-1.35 -1.35) rotate(45 22.5 22.5)" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="M30,22.5 L40,14 L38,22.5 L40,31 Z" fill="${body}"/>` +
     `<path d="M5,22.5 Q19,6 34,22.5 Q19,39 5,22.5 Z" fill="${body}"/>` +
     `<circle cx="12" cy="20.5" r="1.7" fill="${detail}" stroke="none"/>` +
