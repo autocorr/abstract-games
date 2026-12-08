@@ -5,7 +5,8 @@
 //
 // All the rules of chess apply, except:
 //   - The King is an ordinary piece: there is no check, the King may be
-//     captured, and there is no castling (as in Losing Chess).
+//     captured, there is no castling, and a Pawn may promote to a King
+//     (as in Losing Chess).
 //   - If you can capture (en passant included) you must, though you may
 //     choose which.
 //   - When you capture a piece other than a Fish, you gain a Fish and must
@@ -13,7 +14,7 @@
 //     (after any promotion). A captured Fish is out of the game. A Fish
 //     never moves or captures, but it blocks and can be captured.
 //   - A player with no legal move wins (stalemate wins).
-// Pawns promote to Queen, Rook, Bishop or Knight. There is no fifty-move
+// Pawns promote to Queen, Rook, Bishop, Knight or King. There is no fifty-move
 // rule; a position occurring three times draws. Every capture is
 // irreversible (a piece that moves becomes a Fish, a Fish leaves the game).
 //
@@ -26,7 +27,7 @@ import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
+    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N", "K"] },
     { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
     { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
     { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK },

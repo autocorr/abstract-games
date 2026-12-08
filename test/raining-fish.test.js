@@ -74,6 +74,14 @@ test("a capture that promotes is followed by the promotion, then the drop", () =
   assert.equal(keyAt(s, "c3"), "wF");
 });
 
+test("a Pawn may promote to a King", () => {
+  const s = position({ b7: "wP", h1: "bK", h3: "bP" });
+  play(s, "b7-b8");
+  assert.deepEqual(game.legalMoves(s).slice().sort(), ["promote:B", "promote:K", "promote:N", "promote:Q", "promote:R"]);
+  play(s, "promote:K");
+  assert.equal(keyAt(s, "b8"), "wK");
+});
+
 test("the King is not royal: no check, and it may be captured", () => {
   const s = position({ e1: "wK", e8: "bK", e2: "wR", a8: "bR" });
   assert.deepEqual(names(s), ["Rxe8"]);
