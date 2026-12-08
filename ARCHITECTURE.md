@@ -647,7 +647,8 @@ chance plies before the game (`setupPly`) or before each move (`drawPly`,
 one ply or several until its `done(s)`),
 rule out moves (`allow`), replace move generation, check, playing a move
 and notation outright (`moves`, `inCheck`, `play`, `notation`, for movement
-the compiled rays can't describe), act after a turn (`afterMove`, which may also
+the compiled rays can't describe), give the mover another move before the
+turn ends (`again`), act after a turn (`afterMove`, which may also
 end the game) and decide what having no move means (`noMoves`). A variant
 sets `repetition: 3` for the threefold rule (positions since the last
 capture or pawn move are kept in `s.history`); the returned object can be spread and its

@@ -26,6 +26,11 @@
 //                           move) and notation(s, move, legal) likewise
 //                           replace rules.js's inCheck, playMove and
 //                           notation
+//   again(s)             -> true when the mover moves again before the turn
+//                           ends (Marseillais Chess's second move): asked
+//                           after each move (and its promotion); may edit
+//                           the position (e.g. clear s.ep). If the mover
+//                           has no legal move, the turn ends anyway.
 //   afterMove(s, landing) after a turn's last ply, before the next turn;
 //                           may return { winner, reason } to end the game
 //   noMoves(s)           -> { winner, reason } when the mover has no move;
@@ -225,6 +230,14 @@ export function chessGame(v) {
   }
 
   function endTurn(s, landing) {
+    if (v.again && v.again(s)) {
+      const moves = movesOf(s, s.turn);
+      if (moves.length) {
+        s.phase = "move";
+        s.moves = moves;
+        return;
+      }
+    }
     const end = v.afterMove ? v.afterMove(s, landing) : null;
     s.moves = null;
     s.turn = other(s.turn);
