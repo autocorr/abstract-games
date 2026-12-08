@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game from "../games/raining-fish/game.js";
+import game, { capturable } from "../games/raining-fish/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, typeOf, WHITE, BLACK } from "../common/chess/rules.js";
 import { describeMove } from "../common/log.js";
@@ -101,4 +101,19 @@ test("a player with no legal move wins", () => {
   assert.equal(s.winner, WHITE);
   assert.equal(s.reason, "stalemate");
   assert.deepEqual(game.outcomeLines(s, null, null), ["Stalemate: the player with no legal move wins."]);
+});
+
+test("the aid marks the pieces either side could capture", () => {
+  // White's Rook takes the Fish or the Knight; Black's Knight takes the Pawn.
+  const s = position({ d1: "wR", d4: "bF", a1: "bN", h8: "bK", b3: "wP" });
+  const at = (ids) => ids.map((id) => s.board.cells[id].tags.name).sort();
+  assert.deepEqual(at(capturable(s)), ["a1", "b3", "d4"]);
+  assert.deepEqual(game.aidMarkers(s).map((m) => m.kind), ["corners", "corners", "corners"]);
+});
+
+test("the aid marks a Pawn that can be taken en passant", () => {
+  const s = position({ e5: "wP", d7: "bP", h1: "wK", a8: "bK" }, { turn: BLACK });
+  play(s, "d7-d5");
+  const names = capturable(s).map((id) => s.board.cells[id].tags.name);
+  assert.ok(names.includes("d5"));
 });

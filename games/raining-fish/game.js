@@ -23,7 +23,7 @@
 
 import { chessGame, chessEvaluation, pieceImage } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode } from "../../common/chess/rules.js";
+import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode, WHITE, BLACK } from "../../common/chess/rules.js";
 
 const RULES = {
   types: [
@@ -133,6 +133,24 @@ const base = chessGame({
   },
 });
 
+// The squares of the pieces that the other side could capture, for either
+// side (en passant only for the player to move, the one who could make it).
+export function capturable(s) {
+  const out = new Set();
+  for (const p of [WHITE, BLACK]) {
+    for (const m of legalMoves(s, p)) {
+      if (p !== s.turn && isEnPassant(s, m)) continue;
+      const y = s.cells[m[1]];
+      if (y && ownerOf(y) !== p) out.add(m[1]);
+      else if (isEnPassant(s, m)) {
+        const r = s.board.chess;
+        out.add(s.epPawn >= 0 ? s.epPawn : s.board.at(r.col[m[1]], r.row[m[0]]));
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 // No hand panels: a Fish is dropped as soon as it is won.
 const { hands, ...rest } = base;
 
@@ -154,6 +172,11 @@ const game = {
     if (s.dropping) return `${((scheme && scheme.players) || base.players)[s.turn].name}: drop your Fish on an empty square.`;
     return s.mustCapture ? `${hint} You must capture.` : hint;
   },
+
+  // A player aid: an L at each corner of a piece's square, as in Knight
+  // Relay Chess, for every piece that can be captured.
+  markerAid: "Capturable pieces",
+  aidMarkers: (s) => capturable(s).map((id) => ({ id, kind: "corners" })),
 
   piecesOf(s) {
     const out = [];
