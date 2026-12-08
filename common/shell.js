@@ -128,6 +128,7 @@ export function mount(game, { root = document.body } = {}) {
     onLabels(v) { settings.labels = v; persist(); render(); },
     onDecor(v) { settings.decor = v; persist(); showBoard(renderer.rotation); render(); },
     onConfirm(v) { settings.confirm = v; persist(); pending = null; render(); },
+    onAid(v) { settings.aid = v; persist(); render(); },
     extraRows: [choiceRow("Theme", THEMES, loadTheme(), setTheme).node],
   });
   ui.optionControls = setup.optionControls;
@@ -514,8 +515,11 @@ export function mount(game, { root = document.body } = {}) {
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
-      markers: lastMove === undefined ? (game.positionMarkers ? game.positionMarkers(state) : [])
-        : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers(),
+      markers: [
+        ...(lastMove === undefined ? (game.positionMarkers ? game.positionMarkers(state) : [])
+          : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers()),
+        ...(game.markerAid && settings.aid === "on" ? game.aidMarkers(state) : []),
+      ],
       selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
       targets,
       strong,
