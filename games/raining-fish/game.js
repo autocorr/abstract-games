@@ -37,17 +37,15 @@ const RULES = {
   check: false,
 };
 
-// A Fish facing left, in the Cburnett manner: a white one has a white body
-// and black ink; a black one a black body with white details.
+// A Fish facing left, in the Cburnett manner: two crossing arcs and a
+// forked tail. A white one has a white body and black ink; a black one a
+// black body with a white eye.
 function fishSvg(body, ink, detail) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
     `<g stroke="${ink}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">` +
-    `<path d="M30,22.5 L39.5,14.5 C37.5,19.5 37.5,25.5 39.5,30.5 Z" fill="${body}"/>` +
-    `<path d="M17,14 C19,9.5 25,8.5 28.5,11.5 L25,15 Z" fill="${body}"/>` +
-    `<path d="M5.5,22.5 C9.5,15 16,12 22,12 C28,12 32.5,17 32.5,22.5 C32.5,28 28,33 22,33 C16,33 9.5,30 5.5,22.5 Z" fill="${body}"/>` +
-    `<path d="M18.5,16.5 C21,19.5 21,25.5 18.5,28.5" fill="none" stroke="${detail}"/>` +
-    `<path d="M9,25 C10.5,25.5 12,25.5 13,25" fill="none" stroke="${detail}"/>` +
-    `<circle cx="12.5" cy="20" r="1.6" fill="${detail}" stroke="none"/>` +
+    `<path d="M30,22.5 L40,14 L38,22.5 L40,31 Z" fill="${body}"/>` +
+    `<path d="M5,22.5 Q19,6 34,22.5 Q19,39 5,22.5 Z" fill="${body}"/>` +
+    `<circle cx="12" cy="20.5" r="1.7" fill="${detail}" stroke="none"/>` +
     `</g></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
