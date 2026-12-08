@@ -318,6 +318,15 @@ export const games = [
     module: "games/knight-relay-chess/game.js",
   },
   {
+    id: "marseillais-chess",
+    other: true,
+    title: "Marseillais Chess",
+    board: "Chessboard",
+    blurb: "Chess with two moves a turn, by one piece or two. A check ends the turn, and White's first turn is a single move.",
+    path: "games/marseillais-chess/",
+    module: "games/marseillais-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
