@@ -119,6 +119,14 @@ export const games = [
     module: "games/lottery-chess/game.js",
   },
   {
+    id: "raining-fish",
+    title: "Raining Fish",
+    board: "Chessboard",
+    blurb: "Captures are compulsory and the King is an ordinary piece. Each capture of a piece that moves makes you drop a fish, which never moves or captures, onto an empty square. You win if you cannot move.",
+    path: "games/raining-fish/",
+    module: "games/raining-fish/game.js",
+  },
+  {
     id: "grounded-chess",
     title: "Grounded Chess",
     board: "Chessboard",
