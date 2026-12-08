@@ -1,26 +1,28 @@
 // Raining Fish: chess with compulsory capture and no royal King, as in
-// Losing Chess, and drops, as in Crazyhouse, except that a captured piece
-// goes into the capturer's hand as a Fish, which can neither move nor
-// capture. Pure: no DOM. The chess and the drops come from common/chess.
+// Losing Chess, in which every capture rains a Fish onto the board: an
+// immobile piece that can neither move nor capture. Pure: no DOM. The chess
+// comes from common/chess.
 //
 // All the rules of chess apply, except:
 //   - The King is an ordinary piece: there is no check, the King may be
 //     captured, and there is no castling (as in Losing Chess).
 //   - If you can capture (en passant included) you must, though you may
-//     choose which. Moves and drops are then illegal.
-//   - Every captured piece, whatever it was (a Fish too), goes into the
-//     capturer's hand as a Fish. Instead of moving, you may drop a Fish
-//     from your hand onto any empty square. A Fish on the board never
-//     moves or captures, but it blocks and can be captured.
-//   - A player with no legal move wins (stalemate wins). With a Fish
-//     in hand there is always a move, so this happens only to a player
-//     with an empty hand whose pieces are all stuck (or all gone).
+//     choose which.
+//   - When you capture a piece other than a Fish, you gain a Fish and must
+//     at once drop it onto any empty square, as the second ply of your turn
+//     (after any promotion). A captured Fish is out of the game. A Fish
+//     never moves or captures, but it blocks and can be captured.
+//   - A player with no legal move wins (stalemate wins).
 // Pawns promote to Queen, Rook, Bishop or Knight. There is no fifty-move
-// rule; a position occurring three times draws, counting both hands.
+// rule; a position occurring three times draws. Every capture is
+// irreversible (a piece that moves becomes a Fish, a Fish leaves the game).
+//
+// A drop is the one-cell move [to]; s.dropping is set between a capture
+// and its drop. There are no hands: a Fish is never held past the turn.
 
 import { chessGame, chessEvaluation, pieceImage } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { legalMoves, playMove, addToHand, isDrop, isEnPassant, ownerOf, typeOf, dropSlot, handCount, other } from "../../common/chess/rules.js";
+import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode } from "../../common/chess/rules.js";
 
 const RULES = {
   types: [
@@ -33,7 +35,6 @@ const RULES = {
     { key: "F", name: "Fish", letter: "F", value: 1, moves: [], fish: true },
   ],
   check: false,
-  drops: ["F"],
 };
 
 // A Fish facing left, in the Cburnett manner: a white one has a white body
@@ -54,17 +55,20 @@ const FISH = { 1: fishSvg("#ffffff", "#000000", "#000000"), 2: fishSvg("#000000"
 
 const isFish = (s, x) => Boolean(s.board.chess.types[typeOf(x)].fish);
 const imageOf = (s, player, t) => (s.board.chess.types[t].fish ? FISH[player] : pieceImage(player, s.board.chess.types[t].image));
+const isDropMove = (move) => move.length === 1;
 
 // Does `move` capture? (Drops never do.)
 export function isCapture(s, move) {
-  if (isDrop(s, move)) return false;
+  if (isDropMove(move)) return false;
   const y = s.cells[move[1]];
   return (y !== 0 && ownerOf(y) !== ownerOf(s.cells[move[0]])) || isEnPassant(s, move);
 }
 
-// Fish in `player`'s hand.
-function handFish(s, player) {
-  return handCount(s, player, s.board.chess.byKey.F);
+// The drops: every empty square.
+function dropMoves(s) {
+  const out = [];
+  for (let to = 0; to < s.cells.length; to++) if (!s.cells[to]) out.push([to]);
+  return out;
 }
 
 const base = chessGame({
@@ -78,30 +82,40 @@ const base = chessGame({
   ],
   fiftyMoves: 0,
   repetition: 3,
+  init(s) { s.dropping = false; },
 
-  // Compulsory capture: the legal captures if there are any.
+  // The drop after a capture; otherwise compulsory capture: the legal
+  // captures if there are any.
   moves(s, player) {
+    if (s.dropping) {
+      s.mustCapture = false;
+      return dropMoves(s);
+    }
     const all = legalMoves(s, player);
     const captures = all.filter((m) => isCapture(s, m));
     s.mustCapture = captures.length > 0;
     return s.mustCapture ? captures : all;
   },
 
-  // Every captured piece goes to the capturer's hand as a Fish. Pawn moves
-  // and captures of pieces that can move are irreversible, so they reset
-  // s.clock (and with it the repetition history); Fish captures and drops
-  // are not.
+  // A capture of a piece that is not a Fish brings a drop.
   play(s, move) {
-    const clock = s.clock;
-    const drop = isDrop(s, move);
-    const mover = drop ? 0 : s.cells[move[0]];
+    if (isDropMove(move)) {
+      const [to] = move;
+      s.cells[to] = pieceCode(s.board.chess.byKey.F, s.turn);
+      s.dropping = false;
+      s.ep = -1;
+      s.clock++;
+      s.last = [...(s.last || []), to];
+      s.pending = -1;
+      return { castle: null, captured: 0, landing: to, promote: false, drop: s.board.chess.byKey.F };
+    }
     const info = playMove(s, move);
-    if (info.captured) addToHand(s, s.turn, "F");
-    const pawnMove = mover && s.board.chess.types[typeOf(mover)].pawn;
-    const reset = pawnMove || (info.captured && !isFish(s, info.captured));
-    s.clock = reset ? 0 : clock + 1;
+    s.dropping = Boolean(info.captured) && !isFish(s, info.captured);
     return info;
   },
+  again: (s) => s.dropping,
+
+  notation: (s, move, legal) => (isDropMove(move) ? "F@" + s.board.cells[move[0]].tags.name : notation(s, move, legal)),
 
   // Having no move wins.
   noMoves: (s) => ({ winner: s.turn, reason: "stalemate" }),
@@ -109,21 +123,35 @@ const base = chessGame({
     stalemate: () => "Stalemate: the player with no legal move wins.",
   },
 
-  // The AI: as in Losing Chess, material (pieces on the board and Fish in
-  // hand) is a burden, so the chess evaluation is turned around. The
-  // evaluate hook is added to the chess evaluation, hence the factor 2.
+  // The AI: as in Losing Chess, material is a burden, so the chess
+  // evaluation is turned around. The evaluate hook is added to the chess
+  // evaluation, hence the factor 2.
   alphaBeta: {
-    evaluate: (s, player) => -2 * chessEvaluation(s, player) - 100 * (handFish(s, player) - handFish(s, other(player))),
+    evaluate: (s, player) => -2 * chessEvaluation(s, player),
+    key: (s) => (s.dropping ? "drop" : ""),
   },
 });
 
-// "White to move. You must capture." when a capture is compulsory.
-const game = {
-  ...base,
+// No hand panels: a Fish is dropped as soon as it is won.
+const { hands, ...rest } = base;
 
+const game = {
+  ...rest,
+
+  // Drops are quiet, and come after captures in the search's move order.
+  alphaBeta: {
+    ...base.alphaBeta,
+    noisy: (s, move) => !isDropMove(move) && base.alphaBeta.noisy(s, move),
+    order: (s, move) => (isDropMove(move) ? 0 : base.alphaBeta.order(s, move)),
+  },
+
+  // "White to move. You must capture." when a capture is compulsory;
+  // "White: drop your Fish." after a capture.
   turnHint(s, scheme) {
     const hint = base.turnHint(s, scheme);
-    return hint && s.phase === "move" && s.mustCapture ? `${hint} You must capture.` : hint;
+    if (!hint || s.phase !== "move") return hint;
+    if (s.dropping) return `${((scheme && scheme.players) || base.players)[s.turn].name}: drop your Fish on an empty square.`;
+    return s.mustCapture ? `${hint} You must capture.` : hint;
   },
 
   piecesOf(s) {
@@ -133,15 +161,6 @@ const game = {
       if (x) out.push({ id, player: ownerOf(x), image: imageOf(s, ownerOf(x), typeOf(x)) });
     }
     return out;
-  },
-
-  hands(s) {
-    const t = s.board.chess.byKey.F;
-    return [2, 1].map((player) => ({
-      player,
-      side: player === 2 ? "top" : "bottom",
-      slots: [{ id: dropSlot(s, player, t), image: FISH[player], name: "Fish", count: handCount(s, player, t) }],
-    }));
   },
 };
 
