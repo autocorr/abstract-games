@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raining Fish</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Raining Fish</i>, captures are compulsory and the King is an ordinary piece, as in <i>Losing Chess</i>.
+    Every piece you capture goes into your hand as a <i>fish</i>, which you may drop back onto the board, where it can neither move nor capture.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>, with both hands empty.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either make a <i>Chess</i> move or <i>drop</i> a fish from your hand.
+  </p>
+  <p>
+    <b>King:</b> There is no check or checkmate.
+    The King may be captured like any other piece, and there is no castling.
+  </p>
+  <p>
+    <b>Captures:</b> If you can make a capture, including en passant, <b>you must capture</b>, though you may choose which.
+    Every piece you capture, of any kind, goes into your hand as a fish of your own color.
+  </p>
+  <p>
+    <b>Drop:</b> Instead of moving, put one fish from your hand onto any empty square.
+    You may not drop while you have a capture.
+    A fish on the board never moves or captures, but it blocks other pieces and can be captured.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your opponent has no legal move on their turn.
+    The same position occurring three times, counting the fish in both hands, is a draw.
+    There is no 50-move rule.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
