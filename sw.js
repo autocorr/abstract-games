@@ -77,6 +77,8 @@ const FILES = [
   "games/aperture/index.html",
   "games/ataxx/game.js",
   "games/ataxx/index.html",
+  "games/avalanche-chess/game.js",
+  "games/avalanche-chess/index.html",
   "games/backgammon/ai.js",
   "games/backgammon/game.js",
   "games/backgammon/index.html",

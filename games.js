@@ -327,6 +327,15 @@ export const games = [
     module: "games/marseillais-chess/game.js",
   },
   {
+    id: "avalanche-chess",
+    other: true,
+    title: "Avalanche Chess",
+    board: "Chessboard",
+    blurb: "Chess in which, after each move, you push one of your opponent's Pawns a square forward. A push that checks your own King loses. White's first turn has no push.",
+    path: "games/avalanche-chess/",
+    module: "games/avalanche-chess/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
