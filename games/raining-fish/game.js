@@ -5,7 +5,8 @@
 //
 // All the rules of chess apply, except:
 //   - The King is an ordinary piece: there is no check, the King may be
-//     captured, and there is no castling (as in Losing Chess).
+//     captured, there is no castling, and a Pawn may promote to a King
+//     (as in Losing Chess).
 //   - If you can capture (en passant included) you must, though you may
 //     choose which.
 //   - When you capture a piece other than a Fish, you gain a Fish and must
@@ -13,7 +14,7 @@
 //     (after any promotion). A captured Fish is out of the game. A Fish
 //     never moves or captures, but it blocks and can be captured.
 //   - A player with no legal move wins (stalemate wins).
-// Pawns promote to Queen, Rook, Bishop or Knight. There is no fifty-move
+// Pawns promote to Queen, Rook, Bishop, Knight or King. There is no fifty-move
 // rule; a position occurring three times draws. Every capture is
 // irreversible (a piece that moves becomes a Fish, a Fish leaves the game).
 //
@@ -22,11 +23,11 @@
 
 import { chessGame, chessEvaluation, pieceImage } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode } from "../../common/chess/rules.js";
+import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode, WHITE, BLACK } from "../../common/chess/rules.js";
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
+    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N", "K"] },
     { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
     { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
     { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK },
@@ -132,6 +133,24 @@ const base = chessGame({
   },
 });
 
+// The squares of the pieces that the other side could capture, for either
+// side (en passant only for the player to move, the one who could make it).
+export function capturable(s) {
+  const out = new Set();
+  for (const p of [WHITE, BLACK]) {
+    for (const m of legalMoves(s, p)) {
+      if (p !== s.turn && isEnPassant(s, m)) continue;
+      const y = s.cells[m[1]];
+      if (y && ownerOf(y) !== p) out.add(m[1]);
+      else if (isEnPassant(s, m)) {
+        const r = s.board.chess;
+        out.add(s.epPawn >= 0 ? s.epPawn : s.board.at(r.col[m[1]], r.row[m[0]]));
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 // No hand panels: a Fish is dropped as soon as it is won.
 const { hands, ...rest } = base;
 
@@ -153,6 +172,11 @@ const game = {
     if (s.dropping) return `${((scheme && scheme.players) || base.players)[s.turn].name}: drop your Fish on an empty square.`;
     return s.mustCapture ? `${hint} You must capture.` : hint;
   },
+
+  // A player aid: an L at each corner of a piece's square, as in Knight
+  // Relay Chess, for every piece that can be captured.
+  markerAid: "Capturable pieces",
+  aidMarkers: (s) => capturable(s).map((id) => ({ id, kind: "corners" })),
 
   piecesOf(s) {
     const out = [];
