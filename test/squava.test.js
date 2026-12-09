@@ -11,11 +11,11 @@ const { winningCells } = internals;
 const at = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 
 // A position with the given stones (names), `turn` to move.
-function position(black, white, turn = 1) {
+function position(cross, circle, turn = 1) {
   const s = newGame(game, {});
-  for (const n of black) s.cells[at(s, n)] = 1;
-  for (const n of white) s.cells[at(s, n)] = 2;
-  s.empty -= black.length + white.length;
+  for (const n of cross) s.cells[at(s, n)] = 1;
+  for (const n of circle) s.cells[at(s, n)] = 2;
+  s.empty -= cross.length + circle.length;
   s.turn = turn;
   return s;
 }
@@ -53,13 +53,13 @@ test("gaps and the opponent's stones break lines", () => {
 
 test("a full board without lines is a draw", () => {
   // One of the few full boards with no line of three (ranks 1 to 5).
-  const pattern = ["BBWWB", "WWBBW", "BBWWB", "WWBBW", "BBWW."];
-  const black = [], white = [];
+  const pattern = ["XXOOX", "OOXXO", "XXOOX", "OOXXO", "XXOO."];
+  const cross = [], circle = [];
   pattern.forEach((row, r) => [...row].forEach((ch, c) => {
     const name = "abcde"[c] + (r + 1);
-    if (ch === "B") black.push(name); else if (ch === "W") white.push(name);
+    if (ch === "X") cross.push(name); else if (ch === "O") circle.push(name);
   }));
-  const s = position(black, white, 1);
+  const s = position(cross, circle, 1);
   game.applyMove(s, [at(s, "e5")]);
   assert.deepEqual(game.outcome(s), { winner: 0 });
 });
@@ -80,7 +80,7 @@ test("the AI does not make three when it need not", () => {
   assert.notDeepEqual(game.outcome(t), { winner: 2 });
 });
 
-test("swap is off by default; on, it recolours Black's opening stone", () => {
+test("swap is off by default; on, Circle takes over Cross's opening mark", () => {
   const off = newGame(game, {});
   game.applyMove(off, [at(off, "c3")]);
   assert.ok(!game.legalMoves(off).includes(SWAP));
@@ -92,4 +92,17 @@ test("swap is off by default; on, it recolours Black's opening stone", () => {
   assert.equal(s.cells[c3], 2);
   assert.equal(game.toMove(s), 1);
   assert.ok(!game.legalMoves(s).includes(SWAP));
+});
+
+test("the strike runs through the deciding line, in order, with the last mark's dot", () => {
+  const s = position(["a1", "b1", "d1"], ["e5"]);
+  game.applyMove(s, [at(s, "c1")]);
+  const [m] = game.markers(s);
+  assert.equal(m.kind, "path");
+  assert.deepEqual(m.ids.map((id) => s.board.cells[id].tags.name), ["a1", "b1", "c1", "d1"]);
+  const pieces = game.piecesOf(s, undefined, null);
+  assert.equal(pieces.length, 5);
+  assert.ok(pieces.every((p) => p.image.startsWith("data:image/svg+xml")));
+  const c1 = pieces.find((p) => p.id === at(s, "c1"));
+  assert.match(decodeURIComponent(c1.image), /cx="89"/);
 });
