@@ -24,11 +24,13 @@
 // Either way the second placement may not go on the opponent's men, and the
 // player who did not make it moves next.
 //
-// Play: move a piece or pass ("pass"). The game ends after two passes in a
-// row, or when a position recurs for the third time with the same player to
-// move. Then the non-Wall cells (virgin cells count as territory) fall into
-// nations, the connected regions between Walls; a player controls a nation
-// when only their men stand in it, and scores its cells.
+// Play: move a piece or pass ("pass"). The game ends as AbstractPlay ends it
+// (see checkEnd): after two passes in a row, or 100 plies without a
+// conversion or capture, it is scored. Then the non-Wall cells (virgin cells
+// count as territory) fall into nations, the connected regions between
+// Walls; a player controls a nation when only their men stand in it, and
+// scores its cells. Before that, a player with no men loses, and so does one
+// who is behind and can no longer gain territory.
 
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -44,6 +46,7 @@ const PASS = "pass";
 const VIRGIN = 0, TERRITORY = 1, WALL = 2;
 const SIZES = [4, 5, 6, 7];
 const MEN = [2, 3, 4, 5];
+const QUIET = 100;   // plies without a conversion or capture that end the game
 
 // Flat cells in the style of Ai Ai: beige virgin land, green territory, and
 // a brick Wall.
@@ -153,27 +156,6 @@ function movePiece(s, from, to) {
   return { n, captured, turned, sprout };
 }
 
-// ---- repetition ------------------------------------------------------------
-
-// A 53-bit hash of the position and the player to move, from two 32-bit
-// mixes of each occupied or converted cell.
-function mix(x) {
-  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
-  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
-  return (x ^ (x >>> 16)) >>> 0;
-}
-function positionKey(s) {
-  let a = s.turn, b = s.turn * 0x9e3779b1;
-  for (let id = 0; id < s.owner.length; id++) {
-    const v = s.owner[id] | (s.tile[id] << 2) | (s.height[id] << 4);
-    if (!v) continue;
-    const k = (id << 20) ^ v;
-    a ^= mix(k + 0x2545f491);
-    b ^= mix(k ^ 0x6a09e667);
-  }
-  return (a >>> 0) * 0x200000 + (b & 0x1fffff);
-}
-
 // ---- scoring ---------------------------------------------------------------
 
 // The nations: connected regions of non-Wall cells, as lists of cell ids.
@@ -216,6 +198,46 @@ function finish(s, reason) {
   s.winner = score[BLACK] > score[WHITE] ? BLACK : score[WHITE] > score[BLACK] ? WHITE : 0;
 }
 
+// ---- ending early (AbstractPlay's rules) -----------------------------------
+
+// Whether the player could still gain territory: they have a man on the
+// Wall, or a stack of two or more, or two men in one nation (or the board is
+// still a single nation).
+function canCatchUp(s, p) {
+  const { owner, height, tile } = s;
+  for (let id = 0; id < owner.length; id++) {
+    if (owner[id] === p && (tile[id] === WALL || height[id] > 1)) return true;
+  }
+  const all = nations(s);
+  if (all.length === 1) return true;
+  return all.some((nation) => nation.filter((id) => owner[id] === p).length > 1);
+}
+
+// After each move from the second on, for the player now to move: the game
+// ends on two passes in a row or after QUIET plies without a conversion or a
+// capture (scored as usual); a player with no men loses; and a player behind
+// with a single man, or with no way to catch up, loses.
+function checkEnd(s, quietBefore) {
+  if (s.played < 2) return;
+  if (s.passes >= 2) return finish(s, "passes");
+  if (quietBefore >= QUIET) return finish(s, "quiet");
+  const p = s.turn;
+  let men = 0;
+  for (let id = 0; id < s.owner.length; id++) if (s.owner[id] === p) men += s.height[id];
+  if (!men) {
+    s.over = true;
+    s.reason = "no men";
+    s.winner = other(p);
+  } else if (men === 1 || !canCatchUp(s, p)) {
+    const { score } = scores(s);
+    if (score[p] < score[other(p)]) {
+      s.over = true;
+      s.reason = "hopeless";
+      s.winner = other(p);
+    }
+  }
+}
+
 // ---- playing ---------------------------------------------------------------
 
 function apply(s, move) {
@@ -225,6 +247,7 @@ function apply(s, move) {
     s.owner[id] = me;
     s.height[id]++;
     s.left--;
+    s.quiet++;
     s.last = [id];
     if (!s.left) {
       if (s.phase === "place1") {
@@ -232,7 +255,6 @@ function apply(s, move) {
         s.left = s.men;
       } else {
         s.phase = "play";
-        s.history = [positionKey({ ...s, turn: other(me) })];
       }
       s.turn = other(me);
     }
@@ -242,24 +264,17 @@ function apply(s, move) {
   if (move === PASS) {
     s.passes++;
     s.last = null;
-    info = { pass: true };
+    info = { pass: true, turned: null, captured: 0 };
   } else {
     s.passes = 0;
     info = movePiece(s, move[0], move[1]);
     s.last = move.slice();
-    // Conversions and captures never come undone: earlier positions cannot recur.
-    if (info.turned !== null || info.captured) s.history = [];
   }
+  const quietBefore = s.quiet;
+  s.quiet = info.turned !== null || info.captured ? 0 : s.quiet + 1;
+  s.played++;
   s.turn = other(me);
-  if (s.passes >= 2) {
-    finish(s, "passes");
-    return info;
-  }
-  const key = positionKey(s);
-  let seen = 1;
-  for (const k of s.history) if (k === key) seen++;
-  s.history.push(key);
-  if (seen >= 3) finish(s, "repetition");
+  checkEnd(s, quietBefore);
   return info;
 }
 
@@ -334,11 +349,12 @@ const game = withSwap({
       men,                           // men in each opening placement
       left: men,                     // men still to place in this one
       passes: 0,                     // passes in a row
-      history: [],                   // position keys since the last conversion or capture
+      quiet: 1,                      // plies (and the start) since a conversion or capture
+      played: 0,                     // plies since the opening placements
       last: null,
       over: false,
       winner: 0,
-      reason: null,                  // "passes" or "repetition" once over
+      reason: null,                  // once over: "passes", "quiet", "no men" or "hopeless"
     };
   },
   clone(s) {
@@ -348,7 +364,6 @@ const game = withSwap({
       height: s.height.slice(),
       tile: s.tile.slice(),
       label: s.label.slice(),
-      history: s.history.slice(),
       last: s.last && s.last.slice(),
     };
   },
@@ -415,7 +430,13 @@ const game = withSwap({
   },
   outcomeLines(s) {
     const { score } = scores(s);
-    const why = s.reason === "passes" ? "Both players passed." : "The same position occurred three times.";
+    const loser = PLAYERS[other(s.winner)]?.name;
+    const why = {
+      passes: "Both players passed.",
+      quiet: `${QUIET} moves passed without a conversion or capture.`,
+      "no men": `${loser} has no men left.`,
+      hopeless: `${loser} is behind and can no longer gain territory.`,
+    }[s.reason];
     return [why, `Cells controlled: Black ${score[BLACK]}, White ${score[WHITE]}.`];
   },
 }, {
@@ -433,4 +454,4 @@ game.aiMove = (s) => {
 
 export default game;
 
-export const internals = { pieceMoves, nations, scores, positionKey, VIRGIN, TERRITORY, WALL };
+export const internals = { pieceMoves, nations, scores, canCatchUp, VIRGIN, TERRITORY, WALL };

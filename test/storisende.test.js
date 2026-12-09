@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import game, { internals } from "../games/storisende/game.js";
 import { newGame, moveKey } from "../common/engine.js";
 
-const { pieceMoves, scores, positionKey, VIRGIN, TERRITORY, WALL } = internals;
+const { pieceMoves, scores, canCatchUp, VIRGIN, TERRITORY, WALL } = internals;
 
 const at = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const keys = (moves) => moves.map(moveKey).sort();
@@ -122,15 +122,47 @@ test("a nation with both colors counts for no one", () => {
   assert.deepEqual([score[1], score[2]], [0, 0]);
 });
 
-test("the third occurrence of a position ends the game", () => {
+test("100 plies without a conversion or capture end the game", () => {
   const s = position([["d4", 1, 1], ["a4", 2, 1]]);
   s.tile[at(s, "d4")] = TERRITORY;
   s.tile[at(s, "e4")] = TERRITORY;
-  s.history = [positionKey(s)];
-  const back = () => { play(s, "d4", "e4"); game.applyMove(s, "pass"); play(s, "e4", "d4"); game.applyMove(s, "pass"); };
-  back();
+  s.played = 2;
+  s.quiet = 99;
+  play(s, "d4", "e4");
   assert.equal(game.outcome(s), null);
-  back();
-  assert.notEqual(game.outcome(s), null);
-  assert.equal(s.reason, "repetition");
+  game.applyMove(s, "pass");
+  assert.equal(s.reason, "quiet");
+  assert.deepEqual(game.outcome(s), { winner: 0 });
+  // A conversion resets the count.
+  const t = position([["d4", 1, 1], ["a4", 2, 1]]);
+  t.played = 2;
+  t.quiet = 99;
+  play(t, "d4", "e4");
+  assert.equal(t.quiet, 0);
+});
+
+test("a player with no men loses", () => {
+  const s = position([["d4", 1, 1], ["e4", 2, 1]]);
+  s.played = 2;
+  play(s, "d4", "e4");
+  assert.equal(s.reason, "no men");
+  assert.deepEqual(game.outcome(s), { winner: 1 });
+});
+
+test("a player behind who can no longer gain territory loses", () => {
+  // Wall cuts off the corner a4; White holds it, Black holds the rest.
+  const s = position([["d4", 1, 1], ["d5", 1, 1], ["a4", 2, 1]]);
+  for (const n of ["b4", "a5", "b3"]) s.tile[at(s, n)] = WALL;
+  s.played = 2;
+  assert.equal(canCatchUp(s, 2), false);
+  assert.equal(canCatchUp(s, 1), true);
+  play(s, "d5", "e5");
+  assert.equal(s.reason, "hopeless");
+  assert.deepEqual(game.outcome(s), { winner: 1 });
+  // Ahead with one man, the game goes on.
+  const t = position([["d4", 1, 1], ["d5", 1, 1], ["a4", 2, 1]], { turn: 2 });
+  for (const n of ["b4", "a5", "b3"]) t.tile[at(t, n)] = WALL;
+  t.played = 2;
+  game.applyMove(t, "pass");
+  assert.equal(game.outcome(t), null);
 });

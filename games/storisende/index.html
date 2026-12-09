@@ -54,7 +54,7 @@
     <b>Growth:</b> When a stack of exactly two vacates a virgin cell, a new man of its color appears on that cell, whether it turned to territory or Wall.
   </p>
   <p>
-    The game ends when both players pass in a row, or when the same position occurs for the third time with the same player to move.
+    The game ends when both players pass in a row, or after 100 moves in a row without a capture or a virgin cell changing.
   </p>
   <h3>Winning</h3>
   <p>
@@ -64,6 +64,7 @@
     Men on the Wall control nothing.
     You win if you have the higher score.
     If the scores are tied then the game is a draw.
+    You also win, before the game ends, if your opponent has no men left, or is behind and can no longer gain territory: they have a single man, or else no man on the Wall, no stack of two or more, and never two men in one nation.
   </p>
 </template>
 
