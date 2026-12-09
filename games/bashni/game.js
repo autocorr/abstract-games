@@ -266,7 +266,8 @@ function evaluate(s, player) {
 
 // Towers are drawn as piles of bars on a square shaded for the player on top,
 // as Broadcast draws its stacks (common/stacks.js), every checker shown. A
-// king's bar has a gold edge.
+// king's bar has a gold edge, and a square topped by a king an inset gold
+// outline (positionMarkers).
 const GOLD = "#d4a017";
 const piles = stackDrawer({ scale: 0.87, shades: { [WHITE]: STACK_SHADES[2], [BLACK]: STACK_SHADES[1] } });
 function towerPieces(towers) {
@@ -343,8 +344,15 @@ const game = {
     return towerPieces(s.towers);
   },
 
-  markers(s) {
+  // A tower with a king on top: an inset gold outline round its square.
+  positionMarkers(s) {
     const out = [];
+    s.towers.forEach((t, id) => { if (t !== "" && isKing(topOf(t))) out.push({ id, kind: "square", color: GOLD }); });
+    return out;
+  },
+
+  markers(s) {
+    const out = game.positionMarkers(s);
     if (s.last) for (const id of s.last) out.push({ id, kind: "tint" });
     for (const id of s.captured) out.push({ id, kind: "tint", color: CAPTURED });
     return out;

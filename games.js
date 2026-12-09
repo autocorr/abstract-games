@@ -258,7 +258,7 @@ export const games = [
     other: true,
     title: "Bashni",
     board: "Chessboard",
-    blurb: "Russian column checkers: a jump takes only the top checker of the jumped tower and puts it at the bottom of yours, so captured checkers are freed when the towers above them are broken up. Kings fly, and jumping is compulsory, but you may choose any route.",
+    blurb: "Russian column checkers: a jump takes only the top checker of a tower and puts it under yours. Kings fly, and jumping is compulsory.",
     path: "games/bashni/",
     module: "games/bashni/game.js",
   },
