@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yavalath</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Yavalath</i> was designed in 2007 by the computer program <i>Ludi</i>, written by Cameron Browne.
+    Players aim to make four in a row without first making three in a row.
+    The fact that you <i>lose</i> by making three in a row creates some real surprises!
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons, five on a side.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on an empty hexagon.
+    Stones do not move and cannot be captured.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you make four or more of your stones in a row.
+    You lose, however, if you make a line of exactly three of your stones <b>without making a line of four at the same time</b>.
+    Lines run straight across the sides of the hexagons, in any of three directions.
+    If the board fills up without any lines of three or four being created then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
