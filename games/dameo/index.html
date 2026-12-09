@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dameo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Christian Freeling designed <i>Dameo</i> in 2000 as a modern member of the <i>Checkers</i> family.
+    Men move diagonally or straight forward, and a whole line of them can advance at once, yet every capture is straight, as in <i>Turkish Checkers</i>.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×8 board with 18 men each.
+    To begin, fill your first rank, the middle six squares of your second rank and the middle four of your third rank with men.
+    Decide who will move first.
+    The first player takes the white men (“White”) and the second player takes the black men (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>move</i> or <i>capture</i> with your pieces.
+  </p>
+  <p>
+    <b>Move:</b> Move a man one square straight or diagonally forward onto a vacant square.
+    Men cannot move sideways or backward.
+  </p>
+  <p>
+    <b>Lines:</b> An unbroken line of your men may move together one square forward along the line it forms, straight or diagonally, provided the square in front of it is vacant.
+    A line may start with any of your men and continue through the men ahead of it, but a king breaks it.
+  </p>
+  <p>
+    <b>Capture:</b> Jump over an opposing piece directly forward, backward or sideways of your man, onto the vacant square beyond, to capture it.
+    Captures are never diagonal.
+    If the capturing piece can capture again, it must continue.
+    Remove the captured pieces only when the turn ends; until then they block the way and you may not jump any of them twice.
+    If you can capture, <b>you must take the route that captures the most pieces</b>, kings and men counting the same.
+    If several routes capture the same number, you may choose among them.
+  </p>
+  <p>
+    <b>Kings:</b> When a man ends its turn on your farthest rank, it becomes a <i>king</i>.
+    If a line reaches the farthest rank, only its front man becomes a king.
+    A king moves any number of vacant squares in a line in any of the eight directions, like a Queen in <i>Chess</i>.
+    It captures only straight, by jumping a piece any distance away along a rank or file and landing on any vacant square beyond it.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by (<b>1</b>) capturing all of your opponent's pieces or (<b>2</b>) blocking your opponent so that they cannot move at the start of their turn.
+    The game is a draw if each side has only a single king, or if 25 moves each pass with only kings moving and no capture.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
