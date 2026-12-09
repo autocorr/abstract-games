@@ -543,7 +543,7 @@ export function createRenderer(svg) {
   //           (the highlight dot of a selectable cell, y cells below the
   //           centre, e.g. clear of a label). Under the pieces: "shade"
   //           (hatched cell; fine: true for denser, finer hatching), "square" (cell outline, default highlight
-  //           colour), "tint" (cell filled with a translucent colour, by
+  //           colour; scale: its size against the cell, default 0.94), "tint" (cell filled with a translucent colour, by
   //           default Lichess's last-move green) and "check" (red glow over
   //           the cell, as Lichess shows a King in check), and "path" (a line
   //           through the centres of cells `ids`, in order: color, width in
@@ -566,7 +566,8 @@ export function createRenderer(svg) {
       if (m.kind === "shade") {
         layers.highlights.appendChild(svgEl("polygon", { points: pointsAttr(c.poly), fill: `url(#${m.fine ? fineHatchId : hatchId})` }));
       } else if (m.kind === "square") {
-        const inset = c.poly.map(([x, y]) => [c.x + (x - c.x) * 0.94, c.y + (y - c.y) * 0.94]);
+        const k = m.scale || 0.94;
+        const inset = c.poly.map(([x, y]) => [c.x + (x - c.x) * k, c.y + (y - c.y) * k]);
         layers.highlights.appendChild(svgEl("polygon", {
           points: pointsAttr(inset), fill: "none", stroke: m.color || HIGHLIGHT,
           "stroke-width": 0.06 * u, "stroke-linejoin": "round",
