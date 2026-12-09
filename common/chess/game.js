@@ -171,26 +171,40 @@ function moveOrder(s, move) {
 // The chess evaluation, in centipawns for `player`: material, pieces toward
 // the centre, pawns forward, and the royal kept home while the opponent
 // has a Queen's worth of pieces, then brought toward the centre.
+// One pass over the board: the royals' terms, which depend on the
+// material, are added after it.
 export function chessEvaluation(s, player) {
   const r = s.board.chess, types = r.types, cells = s.cells;
   const rows = r.rows, cols = r.cols;
-  let heavy = [0, 0, 0];   // material other than pawns, by owner
-  for (let sq = 0; sq < cells.length; sq++) {
-    const x = cells[sq];
-    if (x && !types[typeOf(x)].pawn) heavy[ownerOf(x)] += types[typeOf(x)].value || 0;
-  }
+  let heavyW = 0, heavyB = 0;   // material other than pawns, by owner
   let score = s.turn === player ? 10 : -10;   // the move is worth something
+  let royals = null;   // [square, owner, ...]
   for (let sq = 0; sq < cells.length; sq++) {
     const x = cells[sq];
     if (!x) continue;
     const owner = ownerOf(x), type = types[typeOf(x)];
+    const value = type.value || 0;
+    let v = 100 * value;
+    if (!type.pawn) {
+      if (owner === WHITE) heavyW += value; else heavyB += value;
+    }
+    if (type.royal) {
+      (royals || (royals = [])).push(sq, owner);
+    } else if (type.pawn) {
+      const row = r.row[sq], rank = owner === WHITE ? row : rows - 1 - row;   // 0: the owner's first
+      v += 6 * Math.max(0, rank - 1) + (rank >= rows - 3 ? 20 * (rank - rows + 4) : 0);
+    } else {
+      const col = r.col[sq], row = r.row[sq];
+      v += 4 * (Math.min(col, cols - 1 - col) + Math.min(row, rows - 1 - row));
+    }
+    score += owner === player ? v : -v;
+  }
+  for (let i = 0; royals && i < royals.length; i += 2) {
+    const sq = royals[i], owner = royals[i + 1];
     const col = r.col[sq], row = r.row[sq];
-    const rank = owner === WHITE ? row : rows - 1 - row;   // 0: the owner's first
+    const rank = owner === WHITE ? row : rows - 1 - row;
     const centre = Math.min(col, cols - 1 - col) + Math.min(row, rows - 1 - row);
-    let v = 100 * (type.value || 0);
-    if (type.royal) v += heavy[other(owner)] >= 9 ? -15 * rank : 8 * centre;
-    else if (type.pawn) v += 6 * Math.max(0, rank - 1) + (rank >= rows - 3 ? 20 * (rank - rows + 4) : 0);
-    else v += 4 * centre;
+    const v = (owner === WHITE ? heavyB : heavyW) >= 9 ? -15 * rank : 8 * centre;
     score += owner === player ? v : -v;
   }
   return score;
