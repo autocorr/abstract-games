@@ -40,7 +40,7 @@ import { makeOpening } from "./opening.js";
 const BLACK = 1, WHITE = 2;
 const other = (p) => 3 - p;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff", edge: "#f2f2f0" },
+  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
   [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
 };
 const PASS = "pass";
