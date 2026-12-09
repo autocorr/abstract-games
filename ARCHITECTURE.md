@@ -298,7 +298,9 @@ export default {
                                     //   colour (e.g. a neutral piece with a fill), and
                                     //   bricks: a colour draws a brick wall's mortar over
                                     //   the tile in that colour
-  markers(state, move, info, style), // -> [{ id, kind, color?, y?, size? }] for the last move. Over
+  markers(state, move, info, style, scheme), // -> [{ id, kind, color?, y?, size? }] for the
+                                    //   last move; scheme: the colour scheme shown (with its
+                                    //   dark-theme colours while the page is dark). Over
                                     //   pieces: "ring" (size: diameter in cells, default 0.52;
                                     //   color: its stroke, which also draws it on an empty cell)
                                     //   | "dot" | "target" (y: cells below the centre, level
