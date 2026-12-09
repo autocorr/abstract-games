@@ -135,7 +135,6 @@ export default withSwap({
   url: import.meta.url,
   players: PLAYERS,
   options: {},
-  placementAid: true,
 
   createBoard: cachedBoards(() => "", buildBoard),
   initialState(board) {
