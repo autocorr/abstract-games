@@ -164,16 +164,19 @@ function epVictim(s, [from, to]) {
 }
 
 // Moves of `player`'s pieces ignoring check, without repeats (two paths to
-// the same square are one move). seen: a Uint8Array of from * size + to.
-function pseudoMoves(s, player, out, seen) {
-  const r = s.board.chess, cells = s.cells, next = nextOf(s.board);
+// the same square, through the portals, are one move). seen: a Uint8Array
+// of from * size + to. Only the pieces on squares first to last - 1. The
+// step is stepAlong's, written out.
+function pseudoMoves(s, player, out, seen, first = 0, last = s.cells.length) {
+  const r = s.board.chess, cells = s.cells, size = cells.length, next = nextOf(s.board);
+  const pw = s.portals[WHITE], pb = s.portals[BLACK];
   const add = (from, to) => {
-    const key = from * cells.length + to;
+    const key = from * size + to;
     if (seen[key]) return;
     seen[key] = 1;
     out.push([from, to]);
   };
-  for (let from = 0; from < cells.length; from++) {
+  for (let from = first; from < last; from++) {
     const x = cells[from];
     if (!x || ownerOf(x) !== player) continue;
     const t = typeOf(x), isPawn = r.types[t].pawn;
@@ -183,8 +186,15 @@ function pseudoMoves(s, player, out, seen) {
       const reach = Math.min(MAX_PATH, initial && r.row[from] === homeRow ? initial : max);
       let at = from;
       for (let i = 0; i < reach; i++) {
-        at = stepAlong(s, at, nv);
-        if (at < 0 || at === from) break;
+        at = nv[at];
+        if (at < 0) break;
+        if (at === pw || at === pb) {
+          const exit = at === pw ? pb : pw;
+          if (exit < 0) break;
+          at = nv[exit];
+          if (at < 0 || at === pw || at === pb) break;
+        }
+        if (at === from) break;
         const y = cells[at];
         if (!y) {
           if (can & CAN_MOVE) add(from, at);
@@ -276,9 +286,9 @@ function watch(s, player, royal, marks) {
   return true;
 }
 
-// Moves that don't leave the mover's royal attacked. Testing each move by
-// trial is the slow part. When the royal isn't in check and no path to it
-// meets a portal, a move needs testing only if it is the royal's own,
+// The test of whether a move of `player`'s leaves its royal safe. Trying
+// each move is the slow part. When the royal isn't in check and no path to
+// it meets a portal, a move needs trying only if it is the royal's own,
 // starts on a square of those paths, or is en passant: any other changes
 // only squares off them (its origin becomes the mover's portal, its
 // destination holds the mover's piece) and the old portal, which none
@@ -287,18 +297,14 @@ function watch(s, player, royal, marks) {
 // square, now the mover's portal) is the same for every move from that
 // square, and its destination, not a portal, can only block a path or
 // take the piece at its end. So one test per square settles every move
-// from it that leaves the royal safe; only the rest need the trial.
-function legalMoves(s, player) {
-  const enemy = other(player), candidates = [], size = s.cells.length;
-  const seen = new Uint8Array(size * size);
-  castlingMoves(s, player, candidates, seen);
-  pseudoMoves(s, player, candidates, seen);
-  const royal = s.royal[player];
-  if (royal < 0) return candidates;
-  const marks = new Uint8Array(size);
+// from it that leaves the royal safe; only the rest need trying.
+function legality(s, player) {
+  const royal = s.royal[player], size = s.cells.length;
+  if (royal < 0) return () => true;
+  const enemy = other(player), marks = new Uint8Array(size);
   const safe = watch(s, player, royal, marks);
   const lifted = new Uint8Array(size);   // per origin: 0 untested, 1 safe, 2 not
-  return candidates.filter((move) => {
+  return (move) => {
     const [from, to] = move;
     if (from !== royal && to !== s.ep) {
       if (safe && !marks[from]) return true;
@@ -307,7 +313,39 @@ function legalMoves(s, player) {
     }
     const castle = from === royal ? castleOf(s, move) : null;
     return !trial(s, move, castle, (royal) => royal >= 0 && attacked(s, royal, enemy));
-  });
+  };
+}
+
+// The `seen` table pseudoMoves fills, kept between calls and cleared
+// after each by its moves (clearing it all would cost more).
+let SEEN = new Uint8Array(0);
+
+function legalMoves(s, player) {
+  const candidates = [], size = s.cells.length;
+  if (SEEN.length < size * size) SEEN = new Uint8Array(size * size);
+  castlingMoves(s, player, candidates, SEEN);
+  pseudoMoves(s, player, candidates, SEEN);
+  for (const [from, to] of candidates) SEEN[from * size + to] = 0;
+  return candidates.filter(legality(s, player));
+}
+
+// Whether `player` has a legal move: legalMoves, a piece at a time,
+// stopping at the first. The royal's moves (each needing a trial) and
+// castling come last.
+function anyMove(s, player) {
+  const size = s.cells.length, royal = s.royal[player], legal = legality(s, player);
+  if (SEEN.length < size * size) SEEN = new Uint8Array(size * size);
+  const some = (moves) => {
+    for (const [from, to] of moves) SEEN[from * size + to] = 0;
+    return moves.some(legal);
+  };
+  for (let from = 0; from < size; from++) {
+    if (from !== royal && some(pseudoMoves(s, player, [], SEEN, from, from + 1))) return true;
+  }
+  if (royal >= 0 && some(pseudoMoves(s, player, [], SEEN, royal, royal + 1))) return true;
+  const castles = [];
+  castlingMoves(s, player, castles, SEEN);
+  return some(castles);
 }
 
 // Whether `player`'s royal on `royal` is safe with the piece on `from`
@@ -413,6 +451,7 @@ const base = chessGame({
     copy.portals = copy.portals.slice();
   },
   moves: legalMoves,
+  anyMove,
   inCheck,
   play,
   notation: moveNotation,
