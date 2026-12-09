@@ -517,7 +517,7 @@ export function mount(game, { root = document.body } = {}) {
       players: playersNow(),
       markers: [
         ...(lastMove === undefined ? (game.positionMarkers ? game.positionMarkers(state) : [])
-          : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle) : defaultMarkers()),
+          : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle, currentScheme()) : defaultMarkers()),
         ...(game.markerAid && settings.aid === "on" ? game.aidMarkers(state) : []),
       ],
       selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
