@@ -254,6 +254,15 @@ export const games = [
     module: "games/turkish-checkers/game.js",
   },
   {
+    id: "bashni",
+    other: true,
+    title: "Bashni",
+    board: "Chessboard",
+    blurb: "Russian column checkers: a jump takes only the top checker of the jumped tower and puts it at the bottom of yours, so captured checkers are freed when the towers above them are broken up. Kings fly, and jumping is compulsory, but you may choose any route.",
+    path: "games/bashni/",
+    module: "games/bashni/game.js",
+  },
+  {
     id: "sea-battle-tafl",
     other: true,
     title: "Sea Battle Tafl",
