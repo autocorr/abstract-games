@@ -35,6 +35,7 @@
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, SWAP } from "../../common/swap.js";
+import { makeOpening } from "./opening.js";
 
 const BLACK = 1, WHITE = 2;
 const other = (p) => 3 - p;
@@ -278,32 +279,6 @@ function apply(s, move) {
   return info;
 }
 
-// Random rollouts: the opening placed at random, then random moves, with a
-// pass now and then, for a limited number of plies, scored as it stands.
-function playout(s, rng) {
-  const limit = 2 * s.owner.length;
-  for (let ply = 0; !s.over; ply++) {
-    if (s.phase !== "play") {
-      const cells = placements(s);
-      apply(s, cells[Math.floor(rng() * cells.length)]);
-      continue;
-    }
-    if (ply > limit) { finish(s, "limit"); break; }
-    const moves = pieceMoves(s);
-    if (!moves.length || rng() < 0.03) {
-      if (s.passes) { s.passes++; s.turn = other(s.turn); finish(s, "passes"); break; }
-      s.passes++;
-      s.turn = other(s.turn);
-      continue;
-    }
-    s.passes = 0;
-    const m = moves[Math.floor(rng() * moves.length)];
-    movePiece(s, m[0], m[1]);
-    s.turn = other(s.turn);
-  }
-  return s.winner;
-}
-
 // ---- text ------------------------------------------------------------------
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -384,7 +359,6 @@ const game = withSwap({
   outcome(s) {
     return s.over ? { winner: s.winner } : null;
   },
-  playout,
 
   // Territory and Wall as tiles, then the stacks as discs showing their
   // height.
@@ -444,14 +418,86 @@ const game = withSwap({
   offer: (s) => s.phase === "place2" && s.left === s.men && s.turn === WHITE,
 });
 
-// After the opponent passes, the AI passes too whenever that wins: the search
-// sees every move win alike, and would play on aimlessly.
-game.aiMove = (s) => {
-  if (s.phase !== "play" || s.passes !== 1) return null;
+// ---- alpha-beta --------------------------------------------------------------
+
+// Evaluation weights, in hundredths of a cell (exported for tuning).
+const WEIGHTS = {
+  cell: 100,        // a cell of a nation held alone
+  shared: 50,       // a shared nation's cells, times the share of men there
+  man: 60,          // a man on the board
+  wall: 150,        // a man on the Wall
+  double: 30,       // a double on a virgin cell (a man to come)
+  wallAny: 0,       // any man on the Wall at all
+};
+
+// The position for player p: nations held (and shares of contested ones),
+// men, and men on the Wall.
+function evaluate(s, p, w = WEIGHTS) {
+  const { owner, height, tile } = s;
+  const o = other(p);
+  let v = 0;
+  for (const nation of nations(s)) {
+    let mine = 0, theirs = 0;
+    for (const id of nation) {
+      if (owner[id] === p) mine += height[id];
+      else if (owner[id] === o) theirs += height[id];
+    }
+    if (mine && !theirs) v += w.cell * nation.length;
+    else if (theirs && !mine) v -= w.cell * nation.length;
+    else if (mine) v += (w.shared * nation.length * (mine - theirs)) / (mine + theirs);
+  }
+  const onWall = [0, 0, 0];
+  for (let id = 0; id < owner.length; id++) {
+    if (!owner[id]) continue;
+    const sign = owner[id] === p ? 1 : -1;
+    v += sign * height[id] * w.man;
+    if (tile[id] === WALL) {
+      v += sign * w.wall;
+      onWall[owner[id]] = 1;
+    } else if (height[id] === 2 && tile[id] === VIRGIN) {
+      v += sign * w.double;
+    }
+  }
+  v += w.wallAny * (onWall[p] - onWall[o]);
+  return Math.round(v);
+}
+
+function positionKey(s) {
+  let k = `${s.turn}${s.passes}`;
+  for (let id = 0; id < s.owner.length; id++) k += String.fromCharCode(48 + s.owner[id] + 3 * s.tile[id] + 9 * s.height[id]);
+  return k;
+}
+
+const captures = (s, move) => Array.isArray(move) && s.owner[move[1]] === other(s.turn);
+
+const alphaBetaHooks = {
+  enabled: (s) => s.phase === "play",
+  evaluate: (s, p) => evaluate(s, p),
+  key: positionKey,
+  noisy: captures,
+  order: (s, move) => (captures(s, move) ? 10 + s.height[move[1]] : move === PASS ? -1 : 0),
+};
+game.alphaBeta = alphaBetaHooks;
+
+// The swap hands over the placement, not the move: say so in place of the
+// wrapper's generic hint.
+game.turnHint = (s) => {
+  if (s.over) return "";
+  if (!game.swapOffered(s)) return hint(s);
+  return `${hint(s)} Or swap: Black's men become yours, and Black places ${menText(s.men)} in reply, then you move first.`;
+};
+
+// The opening (placements and the swap) is decided by opening.js. In play,
+// after the opponent passes, the AI passes too whenever that wins: the
+// search sees every move win alike, and would play on aimlessly.
+const opening = makeOpening(game);
+game.aiMove = (s, opts) => {
+  if (s.phase !== "play") return opening(s, opts);
+  if (s.passes !== 1) return null;
   const { score } = scores(s);
   return score[s.turn] > score[other(s.turn)] ? PASS : null;
 };
 
 export default game;
 
-export const internals = { pieceMoves, nations, scores, canCatchUp, VIRGIN, TERRITORY, WALL };
+export const internals = { pieceMoves, nations, scores, canCatchUp, evaluate, WEIGHTS, alphaBetaHooks, VIRGIN, TERRITORY, WALL };

@@ -203,6 +203,7 @@ const FILES = [
   "games/spider/rules.js",
   "games/storisende/game.js",
   "games/storisende/index.html",
+  "games/storisende/opening.js",
   "games/street-soccer/game.js",
   "games/street-soccer/index.html",
   "games/successive-chess/game.js",

@@ -166,3 +166,41 @@ test("a player behind who can no longer gain territory loses", () => {
   game.applyMove(t, "pass");
   assert.equal(game.outcome(t), null);
 });
+
+test("the swap hint explains that Black places in reply", () => {
+  const s = newGame(game, { size: 4, men: 2 });
+  game.applyMove(s, [at(s, "d4")]);
+  game.applyMove(s, [at(s, "d4")]);
+  assert.match(game.turnHint(s), /Black places 2 men in reply, then you move first/);
+});
+
+test("the AI places doubles, and swaps only against a strong placement", () => {
+  const s = newGame(game, { size: 4, men: 4 });
+  const first = game.aiMove(s, { timeMs: 50 });
+  game.applyMove(s, first);
+  assert.deepEqual(game.aiMove(s, { timeMs: 50 }), first, "the second man completes the double");
+
+  const placed = (cells) => {
+    const t = newGame(game, { size: 4, men: 4 });
+    for (const n of cells) game.applyMove(t, [at(t, n)]);
+    return t;
+  };
+  assert.equal(game.aiMove(placed(["d4", "d4", "c3", "c3"]), { timeMs: 500 }), "swap");
+  assert.notEqual(game.aiMove(placed(["a4", "d1", "g1", "g4"]), { timeMs: 500 }), "swap");
+});
+
+test("in play, the AI passes after a pass when that wins", () => {
+  // Black holds all but the walled-off corner a4, where White's man stands.
+  const s = position([["d4", 1, 1], ["d5", 1, 1], ["a4", 2, 1]], { turn: 2 });
+  for (const n of ["b4", "a5", "b3"]) s.tile[at(s, n)] = WALL;
+  s.played = 2;
+  game.applyMove(s, "pass");
+  assert.equal(game.aiMove(s, { timeMs: 10 }), "pass");
+  // Behind (but with a double, so not yet lost), it does not.
+  const t = position([["d4", 1, 1], ["d5", 1, 1], ["a4", 2, 2]], { turn: 1 });
+  for (const n of ["b4", "a5", "b3"]) t.tile[at(t, n)] = WALL;
+  t.played = 2;
+  game.applyMove(t, "pass");
+  assert.equal(game.outcome(t), null);
+  assert.equal(game.aiMove(t, { timeMs: 10 }), null);
+});
