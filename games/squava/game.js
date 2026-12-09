@@ -1,11 +1,14 @@
 // Squava (Néstor Romeral Andrés): Yavalath on a 5x5 square board. Make four
 // in a row without first making three. Pure: no DOM.
 //
-// Players place a stone of their colour on an empty square in turn, Red
+// Players place a stone of their colour on an empty square in turn, Black
 // first. Lines run along ranks, files and both diagonals. After a placement,
 // the mover's longest line through the new stone decides: four or more wins
 // at once, even if the same stone also makes a three; exactly three loses.
 // A full board is a draw.
+// Swap (pie rule, common/swap.js, optional, off by default): White may take
+// over Black's opening stone, and Black moves next. The goals are the same
+// for both colours, so the stones are only recoloured.
 //
 // AI: MCTS with RAVE over the squares, with Yavalath's playouts: the mover
 // takes a winning square when there is one, blocks the opponent's winning
@@ -16,10 +19,11 @@
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
+import { withSwap, swapStones } from "../../common/swap.js";
 
-const RED = 1, WHITE = 2;
+const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [RED]: { name: "Red", fill: "#c8352e", mark: "#ffffff" },
+  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
   [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
 };
 const N = 5;
@@ -132,19 +136,28 @@ function decidingLines(s) {
   return s.winner === player ? lines.filter((l) => l.length >= 4) : lines.filter((l) => l.length === 3);
 }
 
-export default {
+export default withSwap({
   id: "squava",
   title: "Squava",
   url: import.meta.url,
   players: PLAYERS,
-  options: {},
+  options: {
+    swap: {
+      label: "Swap rule",
+      choices: [{ value: "on", label: "On" }, { value: "off", label: "Off" }],
+      default: "off",
+    },
+  },
   colorSchemes,
   schemesInText: true,
 
   createBoard: cachedBoards(() => "", buildBoard),
-  initialState(board) {
+  initialState(board, { swap }) {
     // last: the most recent stone's square (-1 before any).
-    return { board, cells: new Uint8Array(board.size), turn: RED, empty: board.size, last: -1, over: false, winner: 0 };
+    return {
+      board, cells: new Uint8Array(board.size), turn: BLACK, empty: board.size, last: -1, over: false, winner: 0,
+      swapRule: swap === "on",
+    };
   },
   clone(s) {
     return { ...s, cells: s.cells.slice() };
@@ -164,6 +177,7 @@ export default {
   outcome(s) {
     return s.over ? { winner: s.winner } : null;
   },
+  swapColours: swapStones,
 
   playout,
   aiMove(s) {
@@ -205,6 +219,6 @@ export default {
       ? [`${PLAYERS[s.winner].name} made four in a row.`]
       : [`${PLAYERS[loser].name} made three in a row.`];
   },
-};
+}, { offer: (s) => s.swapRule && s.turn === WHITE });
 
 export const internals = { effect, longest, winningCells, playout, WIN, LOSE, QUIET };

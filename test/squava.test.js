@@ -4,17 +4,18 @@ import game, { internals } from "../games/squava/game.js";
 import { newGame } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";
 import { seededRng } from "../common/rng.js";
+import { SWAP } from "../common/swap.js";
 
 const { winningCells } = internals;
 
 const at = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 
 // A position with the given stones (names), `turn` to move.
-function position(red, white, turn = 1) {
+function position(black, white, turn = 1) {
   const s = newGame(game, {});
-  for (const n of red) s.cells[at(s, n)] = 1;
+  for (const n of black) s.cells[at(s, n)] = 1;
   for (const n of white) s.cells[at(s, n)] = 2;
-  s.empty -= red.length + white.length;
+  s.empty -= black.length + white.length;
   s.turn = turn;
   return s;
 }
@@ -52,13 +53,13 @@ test("gaps and the opponent's stones break lines", () => {
 
 test("a full board without lines is a draw", () => {
   // One of the few full boards with no line of three (ranks 1 to 5).
-  const pattern = ["RRWWR", "WWRRW", "RRWWR", "WWRRW", "RRWW."];
-  const red = [], white = [];
+  const pattern = ["BBWWB", "WWBBW", "BBWWB", "WWBBW", "BBWW."];
+  const black = [], white = [];
   pattern.forEach((row, r) => [...row].forEach((ch, c) => {
     const name = "abcde"[c] + (r + 1);
-    if (ch === "R") red.push(name); else if (ch === "W") white.push(name);
+    if (ch === "B") black.push(name); else if (ch === "W") white.push(name);
   }));
-  const s = position(red, white, 1);
+  const s = position(black, white, 1);
   game.applyMove(s, [at(s, "e5")]);
   assert.deepEqual(game.outcome(s), { winner: 0 });
 });
@@ -77,4 +78,18 @@ test("the AI does not make three when it need not", () => {
   const t = game.clone(s);
   game.applyMove(t, move);
   assert.notDeepEqual(game.outcome(t), { winner: 2 });
+});
+
+test("swap is off by default; on, it recolours Black's opening stone", () => {
+  const off = newGame(game, {});
+  game.applyMove(off, [at(off, "c3")]);
+  assert.ok(!game.legalMoves(off).includes(SWAP));
+  const s = newGame(game, { swap: "on" });
+  const c3 = at(s, "c3");
+  game.applyMove(s, [c3]);
+  assert.ok(game.legalMoves(s).includes(SWAP));
+  game.applyMove(s, SWAP);
+  assert.equal(s.cells[c3], 2);
+  assert.equal(game.toMove(s), 1);
+  assert.ok(!game.legalMoves(s).includes(SWAP));
 });
