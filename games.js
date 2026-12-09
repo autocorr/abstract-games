@@ -263,6 +263,15 @@ export const games = [
     module: "games/bashni/game.js",
   },
   {
+    id: "dameo",
+    other: true,
+    title: "Dameo",
+    board: "Chessboard",
+    blurb: "Men move straight or diagonally forward, and a whole line of them can advance one square at once. All captures are straight, kings fly like a Queen, and you must take the route that captures the most pieces.",
+    path: "games/dameo/",
+    module: "games/dameo/game.js",
+  },
+  {
     id: "sea-battle-tafl",
     other: true,
     title: "Sea Battle Tafl",
