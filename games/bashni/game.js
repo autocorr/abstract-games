@@ -354,7 +354,7 @@ const game = {
   // A tower with a king on top: an inset gold outline round its square.
   positionMarkers(s) {
     const out = [];
-    s.towers.forEach((t, id) => { if (t !== "" && isKing(topOf(t))) out.push({ id, kind: "square", color: GOLD }); });
+    s.towers.forEach((t, id) => { if (t !== "" && isKing(topOf(t))) out.push({ id, kind: "square", color: GOLD, scale: 0.84 }); });
     return out;
   },
 
