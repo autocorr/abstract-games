@@ -301,7 +301,8 @@ export default {
                                     //   color: its stroke, which also draws it on an empty cell)
                                     //   | "dot" | "target" (y: cells below the centre, level
                                     //   on screen); under pieces: "shade" (hatched
-                                    //   cell; fine: true for finer hatching), "square" (cell outline), "tint" (translucent
+                                    //   cell; fine: true for finer hatching), "square" (cell outline;
+                                    //   scale: its size against the cell, default 0.94), "tint" (translucent
                                     //   fill, by default Lichess's last-move green), "check"
                                     //   (Lichess's red glow over the cell), "path" ({ ids,
                                     //   color, width?, casing?, closed? }: a line through the
