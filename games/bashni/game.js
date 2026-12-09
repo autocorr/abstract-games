@@ -266,17 +266,24 @@ function evaluate(s, player) {
 
 // Towers are drawn as piles of bars on a square shaded for the player on top,
 // as Broadcast draws its stacks (common/stacks.js), every checker shown. A
-// king's bar has a gold edge, and a square topped by a king an inset gold
+// king's bar has three gold dots along it, and a square topped by a king an inset gold
 // outline (positionMarkers).
 const GOLD = "#d4a017";
 const piles = stackDrawer({ scale: 0.87, shades: { [WHITE]: STACK_SHADES[2], [BLACK]: STACK_SHADES[1] } });
 function towerPieces(towers) {
   let id = -1, i = 0;   // the bars come bottom to top, tower by tower
-  return piles.piecesOf(towers.map((t) => [...t].map(ownerOf)), "shaded").map((p) => {
-    if (!p.bar) return p;
+  return piles.piecesOf(towers.map((t) => [...t].map(ownerOf)), "shaded").flatMap((p) => {
+    if (!p.bar) return [p];
     if (p.id !== id) { id = p.id; i = 0; }
-    const c = towers[id][i++];
-    return isKing(c) ? { ...p, fill: PLAYERS[p.player].fill, edge: GOLD, stroke: Math.max(p.stroke, 0.035) } : p;
+    if (!isKing(towers[id][i++])) return [p];
+    // Three gold dots along the bar, a quarter of its width apart.
+    const { width, height, x = 0, y } = p.bar;
+    const d = Math.max(0.03, Math.min(0.065, height * 0.7));
+    const dots = [-1, 0, 1].map((k) => ({
+      id, player: null, fill: GOLD, edge: GOLD, stroke: 0.001, shadow: false,
+      bar: { width: d, height: d, x: x + (k * width) / 4, y },
+    }));
+    return [p, ...dots];
   });
 }
 const CAPTURED = "rgba(210, 69, 59, 0.5)";   // a red tint over a captured tower's square
