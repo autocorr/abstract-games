@@ -380,6 +380,15 @@ export const games = [
     path: "games/street-soccer/",
     module: "games/street-soccer/game.js",
   },
+  {
+    id: "storisende",
+    other: true,
+    title: "Storisende",
+    board: "Hexagon of hexagons",
+    blurb: "Move a stack, or the top of one, exactly as many cells as it is tall, capturing whatever you land on. The cell you vacate becomes territory, or Wall where it would join two territories. You win if you alone occupy the most territory when both players pass.",
+    path: "games/storisende/",
+    module: "games/storisende/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
