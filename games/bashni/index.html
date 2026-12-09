@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bashni</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Bashni</i> (“towers”) is a Russian game from the 19th century, based on <i>Russian Checkers</i>.
+    Captured checkers are not removed from the board but go under the capturing piece, building towers.
+    A tower whose top checker is captured is not lost, as the checker below it is freed.
+    Emanuel Lasker's <i>Lasca</i> (1911) grew out of it.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the dark squares of an 8×8 board with 12 checkers each.
+    To begin, fill the dark squares of your three nearest ranks with checkers.
+    Decide who will move first.
+    The first player takes the white checkers (“White”) and the second player takes the black checkers (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>move</i> or <i>jump</i> with one of your towers.
+  </p>
+  <p>
+    <b>Towers:</b> A single checker or a stack of checkers is a <i>tower</i>.
+    You own a tower if your checker is on top.
+    A tower moves as its top checker does, carrying the whole stack with it.
+  </p>
+  <p>
+    <b>Move:</b> Move a tower one square diagonally forward onto a vacant square.
+  </p>
+  <p>
+    <b>Jump:</b> Jump over a diagonally adjacent opposing tower, forward or backward, onto the vacant square beyond.
+    Take only its top checker and put it at the bottom of your tower.
+    The rest of the jumped tower stays, owned by whoever's checker is now on top.
+    Multiple jumps with a single tower are possible if they can be done one after another, but you may not jump the same tower twice in a turn.
+    <b>If you can jump, you must, and you must keep jumping as long as you can.</b>
+    If you have several ways to jump, you may choose any of them.
+  </p>
+  <p>
+    <b>Kings:</b> When a tower reaches your farthest rank, its top checker becomes a <i>king</i>, marked with three gold dots.
+    A king may also move backward, and it <i>flies</i>: it moves any number of vacant squares diagonally.
+    When jumping, a king may jump a tower any distance away along a diagonal and land on any vacant square beyond it.
+    If it can jump again from some of those squares, it must land on one of them.
+    A checker that reaches your farthest rank in the middle of a jump becomes a king at once and goes on jumping as a king.
+    A captured king stays a king inside its new tower.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your opponent cannot move at the start of their turn, either because they own no towers or because they are blocked.
+    The game is a draw if 15 moves each pass without a capture or a new king, or if the same position comes up a third time with the same player to move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

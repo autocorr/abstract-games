@@ -83,6 +83,8 @@ const FILES = [
   "games/backgammon/game.js",
   "games/backgammon/index.html",
   "games/backgammon/rules.js",
+  "games/bashni/game.js",
+  "games/bashni/index.html",
   "games/benedict-chess/game.js",
   "games/benedict-chess/index.html",
   "games/berolina-chess/game.js",
