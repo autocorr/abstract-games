@@ -295,7 +295,9 @@ export default {
                                     //   from the cell's centre (cell units, y down), with the
                                     //   label on it or at (labelX, labelY); stroke: its outline
                                     //   width; tile: true shades the whole cell in the piece's
-                                    //   colour (e.g. a neutral piece with a fill)
+                                    //   colour (e.g. a neutral piece with a fill), and
+                                    //   bricks: a colour draws a brick wall's mortar over
+                                    //   the tile in that colour
   markers(state, move, info, style), // -> [{ id, kind, color?, y?, size? }] for the last move. Over
                                     //   pieces: "ring" (size: diameter in cells, default 0.52;
                                     //   color: its stroke, which also draws it on an empty cell)
