@@ -105,6 +105,8 @@ export function createRenderer(svg) {
   let rotation = 0;
   let copies = [];   // [{ node, of, tiles }]: decor copies of cells (see setBoard)
   let extra = [];    // points of decor beyond the cells, which widen the view
+  let defsNode = null;
+  let brickPatterns = new Map();   // mortar colour -> pattern id, for tiles with bricks
   const seq = ++filterSeq;
   const shadowId = `pieceShadow${seq}`;
   const hatchId = `cellHatch${seq}`;
@@ -156,6 +158,8 @@ export function createRenderer(svg) {
     // always fall down the screen.
     const [dx, dy] = rotatePoint([0.03 * u, 0.09 * u], -rotate);
     const defs = svgEl("defs");
+    defsNode = defs;
+    brickPatterns = new Map();
     const filter = svgEl("filter", { id: shadowId, x: "-60%", y: "-60%", width: "220%", height: "220%" });
     filter.appendChild(svgEl("feDropShadow", {
       dx: +dx.toFixed(5), dy: +dy.toFixed(5),
@@ -447,10 +451,16 @@ export function createRenderer(svg) {
         continue;
       }
       if (p.tile) {
-        const tile = (poly) => svgEl("polygon", {
-          points: pointsAttr(poly), fill: spec.fill || "#888",
-          stroke: CELL_STROKE, "stroke-width": 0.025 * u, "stroke-linejoin": "round",
-        });
+        const tile = (poly) => {
+          const poly0 = svgEl("polygon", {
+            points: pointsAttr(poly), fill: spec.fill || "#888",
+            stroke: CELL_STROKE, "stroke-width": 0.025 * u, "stroke-linejoin": "round",
+          });
+          if (!p.bricks) return poly0;
+          const g = svgEl("g");
+          g.append(poly0, svgEl("polygon", { points: pointsAttr(poly), fill: brickFill(p.bricks, u) }));
+          return g;
+        };
         layers.tiles.appendChild(tile(c.poly));
         for (const copy of copies) if (copy.of === p.id) copy.tiles.appendChild(tile(copy.poly));
         continue;
@@ -478,6 +488,23 @@ export function createRenderer(svg) {
         (p.shadow === false ? layers.images : layers.pieces).appendChild(text);
       }
     }
+  }
+
+  // Mortar lines of a brick wall in the given colour, as a fill over a tile:
+  // courses of bricks a quarter of a cell long, each course offset by half a
+  // brick. One pattern per colour.
+  function brickFill(color, u) {
+    if (!brickPatterns.has(color)) {
+      const id = `${shadowId}-bricks-${brickPatterns.size}`;
+      const w = 0.3 * u, h = 0.15 * u, t = 0.025 * u;
+      const pattern = svgEl("pattern", { id, patternUnits: "userSpaceOnUse", width: w, height: 2 * h });
+      for (const [x, y, rw, rh] of [[0, 0, w, t], [0, h, w, t], [0, 0, t, h], [w / 2, h, t, h]]) {
+        pattern.appendChild(svgEl("rect", { x, y, width: rw, height: rh, fill: color }));
+      }
+      defsNode.appendChild(pattern);
+      brickPatterns.set(color, id);
+    }
+    return `url(#${brickPatterns.get(color)})`;
   }
 
   // A count badge in the cell's bottom-right corner (on screen), as the
@@ -533,7 +560,8 @@ export function createRenderer(svg) {
   //           centre (all in cells; y < 0 is up), with the label at
   //           labelSize (default 0.4) on the bar or at (labelX, labelY);
   //           stroke: its outline width; tile: true fills the whole cell
-  //           with the piece's colour, under the highlights
+  //           with the piece's colour, under the highlights (bricks: a
+  //           colour draws a brick wall's mortar over it in that colour)
   // players:  game.players ({ [player]: { fill, mark, edge? } }); edge
   //           colours a piece's outline (default near black)
   // markers:  [{ id, kind, color?, y?, size? }]. Over the pieces: "ring"
