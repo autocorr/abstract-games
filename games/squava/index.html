@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squava</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    This deceptively simple game by Néstor Romeral Andrés is the perfect <i>Tic-Tac-Toe</i> replacement.
+    Players aim to make four in a row without first making three in a row.
+    It uses the same rules as Cameron Browne's <i>Yavalath</i>, but is played on squares rather than hexagons.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 5×5 board.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the red stones (“Red”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on an empty square.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you make four of your stones in a row, across, up and down, or diagonally.
+    You lose, however, if you make a line of three of your stones <b>without making a line of four at the same time</b>.
+    If the board fills up without any lines of three or four being created then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

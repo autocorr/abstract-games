@@ -398,6 +398,15 @@ export const games = [
     path: "games/yavalath/",
     module: "games/yavalath/game.js",
   },
+  {
+    id: "squava",
+    other: true,
+    title: "Squava",
+    board: "5×5 chessboard",
+    blurb: "Place stones to make four in a row, across or diagonally. You lose if you make three in a row, unless the same stone also makes four.",
+    path: "games/squava/",
+    module: "games/squava/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
