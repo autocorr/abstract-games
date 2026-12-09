@@ -76,6 +76,23 @@ function nextOf(board) {
   return next;
 }
 
+// Per board, per attacking player: board.chess.attack with each entry's
+// NEXT table and the farthest any type reaches along it (at most MAX_PATH),
+// so a walk stops there rather than at the next piece.
+const ATTACKS = new WeakMap();
+function attacksOf(board) {
+  let table = ATTACKS.get(board);
+  if (!table) {
+    const r = board.chess, next = nextOf(board);
+    table = [];
+    for (const p of [WHITE, BLACK]) {
+      table[p] = r.attack[p].map(({ rv, reach }) => ({ nv: next[rv], reach, max: Math.min(MAX_PATH, Math.max(...reach)) }));
+    }
+    ATTACKS.set(board, table);
+  }
+  return table;
+}
+
 // The square one step along `nv` (a NEXT table) from `sq`, through a
 // portal if the step lands on one, or -1 if the step can't be taken (off
 // the board, or onto a portal with no partner or whose way on is off the
@@ -106,14 +123,21 @@ export function step(s, sq, dx, dy) {
 
 // Is `sq` attacked by `by`? Walks out from sq along the reverse of each
 // vector `by` captures along.
+// The step is stepAlong's, written out: this is the search's inner loop.
 export function attacked(s, sq, by) {
-  const r = s.board.chess, cells = s.cells, next = nextOf(s.board);
-  for (const { rv, reach } of r.attack[by]) {
-    const nv = next[rv];
+  const cells = s.cells, pw = s.portals[WHITE], pb = s.portals[BLACK];
+  for (const { nv, reach, max } of attacksOf(s.board)[by]) {
     let at = sq;
-    for (let i = 0; i < MAX_PATH; i++) {
-      at = stepAlong(s, at, nv);
-      if (at < 0 || at === sq) break;
+    for (let i = 0; i < max; i++) {
+      at = nv[at];
+      if (at < 0) break;
+      if (at === pw || at === pb) {
+        const exit = at === pw ? pb : pw;
+        if (exit < 0) break;
+        at = nv[exit];
+        if (at < 0 || at === pw || at === pb) break;
+      }
+      if (at === sq) break;
       const x = cells[at];
       if (!x) continue;
       if (ownerOf(x) === by && reach[typeOf(x)] > i) return true;
@@ -234,12 +258,11 @@ function trial(s, move, castle, fn) {
 // a walk reached a portal (moving the mover's portal can then change any
 // path).
 function watch(s, player, royal, marks) {
-  const r = s.board.chess, cells = s.cells, next = nextOf(s.board), by = other(player);
+  const cells = s.cells, by = other(player);
   const pw = s.portals[WHITE], pb = s.portals[BLACK];
-  for (const { rv, reach } of r.attack[by]) {
-    const nv = next[rv];
+  for (const { nv, reach, max } of attacksOf(s.board)[by]) {
     let at = royal;
-    for (let i = 0; i < MAX_PATH; i++) {
+    for (let i = 0; i < max; i++) {
       at = nv[at];
       if (at < 0) break;
       if (at === pw || at === pb) return false;
@@ -254,12 +277,17 @@ function watch(s, player, royal, marks) {
 }
 
 // Moves that don't leave the mover's royal attacked. Testing each move by
-// trial is the slow part, so when the royal isn't in check and no path to
-// it meets a portal, a move needs the trial only if it is the royal's own,
+// trial is the slow part. When the royal isn't in check and no path to it
+// meets a portal, a move needs testing only if it is the royal's own,
 // starts on a square of those paths, or is en passant: any other changes
 // only squares off them (its origin becomes the mover's portal, its
 // destination holds the mover's piece) and the old portal, which none
-// reached.
+// reached. Otherwise, a move that isn't the royal's or en passant is
+// tested first with its piece lifted off: what it leaves behind (an empty
+// square, now the mover's portal) is the same for every move from that
+// square, and its destination, not a portal, can only block a path or
+// take the piece at its end. So one test per square settles every move
+// from it that leaves the royal safe; only the rest need the trial.
 function legalMoves(s, player) {
   const enemy = other(player), candidates = [], size = s.cells.length;
   const seen = new Uint8Array(size * size);
@@ -269,11 +297,29 @@ function legalMoves(s, player) {
   if (royal < 0) return candidates;
   const marks = new Uint8Array(size);
   const safe = watch(s, player, royal, marks);
+  const lifted = new Uint8Array(size);   // per origin: 0 untested, 1 safe, 2 not
   return candidates.filter((move) => {
-    if (safe && move[0] !== royal && !marks[move[0]] && move[1] !== s.ep) return true;
-    const castle = move[0] === royal ? castleOf(s, move) : null;
+    const [from, to] = move;
+    if (from !== royal && to !== s.ep) {
+      if (safe && !marks[from]) return true;
+      if (!lifted[from]) lifted[from] = liftSafe(s, player, from, royal) ? 1 : 2;
+      if (lifted[from] === 1) return true;
+    }
+    const castle = from === royal ? castleOf(s, move) : null;
     return !trial(s, move, castle, (royal) => royal >= 0 && attacked(s, royal, enemy));
   });
+}
+
+// Whether `player`'s royal on `royal` is safe with the piece on `from`
+// lifted off and the mover's portal moved there.
+function liftSafe(s, player, from, royal) {
+  const cells = s.cells, piece = cells[from], portal = s.portals[player];
+  cells[from] = 0;
+  s.portals[player] = from;
+  const safe = !attacked(s, royal, other(player));
+  cells[from] = piece;
+  s.portals[player] = portal;
+  return safe;
 }
 
 // Play a move: rules.js plays it, but en passant and double steps are
