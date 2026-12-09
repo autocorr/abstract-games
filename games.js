@@ -389,6 +389,15 @@ export const games = [
     path: "games/storisende/",
     module: "games/storisende/game.js",
   },
+  {
+    id: "yavalath",
+    other: true,
+    title: "Yavalath",
+    board: "Hexagon of hexagons",
+    blurb: "Place stones to make four in a row. You lose if you make exactly three in a row, unless the same stone also makes four.",
+    path: "games/yavalath/",
+    module: "games/yavalath/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {

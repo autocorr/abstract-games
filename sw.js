@@ -222,6 +222,8 @@ const FILES = [
   "games/word-chains/page.js",
   "games/word-chains/rules.js",
   "games/word-chains/tiles.js",
+  "games/yavalath/game.js",
+  "games/yavalath/index.html",
   "games/zone-y/game.js",
   "games/zone-y/index.html",
   "index.html",
