@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Storisende</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Storisende</i> is a territory game by Christian Freeling.
+    Every cell starts as virgin land, and each one your men leave behind becomes territory or Wall, so the board gradually splits into <i>nations</i>.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons, side 4 to 7, chosen in Setup.
+    Every cell begins beige: <i>virgin</i> land.
+    Decide who will move first.
+    The first player takes the black men (“Black”) and the second player takes the white men (“White”).
+    A <i>piece</i> is a single man or a stack of men of one color.
+  </p>
+  <p>
+    Black places a set number of men (two to five, chosen in Setup) one at a time, stacked on any cells.
+    White then either swaps, taking those men as White's and leaving Black to place the same number, or places the same number of white men.
+    The second placement may not go on the opponent's men.
+    Whoever made the second placement moves second.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>move</i> a piece or pass.
+  </p>
+  <p>
+    <b>Move:</b> Move a piece in a straight line <b>exactly as many cells as it is tall</b>.
+    You may split a stack, moving only its top part, which then travels its own height.
+    Landing on your own piece merges the two, and landing on an opponent's piece captures it, whatever its size.
+  </p>
+  <p>
+    <b>Wall:</b> From the Wall, a piece may jump over and land on any cell.
+    Otherwise, a piece may never land on the Wall, and may jump over a Wall cell only if a man of its color stands there.
+  </p>
+  <p>
+    <b>Vacating:</b> When a piece leaves a virgin cell empty, the cell turns green, as <i>territory</i>, unless it touches two or more separate territories.
+    Then it becomes brick Wall instead, so territories never merge.
+    A cell that is already territory or Wall never changes.
+  </p>
+  <p>
+    <b>Growth:</b> When a stack of exactly two vacates a virgin cell, a new man of its color appears on that cell, whether it turned to territory or Wall.
+  </p>
+  <p>
+    The game ends when both players pass in a row, or when the same position occurs for the third time with the same player to move.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    At the end, any virgin cells count as territory.
+    A nation is a connected region of territory cells between the Walls.
+    You control a nation if your men are the only ones inside it, and you score its cells.
+    Men on the Wall control nothing.
+    You win if you have the higher score.
+    If the scores are tied then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
