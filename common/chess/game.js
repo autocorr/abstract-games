@@ -26,6 +26,11 @@
 //                           move) and notation(s, move, legal) likewise
 //                           replace rules.js's inCheck, playMove and
 //                           notation
+//   anyMove(s, player)   -> whether the mover has a legal move, more cheaply
+//                           than moves(s, player): a turn then starts by
+//                           asking only this, and lists the moves when they
+//                           are first wanted (searches score most positions
+//                           without them)
 //   again(s)             -> true when the mover moves again before the turn
 //                           ends (Marseillais Chess's second move): asked
 //                           after each move (and its promotion); may edit
@@ -211,11 +216,13 @@ export function chessGame(v) {
     startMoves(s);
   }
 
-  // The mover's moves, or the end of the game if there are none.
+  // The mover's moves, or the end of the game if there are none. With
+  // anyMove, s.moves stays null until movesNow lists them.
   function startMoves(s) {
     s.phase = "move";
-    s.moves = movesOf(s, s.turn);
-    if (s.moves.length) return;
+    s.moves = v.anyMove ? null : movesOf(s, s.turn);
+    if (v.anyMove ? v.anyMove(s, s.turn) : s.moves.length) return;
+    s.moves = [];
     const end = v.noMoves ? v.noMoves(s) : null;
     if (end) {
       s.winner = end.winner;
@@ -308,10 +315,16 @@ export function chessGame(v) {
     switch (s.phase) {
       case "setup":
       case "draw": return chances(s).map((o) => o.move);
-      case "move": return s.moves;
+      case "move": return movesNow(s);
       case "promote": return promotions(s);
     }
     return [];
+  }
+
+  // The mover's moves in the move phase, listed now if not yet.
+  function movesNow(s) {
+    if (!s.moves) s.moves = movesOf(s, s.turn);
+    return s.moves;
   }
 
   function clone(s) {
@@ -332,7 +345,7 @@ export function chessGame(v) {
   }
 
   function pickPlayoutMove(s, rng) {
-    const moves = s.moves, types = typesOf(s);
+    const moves = movesNow(s), types = typesOf(s);
     if (rng() < CAPTURE_BIAS) {
       let best = -1, bestMoves = null;
       for (const m of moves) {
@@ -511,7 +524,7 @@ export function chessGame(v) {
         const letter = typesOf(s)[s.board.chess.byKey[move.slice(PROMOTE.length)]].letter;
         return "=" + letter + (s.phase === "promote" ? checkMark(s, move) : "");
       }
-      return notate(s, move, s.moves || []) + checkMark(s, move);
+      return notate(s, move, s.phase === "move" && s.winner === null ? movesNow(s) : s.moves || []) + checkMark(s, move);
     },
 
     // "White to move. Check!", and the fifty-move countdown near its end.
