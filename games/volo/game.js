@@ -38,7 +38,7 @@
 // 40, 16 and 4, and flights joining the most flocks helped.
 
 import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
-import { makeBoard, attachGrid } from "../../common/board/graph.js";
+import { makeBoard, attachGrid, extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { mcts } from "../../common/ai/mcts.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
@@ -54,6 +54,7 @@ const SQRT3 = Math.sqrt(3);
 const LINE = "#3a3f4a";
 const REGION_COLORS = ["#e8178a", "#ff8c00", "#7b2ff7", "#00a86b", "#d62828", "#1e88e5"];
 const BIRD_SIZE = 0.8;
+const FRAME_MARGIN = 0.6 * SQRT3;   // the apron beyond the outer points
 const FULL_PLIES = 10000;
 
 const other = (p) => 3 - p;
@@ -61,6 +62,35 @@ const axial = ([dq, dr], k = 1) => [k * dq, k * dr];
 const pos = (q, r) => [SQRT3 * (q + r / 2), 1.5 * r];
 
 // ---- board ------------------------------------------------------------------
+
+// A polygon pushed out by m: arcs round its convex corners, mitres at its
+// reflex ones.
+function offsetOutline(pts, m) {
+  let area = 0;
+  pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; area += x1 * y2 - x2 * y1; });
+  const sign = area > 0 ? 1 : -1;   // outward normal of edge (a, b): (dy, -dx) * sign
+  const normal = (a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+    return [(sign * dy) / l, (-sign * dx) / l];
+  };
+  const out = [];
+  pts.forEach((p, i) => {
+    const prev = pts[(i + pts.length - 1) % pts.length], next = pts[(i + 1) % pts.length];
+    const n1 = normal(prev, p), n2 = normal(p, next);
+    const turn = (p[0] - prev[0]) * (next[1] - p[1]) - (p[1] - prev[1]) * (next[0] - p[0]);
+    if (turn * sign > 0) {
+      const a1 = Math.atan2(n1[1], n1[0]);
+      let da = Math.atan2(n2[1], n2[0]) - a1;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      for (let k = 0; k <= 6; k++) out.push([p[0] + m * Math.cos(a1 + (da * k) / 6), p[1] + m * Math.sin(a1 + (da * k) / 6)]);
+    } else {
+      const k = m / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+      out.push([p[0] + k * (n1[0] + n2[0]), p[1] + k * (n1[1] + n2[1])]);
+    }
+  });
+  return out;
+}
 
 function buildBoard(side) {
   const m = side - 1;
@@ -98,9 +128,12 @@ function buildBoard(side) {
   }
   board.outline = { outer: outer.map(([q, r]) => pos(q, r)), hole: DIRS6.map(([q, r]) => pos(q, r)) };
   board.surface = [...board.outline.outer, board.outline.outer[0], ...[...board.outline.hole].reverse(), board.outline.hole[5]];
+  // The apron: a lighter surface under the board, past its edge and
+  // filling the hole, so birds on the edge stand out on a dark page.
+  board.frame = offsetOutline(board.outline.outer, FRAME_MARGIN);
   // Starting birds: inward from each corner, White on even directions.
   board.start = DIRS6.map((dir, d) => ({ id: board.at(...axial(dir, m - 1)), player: d % 2 ? BLACK : WHITE }));
-  return board;
+  return extendView(board, board.frame);
 }
 
 // ---- rules ------------------------------------------------------------------
@@ -431,8 +464,8 @@ const game = {
   },
   moveLabels: { [PASS]: "Pass" },
   colorSchemes: {
-    sky: { name: "Sky", cellFill: () => "transparent", surface: "#9fe3f7" },
-    sand: { name: "Sand", cellFill: () => "transparent", surface: "#ffd890" },
+    sky: { name: "Sky", cellFill: () => "transparent", surface: "#9fe3f7", apron: "#d4f3fc" },
+    sand: { name: "Sand", cellFill: () => "transparent", surface: "#ffd890", apron: "#ffeccc" },
   },
 
   createBoard: cachedBoards((o) => o.side, ({ side }) => buildBoard(side)),
@@ -464,8 +497,10 @@ const game = {
   boardDecor(board, scheme) {
     const { outer, hole } = board.outline;
     const loop = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+    const fill = (scheme && scheme.surface) || "#9fe3f7";
     return [
-      { polygons: [board.surface], fill: (scheme && scheme.surface) || "#9fe3f7" },
+      { polygons: [board.frame], fill: (scheme && scheme.apron) || "#d4f3fc" },
+      { polygons: [board.surface], fill },
       { segments: [...loop(outer), ...loop(hole)], stroke: LINE, width: 0.07 },
     ];
   },
