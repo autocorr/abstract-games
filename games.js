@@ -223,6 +223,15 @@ export const games = [
     path: "games/melting-king-chess/",
     module: "games/melting-king-chess/game.js",
   },
+  {
+    id: "bogey-hex",
+    title: "Bogey Hex",
+    board: "Hex rhombus",
+    blurb: "Hex with a bogey: after you place a stone, it rolls a die and pushes that stone one hexagon in the rolled direction, if that hexagon is empty. You win if your edges are connected at the end of your turn.",
+    path: "games/bogey-hex/",
+    module: "games/bogey-hex/game.js",
+    thumbnailPlies: 1 / 2,
+  },
 
   // Traditional games and games by other designers.
   {
