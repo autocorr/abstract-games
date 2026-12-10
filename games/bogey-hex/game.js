@@ -1,11 +1,11 @@
 // Bogey Hex: Hex in which a die roll may push each new stone aside. Pure: no DOM.
 //
 // The board is Hex's: a rhombus of hexagons drawn as a diamond (long diagonal
-// horizontal), so the cells are flat-topped and one neighbour lies straight
-// up. The board is never turned for display, since the die's directions are
-// read off the screen: 1 is up, and the faces go round clockwise (2 up-right,
-// 3 down-right, 4 down, 5 down-left, 6 up-left). A compass beside the board
-// shows them.
+// horizontal), so the cells are flat-topped, and as in Hex turned by -60
+// degrees on portrait screens (a second layout rather than `rotatable`, so
+// the compass can move to a corner left empty). The die's directions belong
+// to the board, not the screen: on the diamond 1 points straight up and the
+// faces go round clockwise. A compass beside the board shows them.
 //
 // A turn is two plies: the mover places a stone on an empty cell ([id]), then
 // the bogey rolls a die (a chance ply, "roll:N"; see common/dice.js) and
@@ -34,9 +34,6 @@ const PLAYERS = {
   2: { name: "White", fill: "#f2f2f0", mark: "#0e0f13", sides: ["W", "E"] },
 };
 
-// The die's directions, 1-6, going clockwise from straight up.
-export const DIRECTIONS = ["up", "up-right", "down-right", "down", "down-left", "up-left"];
-
 const FRAME_MARGIN = 0.07;    // how far the frame reaches past the cells, in cells
 const COORD_SIZE = 0.32;      // coordinate labels (as in Hex), in cells
 const COORD_OFFSET = 0.27;
@@ -45,19 +42,28 @@ const COORD_FILL = "rgba(58, 63, 74, 0.5)";
 const SIZES = Array.from({ length: 13 }, (_, i) => 7 + i);   // 7-19
 
 function buildBoard({ size }) {
-  const board = rhombusBoard(size, { rotate: -30 });
-  board.goal = goalMasks(board, PLAYERS);
-  board.frame = rhombusFrame(board, FRAME_MARGIN);
+  const board = dress(rhombusBoard(size, { rotate: -30 }));
   board.push = pushTable(board);
   board.moves = board.cells.map((c) => Object.freeze([c.id]));
+  // The second layout (see `layouts`): turned by -60 degrees, an upright
+  // parallelogram with Black's edges vertical, as Hex turns its board.
+  board.layouts = [board, dress(rhombusBoard(size, { rotate: -90 }), board.push)];
+  board.compass = compass(board, board.push);
+  return board;
+}
+
+// Goals, frame, coordinates and view for one layout of the board.
+function dress(board, push) {
+  board.goal = goalMasks(board, PLAYERS);
+  board.frame = rhombusFrame(board, FRAME_MARGIN);
   board.coords = coordLabels(board);
-  board.compass = compass(board);
+  if (push) board.compass = compass(board, push);
   return extendView(board, Object.values(board.frame).flat());
 }
 
 // board.push[6 * id + k]: the cell one step from `id` in die direction k + 1
-// (k = 0 straight up, then clockwise on screen), or -1 off the board. Read
-// from the drawing, so it matches what the player sees.
+// (k = 0 straight up on the diamond, then clockwise), or -1 off the board.
+// Read from the drawing, so it matches the compass.
 function pushTable(board) {
   const push = new Int16Array(6 * board.size).fill(-1);
   for (const c of board.cells) {
@@ -93,20 +99,46 @@ function coordLabels(board) {
   return texts;
 }
 
-// The compass in the empty corner above the diamond's left point, as large
-// as fits there: a small hexagon with a spoke and the die face for each
-// direction. Centred on the circle inscribed in the corner's triangle.
-function compass(board) {
+// The compass, as large as fits in an empty corner of the layout: a small
+// hexagon with a spoke and the die face for each direction, pointing the
+// way the push table goes on this layout. Its centre is the point outside
+// the rhombus and inside the bounding box's top-left quarter furthest from
+// all their sides, found on a grid.
+function compass(board, push) {
   const u = board.unit;
-  const { minX, minY, maxX, maxY } = board.bounds;
-  const a = (maxX - minX) / 2, b = (maxY - minY) / 2;
-  const inr = (a * b) / (a + b + Math.hypot(a, b));
-  const cx = minX + inr, cy = minY + inr, R = (0.8 * inr) / u;   // digits' radius, in cells
-  const at = (k, r) => {
-    const t = (k * 60 * Math.PI) / 180;
-    return [cx + Math.sin(t) * r * u, cy - Math.cos(t) * r * u];
+  const { minX, maxX, minY, maxY } = board.bounds;
+  const inBox = ([x, y]) => Math.min(x - minX, maxX - x, y - minY, maxY - y);
+  // The frame's outer corners, going round, and the distance outside them.
+  const { N, E, S } = board.frame;
+  const rh = [N[0], N[1], E[1], S[1]];
+  const cx0 = (minX + maxX) / 2, cy0 = (minY + maxY) / 2;
+  const outside = ([x, y]) => Math.max(...rh.map(([ax, ay], i) => {
+    const [bx, by] = rh[(i + 1) % 4];
+    const side = (px, py) => ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / Math.hypot(bx - ax, by - ay);
+    return -side(x, y) * Math.sign(side(cx0, cy0));
+  }));
+  let best = null, room = -Infinity;
+  const step = u / 8;
+  for (let x = minX; x <= cx0; x += step) {          // the top-left quarter: empty
+    for (let y = minY; y <= cy0; y += step) {        //   on both layouts
+      const p = [x, y];
+      const r = Math.min(outside(p), inBox(p));
+      if (r > room) [best, room] = [p, r];
+    }
+  }
+  const [cx, cy] = best, R = (0.78 * room) / u;   // the digits' radius, in cells
+  // Face k + 1's direction on this layout, in radians clockwise from up.
+  const mid = board.cells[board.at(board.n >> 1, board.n >> 1)];
+  const dir = (k) => {
+    const o = board.cells[push[6 * mid.id + k]];
+    return Math.atan2(o.x - mid.x, mid.y - o.y);
   };
-  const hex = Array.from({ length: 6 }, (_, k) => at(k + 0.5, 0.3 * R));
+  const at = (k, r) => [cx + Math.sin(dir(k)) * r * u, cy - Math.cos(dir(k)) * r * u];
+  const vertex = (k) => {
+    const t = dir(k) + Math.PI / 6;
+    return [cx + Math.sin(t) * 0.3 * R * u, cy - Math.cos(t) * 0.3 * R * u];
+  };
+  const hex = Array.from({ length: 6 }, (_, k) => vertex(k));
   return {
     size: 0.45 * R,
     hex,
@@ -140,6 +172,9 @@ export default withSwap({
   title: "Bogey Hex",
   url: import.meta.url,
   players: PLAYERS,
+  // On portrait screens the shell may draw the board turned by -60 degrees,
+  // as Hex's, with the compass in a corner of its own.
+  layouts: (board) => board.layouts,
   options: {
     size: { label: "Board size", choices: SIZES, default: 11, testDefault: true },
   },
@@ -251,7 +286,7 @@ export default withSwap({
     const pending = s.placed >= 0;
     if (!pending && s.roll === 0) return [];
     const owner = pending ? s.turn : 3 - s.turn;
-    const result = pending ? null : `${DIRECTIONS[s.roll - 1]}${s.from === s.to ? ", stays" : ""}`;
+    const result = pending ? null : s.from === s.to ? "stays" : `to ${s.board.cells[s.to].tags.name}`;
     return [dicePanel([pending ? null : s.roll], { title: "Bogey", owner, active: pending, result })];
   },
   // The stone just placed, or the last turn's: an outline where it was
@@ -266,8 +301,7 @@ export default withSwap({
   moveText(before, move, info) {
     const name = (id) => before.board.cells[id].tags.name;
     if (!info || typeof move !== "string" || !move.startsWith("roll:")) return null;
-    const dir = DIRECTIONS[info.roll - 1];
-    return info.from === info.to ? `rolled ${info.roll} (${dir}), stays` : `rolled ${info.roll} (${dir}) to ${name(info.to)}`;
+    return info.from === info.to ? `rolled ${info.roll}, stays` : `rolled ${info.roll} to ${name(info.to)}`;
   },
   turnHint(s) {
     if (s.winner) return "";

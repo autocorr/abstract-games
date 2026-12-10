@@ -8,7 +8,7 @@ import { seededRng } from "../common/rng.js";
 
 const opts = { size: 7 };
 
-test("die faces point up and then clockwise on screen", () => {
+test("die faces point up the diamond and then clockwise", () => {
   const s = newGame(game, opts);
   const { board } = s;
   const c = board.cells[board.at(3, 3)];
