@@ -21,8 +21,7 @@
 import { makeBag, cloneBag, drawOutcomes, drawMarble, returnDrawn, bagSize, totalCounts, bagPanel } from "../../common/bag.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
 import { chessGame, PLAYERS } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { WHITE, BLACK, addToHand } from "../../common/chess/rules.js";
+import { WHITE, BLACK, addToHand, standardTypes, STANDARD_CASTLING, STANDARD_SETUP } from "../../common/chess/rules.js";
 
 const BAG = { W: 2, B: 5 };
 const DIE = 10;
@@ -32,17 +31,9 @@ const NAMES = { P: "Pawn", N: "Knight", B: "Bishop", R: "Rook", Q: "Queen" };
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+    ...standardTypes(),
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   drops: ["P", "N", "B", "R", "Q"],
 };
 
@@ -54,10 +45,7 @@ const base = chessGame({
   title: "Lottery Chess",
   url: import.meta.url,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   init(s) {
     s.bags = [null, makeBag(BAG), makeBag(BAG)];
     s.rolling = false;   // drew white this turn; the die is next

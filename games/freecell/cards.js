@@ -5,11 +5,11 @@ import { svgEl } from "../../common/ui/dom.js";
 import { CARD_H, CARD_W, INDEX_STRIP, cardFace, cardSvg as drawCard, suitSvg as drawSuit } from "../../common/cards/faces.js";
 
 export {
-  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS,
+  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES,
 } from "../../common/cards/faces.js";
 
-export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "fc-face");
-export const suitSvg = (s) => drawSuit(s, "fc-mark");
+export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "tb-face");
+export const suitSvg = (s) => drawSuit(s, "tb-mark");
 
 // The landing-page thumbnail: free cells and foundations over five columns.
 export function thumbnail(svg) {

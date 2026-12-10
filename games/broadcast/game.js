@@ -46,11 +46,12 @@ import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
 import { withSwap } from "../../common/swap.js";
 import { stackDrawer } from "../../common/stacks.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
+  [BLACK]: BLACK_PLAYER,
+  [WHITE]: WHITE_PLAYER,
 };
 const DIE = 6;
 const KEEP = "keep";

@@ -3,11 +3,13 @@
 // drawn a full cell wide like them). Data URLs, for piecesOf images. Pure:
 // no DOM.
 
+import { svgImage } from "./svg-image.js";
+
 function triangle(up) {
   const points = up ? "22.5,9.5 37.5,35.5 7.5,35.5" : "22.5,35.5 37.5,9.5 7.5,9.5";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<polygon points="${points}" fill="${up ? "#fff" : "#000"}" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 
 export const WHITE_TRIANGLE = triangle(true);

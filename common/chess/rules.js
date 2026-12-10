@@ -57,10 +57,37 @@
 // pawn may not be dropped on the first or last rank. A drop may not leave
 // the mover's royal attacked, but may give check or mate.
 
-import { compileMoves, CAN_MOVE, CAN_CAPTURE } from "./movement.js";
+import { compileMoves, CAN_MOVE, CAN_CAPTURE, KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "./movement.js";
 
 export const WHITE = 1, BLACK = 2;
 export const other = (p) => 3 - p;
+
+// The standard chess pieces as spec types, by key. The Rook is not a
+// castler here: standardTypes() makes it one. A variant changes a piece by
+// spreading it, e.g. { ...STANDARD.P, promote: ["PQ", "PR"] }.
+export const STANDARD = {
+  K: { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+  Q: { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
+  R: { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK },
+  B: { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
+  N: { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
+  P: { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
+};
+const CASTLING_ROOK = { ...STANDARD.R, castler: true };
+
+// Spec types for the standard pieces named by `keys`, in that order (the
+// order sets the piece codes), with the Rook as the castler.
+export const standardTypes = (keys = "PNBRQK") =>
+  [...keys].map((k) => (k === "R" ? CASTLING_ROOK : STANDARD[k]));
+
+// Chess's castling, and its setup (White's first two ranks, for a
+// variant's setup()).
+export const STANDARD_CASTLING = [
+  { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
+  { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
+];
+export const BACK_RANK = Object.freeze(["R", "N", "B", "Q", "K", "B", "N", "R"]);
+export const STANDARD_SETUP = Object.freeze([BACK_RANK, Object.freeze(Array(8).fill("P"))]);
 
 // Piece codes: type index (from 1) and owner in one byte.
 export const pieceCode = (t, player) => (t << 1) | (player - 1);

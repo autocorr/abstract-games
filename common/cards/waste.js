@@ -24,8 +24,6 @@ import { seededRng, shuffle } from "../rng.js";
 export const DECK_SIZE = 52;
 export const DEALS = 1000000;
 
-export const KING_RULES = ["block", "queen", "wrap"];
-
 export const SUITS = ["S", "H", "D", "C"];
 export const SUIT_NAMES = { S: "Spades", H: "Hearts", D: "Diamonds", C: "Clubs" };
 const RANK_NAMES = { 1: "Ace", 11: "Jack", 12: "Queen", 13: "King" };

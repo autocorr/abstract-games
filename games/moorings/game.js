@@ -10,11 +10,12 @@
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { fillScoringGame } from "../../common/fill-scoring.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
+  [BLACK]: BLACK_PLAYER,
+  [WHITE]: WHITE_PLAYER,
 };
 
 const SIZES = [4, 5, 6, 7];

@@ -25,12 +25,13 @@ import { triangleBoard } from "../../common/board/hex.js";
 import { goalMasks, connectsSides, components } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const SIDES = ["W", "E", "S"];
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff", sides: SIDES },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13", sides: SIDES },
+  [BLACK]: { ...BLACK_PLAYER, sides: SIDES },
+  [WHITE]: { ...WHITE_PLAYER, sides: SIDES },
 };
 
 const SIZES = Array.from({ length: 12 }, (_, i) => 8 + i);   // 8-19

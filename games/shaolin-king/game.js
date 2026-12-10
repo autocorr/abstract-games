@@ -23,8 +23,8 @@
 // then the Masters are unassigned.
 
 import { chessGame, PLAYERS } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, NIGHTRIDER, QUEEN_CANNON, pawn } from "../../common/chess/movement.js";
-import { WHITE, BLACK, pieceCode, typeOf } from "../../common/chess/rules.js";
+import { KING, QUEEN, ROOK, BISHOP, KNIGHT, NIGHTRIDER, QUEEN_CANNON } from "../../common/chess/movement.js";
+import { WHITE, BLACK, pieceCode, typeOf, standardTypes, STANDARD_CASTLING } from "../../common/chess/rules.js";
 
 // Movements a Master's face may have: [name, label, atoms].
 const MOVERS = {
@@ -67,19 +67,12 @@ const masterTypes = PAIR_KEYS.flatMap((pair) => PAIRS[pair].map((m, face) => ({
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
+    ...standardTypes("PNBRQ"),
     ...masterTypes,
     // A Master not yet dealt (random Masters, before the draw).
     { key: UNASSIGNED, name: "Master", letter: "K", image: "K", label: "?", moves: [], royal: true },
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   castleMove: "rook",
   castleTurns: false,   // castling leaves the Master on its current face
 };

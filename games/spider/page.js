@@ -14,32 +14,24 @@ import {
   runStart, targets,
 } from "./rules.js";
 import {
-  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, cardSvg,
+  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES, cardSvg,
 } from "./cards.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, reducedMotion } from "../../common/ui/page.js";
+import { cardDrag, slide, shake } from "../../common/cards/table.js";
 
 const ID = "spider";
 const TITLE = "Spider";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
 const MAX_CARD_W = 96;
 const MIN_CARD_W = 24;
-const DRAG_PX = 8;             // how far a press moves before it is a drag
 const MOVE_MS = 190;
 const DEAL_STAGGER_MS = 35;
 const FAN = 0.28;              // the overlap of the stock's and the runs' cards, in card widths
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   const wins = {};
   const best = {};
   for (const n of SUIT_COUNTS) {
@@ -57,52 +49,31 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---- mount ----
 
 export function mountSpider(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let history = [];          // states before each move or deal
   let cycle = null;          // the last tap's move: { id, from, index, order, k, depth }
-  let drag = null;           // a press on a card: { col, index, x, y, ... } and, once moving, its layer
-  let suppressClickUntil = 0;
   let metrics = null;        // { w, gap, maxColH, wide } from the last fit
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
-  ui.table = h("div", { class: "sp-table", onclick: onTableClick, onpointerdown: onPointerDown });
-  ui.done = h("div", { class: "sp-done", "aria-label": "Runs taken off" });
+  ui.table = h("div", { class: "tb-table", onclick: onTableClick, onpointerdown: (e) => drag.pointerDown(e) });
+  ui.done = h("div", { class: "tb-done", "aria-label": "Runs taken off" });
   ui.undo = h("button", { type: "button", class: "btn", onclick: onUndo }, "Undo");
-  ui.stock = h("button", { type: "button", class: "sp-stock", onclick: onDeal });
-  ui.bar = h("div", { class: "sp-bar" }, ui.done, ui.undo, ui.stock);
-  ui.tableWrap = h("div", { class: "board-wrap sp-wrap" }, ui.table, ui.bar);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
-  ui.layer = h("div", { class: "sp-layer", "aria-hidden": "true" });
+  ui.stock = h("button", { type: "button", class: "tb-stock", onclick: onDeal });
+  ui.bar = h("div", { class: "tb-bar" }, ui.done, ui.undo, ui.stock);
+  ui.tableWrap = h("div", { class: "board-wrap tb-wrap" }, ui.table, ui.bar);
+  ui.layer = h("div", { class: "tb-layer", "aria-hidden": "true" });
 
   const stat = (label) => {
-    const value = h("span", { class: "sp-stat-value" });
-    return { node: h("div", { class: "sp-stat" }, h("span", { class: "sp-stat-label" }, label), value), value };
+    const value = h("span", { class: "tb-stat-value" });
+    return { node: h("div", { class: "tb-stat" }, h("span", { class: "tb-stat-label" }, label), value), value };
   };
   ui.runs = stat("Runs");
   ui.moves = stat("Moves");
@@ -110,33 +81,27 @@ export function mountSpider(root = document.body) {
   ui.best = stat("Best");
   ui.status = h("div", { class: "status", "aria-live": "polite" });
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Game" },
-    h("div", { class: "sp-stats" }, ui.runs.node, ui.moves.node, ui.wins.node, ui.best.node),
+    h("div", { class: "tb-stats" }, ui.runs.node, ui.moves.node, ui.wins.node, ui.best.node),
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
   // Four suit colors only differ from two in a four-suit deal, so the row is
   // off for the others.
-  const suitColorsRow = choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })),
+  const suitColorsRow = choiceRow("Suit colors", SUIT_COLOR_CHOICES,
     settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); });
   const syncSuitColors = () => suitColorsRow.control.disable(() => settings.suits !== 4);
   syncSuitColors();
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Suits dealt", SUIT_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.suits,
-      (v) => { settings.suits = Number(v); persist(); syncSuitColors(); start(); }).node,
-    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
-      (v) => { settings.cards = v; persist(); renderBoard(); }).node,
-    suitColorsRow.node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page, ui.layer);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard, after: [ui.layer],
+    setupRows: [
+      choiceRow("Suits dealt", SUIT_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.suits,
+        (v) => { settings.suits = Number(v); persist(); syncSuitColors(); start(); }).node,
+      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
+        (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+      suitColorsRow.node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -144,7 +109,7 @@ export function mountSpider(root = document.body) {
     s = newGame(Math.random, { suits: settings.suits });
     history = [];
     cycle = null;
-    cancelDrag();
+    drag.cancel();
     render();
   }
 
@@ -196,7 +161,7 @@ export function mountSpider(root = document.body) {
   }
 
   function onTableClick(e) {
-    if (performance.now() < suppressClickUntil) return;
+    if (drag.clickSuppressed()) return;
     const el = e.target.closest("[data-col]");
     if (!el || !el.dataset.index) return;
     tap(Number(el.dataset.col), Number(el.dataset.index));
@@ -206,7 +171,7 @@ export function mountSpider(root = document.body) {
     if (s.won || !s.stock.length) return;
     if (!canDeal(s)) {
       shake([ui.stock]);
-      for (const el of ui.table.querySelectorAll(".sp-slot")) flash(el);
+      for (const el of ui.table.querySelectorAll(".tb-slot")) flash(el);
       return;
     }
     cycle = null;
@@ -231,103 +196,37 @@ export function mountSpider(root = document.body) {
 
   // ---- dragging ----
 
-  function onPointerDown(e) {
-    if (s.won || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
-    const el = e.target.closest("[data-col][data-index]");
-    if (!el) return;
-    const col = Number(el.dataset.col);
-    const index = Number(el.dataset.index);
-    if (!canLift(s, col, index)) return;
-    drag = { col, index, x: e.clientX, y: e.clientY, pointerId: e.pointerId, moving: false };
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
-  }
-
-  function beginDrag() {
-    const els = [...ui.table.querySelectorAll(`[data-col="${drag.col}"][data-index]`)]
-      .filter((el) => Number(el.dataset.index) >= drag.index);
-    const first = els[0].getBoundingClientRect();
-    drag.moving = true;
-    drag.group = h("div", { class: "sp-drag" });
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      const clone = el.cloneNode(true);
-      clone.removeAttribute("data-col");
-      clone.style.left = `${r.left - first.left}px`;
-      clone.style.top = `${r.top - first.top}px`;
-      drag.group.append(clone);
-      el.classList.add("sp-lifted");
-    }
-    drag.group.style.left = `${first.left}px`;
-    drag.group.style.top = `${first.top}px`;
-    drag.offsetX = drag.x - first.left;
-    drag.cols = [...ui.table.children].map((c) => c.getBoundingClientRect());
-    ui.layer.append(drag.group);
-    cycle = null;
-  }
-
-  // The column the dragged cards' middle is over.
-  function dropColumn(clientX) {
-    const mid = clientX - drag.offsetX + (metrics?.w ?? 0) / 2;
-    let best = null;
-    let dist = Infinity;
-    drag.cols.forEach((r, i) => {
-      const d = mid < r.left ? r.left - mid : mid > r.right ? mid - r.right : 0;
-      if (d < dist) { dist = d; best = i; }
-    });
-    return dist <= (metrics?.w ?? 0) ? best : null;
-  }
-
-  function onPointerMove(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    if (!drag.moving) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
-      beginDrag();
-    }
-    e.preventDefault();
-    drag.group.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
-    const over = dropColumn(e.clientX);
-    [...ui.table.children].forEach((c, i) => c.classList.toggle("sp-over", i === over && canMove(s, drag.col, drag.index, i)));
-  }
-
-  function onPointerUp(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const d = drag;
-    if (!d.moving) {
-      stopListening();
-      drag = null;
-      return;   // a tap: the click that follows handles it
-    }
-    suppressClickUntil = performance.now() + 400;
-    const to = dropColumn(e.clientX);
-    if (to !== null && canMove(s, d.col, d.index, to)) {
-      step(() => move(s, d.col, d.index, to));
-    } else {
-      const snap = snapshot();
-      render();
-      animate(snap);
-    }
-    cancelDrag();
-  }
-
-  function onPointerCancel(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    cancelDrag();
-    render();
-  }
-
-  function stopListening() {
-    window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("pointerup", onPointerUp);
-    window.removeEventListener("pointercancel", onPointerCancel);
-  }
-
-  function cancelDrag() {
-    stopListening();
-    drag?.group?.remove();
-    drag = null;
-  }
+  // The column the dragged cards' middle is over, if they may go there.
+  const drag = cardDrag({
+    layer: ui.layer, prefix: "tb", axis: "x", reach: 1,
+    start(e) {
+      if (s.won) return null;
+      const el = e.target.closest("[data-col][data-index]");
+      if (!el) return null;
+      const col = Number(el.dataset.col);
+      const index = Number(el.dataset.index);
+      return canLift(s, col, index) ? { col, index } : null;
+    },
+    cards: ({ col, index }) => [...ui.table.querySelectorAll(`[data-col="${col}"][data-index]`)]
+      .filter((el) => Number(el.dataset.index) >= index),
+    piles: () => [...ui.table.children],
+    size: () => [metrics?.w ?? 0, (metrics?.w ?? 0) * ASPECT],
+    target(from, el) {
+      const to = [...ui.table.children].indexOf(el);
+      return canMove(s, from.col, from.index, to) ? to : null;
+    },
+    onBegin: () => { cycle = null; },
+    onDrop(from, to) {
+      if (to !== null) {
+        step(() => move(s, from.col, from.index, to));
+      } else {
+        const snap = snapshot();
+        render();
+        animate(snap);
+      }
+    },
+    onCancel: render,
+  });
 
   // ---- animation ----
 
@@ -336,12 +235,9 @@ export function mountSpider(root = document.body) {
   function snapshot() {
     const rects = new Map();
     const els = new Map();
-    for (const el of ui.table.querySelectorAll("[data-id]")) {
-      rects.set(el.dataset.id, el.getBoundingClientRect());
-      els.set(el.dataset.id, el);
-    }
-    if (drag?.group) {
-      for (const el of drag.group.querySelectorAll("[data-id]")) {
+    for (const root of [ui.table, drag.group]) {
+      if (!root) continue;
+      for (const el of root.querySelectorAll("[data-id]")) {
         rects.set(el.dataset.id, el.getBoundingClientRect());
         els.set(el.dataset.id, el);
       }
@@ -370,17 +266,10 @@ export function mountSpider(root = document.body) {
     for (const el of ui.table.querySelectorAll("[data-id]")) {
       const id = el.dataset.id;
       now.add(id);
-      const to = el.getBoundingClientRect();
       const fromStock = snap.stock.has(id);
       const from = snap.rects.get(id) ?? (fromStock ? snap.stockRect : snap.doneRect);
-      const dx = from.left - to.left;
-      const dy = from.top - to.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
       const delay = fromStock && !snap.rects.has(id) ? Number(el.dataset.col) * DEAL_STAGGER_MS : 0;
-      el.style.zIndex = "5";
-      const a = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-        { duration: MOVE_MS, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" });
-      a.onfinish = () => { el.style.zIndex = ""; };
+      slide(el, from, { duration: MOVE_MS, delay, z: "5" });
     }
     // Cards that left the table: back to the stock (an undone deal) or off as a run.
     let k = 0;
@@ -388,7 +277,7 @@ export function mountSpider(root = document.body) {
       if (now.has(id)) continue;
       const to = stockNow.has(id) ? ui.stock.getBoundingClientRect() : doneSlot();
       const ghost = snap.els.get(id).cloneNode(true);
-      ghost.classList.remove("sp-lifted");
+      ghost.classList.remove("tb-lifted");
       ghost.style.cssText = `position: fixed; left: ${from.left}px; top: ${from.top}px; width: ${from.width}px; height: ${from.height}px;`;
       ui.layer.append(ghost);
       const delay = stockNow.has(id) ? 0 : MOVE_MS * 0.6 + k++ * 12;
@@ -397,17 +286,6 @@ export function mountSpider(root = document.body) {
         { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)` },
       ], { duration: MOVE_MS * 1.3, delay, easing: "cubic-bezier(.4,0,.6,1)", fill: "both" });
       a.onfinish = () => ghost.remove();
-    }
-  }
-
-  function shake(els, keep = () => true) {
-    if (reducedMotion()) return;
-    for (const el of els) {
-      if (!keep(el)) continue;
-      el.animate([
-        { transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" },
-        { transform: "translateX(-3px)" }, { transform: "translateX(0)" },
-      ], { duration: 260 });
     }
   }
 
@@ -452,9 +330,9 @@ export function mountSpider(root = document.body) {
     const m = metrics;
     const col = s.columns[i];
     const cardH = m.w * ASPECT;
-    const node = h("div", { class: "sp-col", "aria-label": columnLabel(i) });
+    const node = h("div", { class: "tb-col", "aria-label": columnLabel(i) });
     if (!col.length) {
-      node.append(h("div", { class: "sp-slot" }));
+      node.append(h("div", { class: "tb-slot" }));
       return node;
     }
     const down = col.filter((c) => !c.up).length;
@@ -462,9 +340,9 @@ export function mountSpider(root = document.body) {
     const start = runStart(col);
     let y = 0;
     col.forEach((card, j) => {
-      const attrs = { class: "sp-card", style: `top: ${y}px`, "data-id": card.id, "data-col": i, "data-index": j };
+      const attrs = { class: "tb-card", style: `top: ${y}px`, "data-id": card.id, "data-col": i, "data-index": j };
       if (card.up && j >= start) {
-        node.append(h("button", { type: "button", ...attrs, class: "sp-card lift", "aria-label": `Move the ${cardName(card)}` },
+        node.append(h("button", { type: "button", ...attrs, class: "tb-card lift", "aria-label": `Move the ${cardName(card)}` },
           face(card)));
       } else {
         node.append(h("div", attrs, face(card.up ? card : null)));
@@ -486,13 +364,13 @@ export function mountSpider(root = document.body) {
     const w = metrics.w;
     const n = deals(s);
     ui.stock.replaceChildren(...Array.from({ length: n }, (_, k) =>
-      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, face(null))));
-    if (!n) ui.stock.append(h("div", { class: "sp-slot" }));
+      h("div", { class: "tb-pile-card", style: `left: ${k * w * FAN}px` }, face(null))));
+    if (!n) ui.stock.append(h("div", { class: "tb-slot" }));
     ui.stock.disabled = !n || s.won;
     ui.stock.setAttribute("aria-label", n ? `Deal (${n} left)` : "Stock empty");
     ui.done.replaceChildren(...s.done.map((suit, k) =>
-      h("div", { class: "sp-pile-card", style: `left: ${k * w * FAN}px` }, face({ suit, rank: 13 }))));
-    if (!s.done.length) ui.done.append(h("div", { class: "sp-slot" }));
+      h("div", { class: "tb-pile-card", style: `left: ${k * w * FAN}px` }, face({ suit, rank: 13 }))));
+    if (!s.done.length) ui.done.append(h("div", { class: "tb-slot" }));
     ui.undo.disabled = !history.length;
   }
 
@@ -500,14 +378,14 @@ export function mountSpider(root = document.body) {
     if (!metrics || !s) return;
     const m = metrics;
     const t = ui.tableWrap.style;
-    t.setProperty("--sp-w", `${m.w}px`);
-    t.setProperty("--sp-gap", `${m.gap}px`);
+    t.setProperty("--tb-w", `${m.w}px`);
+    t.setProperty("--tb-gap", `${m.gap}px`);
     const colH = columnHeight();
-    t.setProperty("--sp-col-h", `${colH}px`);
-    ui.layer.style.setProperty("--sp-w", `${m.w}px`);
+    t.setProperty("--tb-col-h", `${colH}px`);
+    ui.layer.style.setProperty("--tb-w", `${m.w}px`);
     const nodes = Array.from({ length: COLUMNS }, (_, i) => columnNode(i, colH));
     if (s.won) {
-      nodes.push(h("div", { class: "sp-win" },
+      nodes.push(h("div", { class: "tb-win" },
         h("b", {}, "You win!"),
         h("button", { class: "btn primary", onclick: () => start() }, "New game")));
     }
@@ -530,25 +408,9 @@ export function mountSpider(root = document.body) {
 
   // ---- layout: the largest cards that fit ten across ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function measure() {
-    const wide = wideQuery.matches;
-    ui.tableWrap.classList.toggle("frameless", !wide);
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { frameless: true });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return null;
     const gap = Math.round(Math.max(3, Math.min(10, availW / 90)));
     const byW = (availW - (COLUMNS - 1) * gap) / COLUMNS;
@@ -568,13 +430,10 @@ export function mountSpider(root = document.body) {
     if (!m) return;
     if (metrics && m.w === metrics.w && m.maxColH === metrics.maxColH && m.gap === metrics.gap && m.wide === metrics.wide) return;
     metrics = m;
-    if (s && !drag) renderBoard();
+    if (s && !drag.active) renderBoard();
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   fitTable();
   start();

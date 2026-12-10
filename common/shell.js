@@ -9,23 +9,18 @@ import { AIPlayer } from "./ai/player.js";
 import { renderChance } from "./chance-view.js";
 import { h, svgEl, escapeHtml, section } from "./ui/dom.js";
 import { buildSetup, choiceRow } from "./ui/setup.js";
+import { gamePage, px } from "./ui/page.js";
 import { loadSettings, saveSettings, readHash, writeHash } from "./ui/settings.js";
 import { THEMES, loadTheme, setTheme, onThemeChange, themedScheme } from "./theme.js";
 import { createLogView } from "./ui/move-list.js";
 import { playAndDescribe, logEntries, groupTurns, moveLabel, stepCursor } from "./log.js";
 import { timeline, isLive, jump, play, undoTarget } from "./timeline.js";
-import { games } from "../games.js";
 import {
   replay, resolveOptions, optionAllowed, optionActive, parseChoice, findLegalMove, piecesOf, sampleChance, currentPlayer, CHANCE,
 } from "./engine.js";
 
 // Pause before a chance ply (a marble draw) is played, so it can be seen.
 const CHANCE_DELAY_MS = 450;
-
-// Two columns (board left, gutter right) on landscape screens and wide
-// windows; one column (head, board, then the sections) otherwise. Keep in
-// step with the media queries in base.css.
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 
 // On one-column layouts the board leaves this much of the viewport below it,
 // so the top of the turn card stays in view.
@@ -72,33 +67,14 @@ export function mount(game, { root = document.body } = {}) {
   const ai = new AIPlayer(game);
 
   // ---- DOM ----
-  // root (body.game)
-  //   .page
-  //     .board-col > .board-wrap > svg.board   (with game.hands: a .hand
-  //                                             above and below the wrap)
-  //     aside.gutter
-  //       header.page-head        title, blurb, link back to the games
-  //       .card.turn-card         players, status, bags, move buttons, Undo
-  //       details Setup / Rules   collapsible sections
-  // On one-column layouts the gutter's children flow under the board, and
-  // the head moves above it (CSS).
-  root.classList.add("game");
+  // The frame (common/ui/page.js) around .board-wrap > svg.board (with
+  // game.hands: a .hand above and below the wrap), the turn card (players,
+  // status, bags, move buttons, Undo) and the Log, Setup and Rules sections.
   const ui = {};
-  const entry = games.find((g) => g.id === game.id);
-  const blurb = entry?.blurb ?? "";
-  const gamesHref = new URL("../../", location.href).pathname;
-  const wideQuery = window.matchMedia(WIDE_QUERY);
-
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: gamesHref }, "← Games"),
-    h("h1", { class: "title" }, game.title),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.board = svgEl("svg", { class: "board", role: "img", "aria-label": `${game.title} board` });
   ui.boardWrap = h("div", { class: "board-wrap" }, ui.board);
   // Hand panels (pieces held to drop), when the game has them.
   ui.hands = game.hands ? { top: h("div", { class: "hand", hidden: true }), bottom: h("div", { class: "hand", hidden: true }) } : null;
-  ui.boardCol = h("main", { class: "board-col" }, ui.hands && ui.hands.top, ui.boardWrap, ui.hands && ui.hands.bottom);
 
   ui.review = h("div", { class: "review", hidden: true });
   ui.players = h("div", { class: "players" });
@@ -138,19 +114,12 @@ export function mount(game, { root = document.body } = {}) {
     onCopy: () => navigator.clipboard.writeText(location.href),
   });
   ui.logSection = section("log", "Log", ui.log.node, { open: true });
-  ui.setup = section("setup", "Setup", setup.node, { open: wideQuery.matches });
-
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = rulesTemplate || blurb
-    ? section("rules", "Rules", [
-        blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-        rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-      ])
-    : null;
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.logSection, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: game.id, title: game.title, root,
+    board: [ui.hands && ui.hands.top, ui.boardWrap, ui.hands && ui.hands.bottom],
+    turnCard: ui.turnCard, sections: [ui.logSection], setup: setup.node,
+  });
+  Object.assign(ui, frame.ui);
 
   const renderer = createRenderer(ui.board);
   renderer.onCellClick(onCellClick);
@@ -654,33 +623,11 @@ export function mount(game, { root = document.body } = {}) {
   const ROTATE_GAIN = 1.15;
   let lastBoardMax = -1;
 
-  const px = (style, ...props) => props.reduce((sum, p) => sum + (parseFloat(style[p]) || 0), 0);
-
-  // The viewport height with a mobile browser's toolbars shown (100svh). It
-  // stays the same as the toolbars hide while scrolling, so the board does
-  // not grow then; the live height would make it zoom in under the reader.
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function fitBoard() {
     if (!board) return;
-    const wide = wideQuery.matches;
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.boardWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-
-    // Width: the page minus the gutter on two columns.
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    // Height: from the board column's top (in document coordinates) to the
-    // bottom of the viewport, less the page's bottom padding or the reserve.
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    let availH = Math.floor(vh - top - chromeY - below);
+    const space = frame.room(ui.boardWrap, { reserve: NARROW_RESERVE_PX });
+    const availW = space.w;
+    let availH = Math.floor(space.h);
     // Each hand panel shown takes a slot as tall as a cell (a share of the
     // board's width) plus its padding, and a gap.
     const shown = ui.hands ? [ui.hands.top, ui.hands.bottom].filter((n) => !n.hidden) : [];
@@ -727,17 +674,14 @@ export function mount(game, { root = document.body } = {}) {
 
     const aspect = viewBoxAspect(renderer.viewBoxAt(renderer.rotation));
     const inner = Math.floor(Math.min(availW, availH / (1 / aspect + handCells)));
-    const width = inner + chromeX;
+    const width = inner + space.chromeX;
     if (width === lastBoardMax) return;
     lastBoardMax = width;
     ui.boardCol.style.setProperty("--board-w", width + "px");
     if (shown.length) ui.boardCol.style.setProperty("--hand-cell", Math.floor((inner * handCells) / shown.length) + "px");
   }
 
-  window.addEventListener("resize", fitBoard);
-  window.addEventListener("orientationchange", fitBoard);
-  wideQuery.addEventListener("change", fitBoard);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitBoard).observe(root);
+  frame.onResize(fitBoard);
 
   // A pasted link to a different position in the same tab.
   window.addEventListener("hashchange", () => {

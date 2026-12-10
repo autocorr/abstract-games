@@ -12,7 +12,7 @@
 // engine.js); a game's chances() returns drawOutcomes(bag) and its
 // applyMove() calls drawMarble(bag, move).
 
-export const DRAW_PREFIX = "draw:";
+const DRAW_PREFIX = "draw:";
 
 export function makeBag(counts) {
   return { counts: { ...counts }, drawn: [] };

@@ -13,25 +13,18 @@
 // it; its friendly captures are added here.
 
 import { chessGame } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, leap, pawn } from "../../common/chess/movement.js";
+import { leap } from "../../common/chess/movement.js";
 import {
-  other, ownerOf, typeOf, attacked, castlingMoves, pseudoMoves, playMove, notation as chessNotation,
+  other, ownerOf, typeOf, attacked, castlingMoves, pseudoMoves, playMove, notation as chessNotation, STANDARD, standardTypes, STANDARD_CASTLING,
 } from "../../common/chess/rules.js";
 
 const RULES = {
   types: [
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+    STANDARD.K,
     { key: "A", name: "Anti-King", letter: "A", image: "K", rotate: 180, value: 0, moves: [leap(1, 0, { mode: "m" }), leap(1, 1, { mode: "m" })] },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), promote: ["Q", "R", "B", "N"], pawn: true },
+    ...standardTypes("QRBNP"),
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
 };
 // Type indexes (from 1, in RULES.types order).
 const KING_T = 1, ANTI_T = 2;

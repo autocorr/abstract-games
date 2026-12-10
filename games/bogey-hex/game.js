@@ -28,10 +28,11 @@ import { goalMasks, connectsSides, extendView } from "../../common/board/graph.j
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
 import { withSwap } from "../../common/swap.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const PLAYERS = {
-  1: { name: "Black", fill: "#202329", mark: "#ffffff", sides: ["N", "S"] },
-  2: { name: "White", fill: "#f2f2f0", mark: "#0e0f13", sides: ["W", "E"] },
+  1: { ...BLACK_PLAYER, sides: ["N", "S"] },
+  2: { ...WHITE_PLAYER, sides: ["W", "E"] },
 };
 
 const FRAME_MARGIN = 0.07;    // how far the frame reaches past the cells, in cells

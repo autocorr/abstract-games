@@ -32,11 +32,12 @@ import { squareBoard, starPoints } from "../../common/board/square.js";
 import { ray, opposite } from "../../common/board/graph.js";
 import { makeBag, cloneBag, drawOutcomes, drawMarble, drawnColour, returnDrawn, discardDrawn, addMarbles, bagPanel } from "../../common/bag.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2, RED = 3;
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 const RED_STONE = { fill: "#d2453b", mark: "#ffffff" };
 const MARBLES = {

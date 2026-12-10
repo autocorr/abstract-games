@@ -22,33 +22,38 @@ export function svgEl(name, attrs = {}) {
 export const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// ---- saved settings ------------------------------------------------------
+// localStorage may be disabled or full (private browsing): reads then give
+// an empty object and writes do nothing, so settings just don't persist.
+
+// The object saved under `key`, or {}.
+export function readStored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage disabled or full: the value just won't persist.
+  }
+}
+
 // ---- collapsible sections ------------------------------------------------
 // Which sections are open is saved for the whole site, not per game, so a
 // player who closes Rules once keeps it closed everywhere.
 
 const SECTIONS_KEY = "abstract-games:sections";
 
-function loadOpen() {
-  try {
-    return JSON.parse(localStorage.getItem(SECTIONS_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-
-function saveOpen(key, open) {
-  try {
-    localStorage.setItem(SECTIONS_KEY, JSON.stringify({ ...loadOpen(), [key]: open }));
-  } catch {
-    // Storage disabled: sections just won't remember their state.
-  }
-}
-
 // Open `details` as last saved for `key` (else as it is), and save it on toggle.
 export function rememberOpen(details, key) {
-  const saved = loadOpen()[key];
+  const saved = readStored(SECTIONS_KEY)[key];
   if (saved !== undefined) details.open = saved;
-  details.addEventListener("toggle", () => saveOpen(key, details.open));
+  details.addEventListener("toggle", () => writeStored(SECTIONS_KEY, { ...readStored(SECTIONS_KEY), [key]: details.open }));
   return details;
 }
 

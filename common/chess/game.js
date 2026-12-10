@@ -76,10 +76,11 @@ import {
   WHITE, BLACK, other, attachRules, setupCells, findRoyals, legalMoves, playMove, promotePending, inCheck as rulesInCheck,
   notation, material, ownerOf, typeOf, emptyHand, dropSlot, handCount, isDrop, isEnPassant,
 } from "./rules.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../players.js";
 
 export const PLAYERS = {
-  1: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  2: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  1: WHITE_PLAYER,
+  2: BLACK_PLAYER,
 };
 
 // Lichess board colours: [light, dark]; the first is the default.

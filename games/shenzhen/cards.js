@@ -111,7 +111,7 @@ export function cardBack(styleKey = DEFAULT_TILE_STYLE) {
   }));
   const lattice = [];
   for (let k = -CARD_H; k < CARD_W + CARD_H; k += 10) lattice.push(`M${k} 9L${k + 82} 91M${k + 82} 9L${k} 91`);
-  const clip = `sz-back-${Math.random().toString(36).slice(2, 8)}`;
+  const clip = `tb-back-${Math.random().toString(36).slice(2, 8)}`;
   const defs = svgEl("defs");
   const clipPath = svgEl("clipPath", { id: clip });
   clipPath.append(svgEl("rect", { x: 9, y: 9, width: CARD_W - 18, height: CARD_H - 18, rx: 2 }));
@@ -124,21 +124,21 @@ export function cardBack(styleKey = DEFAULT_TILE_STYLE) {
 }
 
 // A whole <svg> for one card, face up (or face down for null), with class `cls`.
-export function cardSvg(card, styleKey = DEFAULT_TILE_STYLE, cls = "sz-face") {
+export function cardSvg(card, styleKey = DEFAULT_TILE_STYLE, cls = "tb-face") {
   const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: cls, "aria-hidden": "true" });
   svg.append(card ? cardFace(card, styleKey) : cardBack(styleKey));
   return svg;
 }
 
 // The button sign of Dragon `n` as a whole <svg>.
-export function dragonSvg(n, styleKey = DEFAULT_TILE_STYLE, cls = "sz-sign") {
+export function dragonSvg(n, styleKey = DEFAULT_TILE_STYLE, cls = "tb-sign") {
   const svg = svgEl("svg", { viewBox: "-10 -10 20 20", class: cls, "aria-hidden": "true" });
   svg.append(sign({ suit: "R", n }, 0, 0, 19, styleOf(styleKey)));
   return svg;
 }
 
 // The faint Flower drawn in its empty place, as a whole <svg>.
-export function flowerMark(cls = "sz-mark") {
+export function flowerMark(cls = "tb-mark") {
   const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: cls, "aria-hidden": "true" });
   const g = svgEl("g", { fill: "currentColor" });
   for (let k = 0; k < 5; k++) {
@@ -152,7 +152,7 @@ export function flowerMark(cls = "sz-mark") {
 
 // 深圳, "Shenzhen", written top to bottom in faint ink, as a whole <svg>:
 // it stands in the Dragon buttons' place on a phone.
-export function nameMark(cls = "sz-name") {
+export function nameMark(cls = "tb-name") {
   const svg = svgEl("svg", { viewBox: "0 0 30 100", class: cls, "aria-hidden": "true" });
   svg.append(text(15, 42, 22, "currentColor", "深", CJK), text(15, 72, 22, "currentColor", "圳", CJK));
   return svg;

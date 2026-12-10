@@ -18,8 +18,8 @@
 import { makeBoard, attachGrid, gridName } from "./graph.js";
 
 export const DIRS8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-export const ORTHOGONAL = [0, 2, 4, 6];
-export const DIAGONAL = [1, 3, 5, 7];
+const ORTHOGONAL = [0, 2, 4, 6];
+const DIAGONAL = [1, 3, 5, 7];
 
 // Go-style star points for an n x n points board, as [col, row]: the 3rd
 // line (4th from 13), the centre on odd boards, and the side midpoints on

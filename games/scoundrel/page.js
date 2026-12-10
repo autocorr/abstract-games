@@ -8,42 +8,26 @@ import {
   toTake, won,
 } from "./rules.js";
 import { CARD_STYLES, DEFAULT_CARD_STYLE, cardSvg } from "./cards.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, plural } from "../../common/ui/page.js";
 
 const ID = "scoundrel";
 const TITLE = "Scoundrel";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 110;
 const MAX_CARD_W = 150;
 const LABEL_PX = 18;      // room under a pile for its label
 const ACTIONS_PX = 54;    // the action buttons under the table
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   return {
     cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
     best: Number.isFinite(stored.best) ? stored.best : null,
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: the best score just won't persist.
-  }
-}
-
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const NUMBERS = ["no", "one", "two", "three", "four"];
 
 // What taking a card did, for the status line.
@@ -65,10 +49,7 @@ function describe(info) {
 
 export function mountScoundrel(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let selected = null;       // the room slot of a monster awaiting weapon or barehanded
@@ -78,17 +59,10 @@ export function mountScoundrel(root = document.body) {
   let layout = "wide";
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.table = h("div", { class: "sc-table" });
   ui.actions = h("div", { class: "sc-actions" });
   ui.tableWrap = h("div", { class: "board-wrap sc-wrap" }, ui.table, ui.actions);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "sc-stat-value" });
@@ -104,20 +78,14 @@ export function mountScoundrel(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
-      (v) => { settings.cards = v; persist(); renderTable(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
+        (v) => { settings.cards = v; persist(); renderTable(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -299,26 +267,11 @@ export function mountScoundrel(root = document.body) {
 
   // ---- layout: the largest cards that fit, in six columns or four ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   // The card width and layout that fit: "wide" (dungeon, room, discard in
   // one row of six) or "narrow" (the room alone, in a row of four).
   function measure() {
-    const wide = wideQuery.matches;
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { reserve: NARROW_RESERVE_PX });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return null;
     const gap = Math.max(6, Math.min(14, availW / 50));
     const byHeight = (availH - ACTIONS_PX - 2 * LABEL_PX - gap) / (2 * 1.4);
@@ -349,10 +302,7 @@ export function mountScoundrel(root = document.body) {
     t.setProperty("--sc-step", `${step}px`);
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   start();
 

@@ -6,8 +6,9 @@
 // the next move. Pure: no DOM; the chess comes from common/chess.
 
 import { chessGame } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, leap } from "../../common/chess/movement.js";
-import { typeOf } from "../../common/chess/rules.js";
+import { leap } from "../../common/chess/movement.js";
+import { typeOf, STANDARD, standardTypes, STANDARD_CASTLING, STANDARD_SETUP } from "../../common/chess/rules.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 // A Berolina Pawn: a step diagonally forward to an empty square (two from
 // its starting rank, not past a piece), a capture straight forward.
@@ -18,17 +19,10 @@ const BEROLINA_PAWN = [
 
 const RULES = {
   types: [
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: BEROLINA_PAWN, promote: ["Q", "R", "B", "N"], pawn: true },
+    ...standardTypes("KQRBN"),
+    { ...STANDARD.P, moves: BEROLINA_PAWN },
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
 };
 
 // The Cburnett Pawn (common/pieces/cburnett) with a dot of the other color
@@ -38,20 +32,17 @@ function pawnImage(fill, dot) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
     `<path d="${PAWN_PATH}" fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>` +
     `<circle cx="22.5" cy="21" r="1.9" fill="${dot}"/></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 const PAWN_IMAGES = { 1: pawnImage("#fff", "#000"), 2: pawnImage("#000", "#fff") };
-const PAWN_T = 6;   // type index (from 1, in RULES.types order)
+const PAWN_T = 1 + RULES.types.findIndex((t) => t.key === "P");   // type index (from 1)
 
 const base = chessGame({
   id: "berolina-chess",
   title: "Berolina Chess",
   url: import.meta.url,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   repetition: 3,
   alphaBeta: true,
 });

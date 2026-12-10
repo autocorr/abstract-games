@@ -62,6 +62,9 @@ export function dropdown(label, choices, value, onChange) {
   };
 }
 
+// Choices from a record of named entries (e.g. card styles): { key: { name } }.
+export const namedChoices = (record) => Object.entries(record).map(([value, entry]) => ({ value, label: entry.name }));
+
 // A labelled control row. Choices are plain values or { value, label }.
 // Returns { node, control }.
 export function choiceRow(label, choices, value, onChange) {

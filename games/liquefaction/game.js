@@ -26,8 +26,8 @@
 import { squareBoard } from "../../common/board/square.js";
 import { makeBag, cloneBag, drawOutcomes, drawMarble, addMarbles, bagSize, bagPanel } from "../../common/bag.js";
 import { chessGame, fiftyHint, PLAYERS } from "../../common/chess/game.js";
-import { KING, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { WHITE, BLACK, other, inCheck, pieceCode } from "../../common/chess/rules.js";
+import { pawn } from "../../common/chess/movement.js";
+import { WHITE, BLACK, other, inCheck, pieceCode, STANDARD, standardTypes } from "../../common/chess/rules.js";
 
 const FILL = "fill:";
 const CLASSES = ["A", "B", "C", "D"];
@@ -73,11 +73,8 @@ function rules(size) {
   const big = size === 8;
   return {
     types: [
-      { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn({ double: big }), pawn: true, promote: ["N", "B", "R"] },
-      { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-      { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-      { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-      { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+      { ...STANDARD.P, moves: pawn({ double: big }), promote: ["N", "B", "R"] },
+      ...standardTypes("NBRK"),
     ],
     castling: big ? [
       { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },

@@ -25,11 +25,12 @@ import { goalMasks, connectsSides } from "../../common/board/graph.js";
 import { makeBag, cloneBag, drawOutcomes, drawMarble, addMarbles, bagPanel } from "../../common/bag.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { withSwap } from "../../common/swap.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff", sides: ["N", "S"], marble: "B" },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13", sides: ["W", "E"], marble: "W" },
+  [BLACK]: { ...BLACK_PLAYER, sides: ["N", "S"], marble: "B" },
+  [WHITE]: { ...WHITE_PLAYER, sides: ["W", "E"], marble: "W" },
 };
 const MARBLE_PLAYER = { B: BLACK, W: WHITE };
 const START_BAG = { B: 2, W: 3 };

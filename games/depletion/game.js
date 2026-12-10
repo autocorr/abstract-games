@@ -15,6 +15,7 @@ import { goalMasks, connectsSides, extendView } from "../../common/board/graph.j
 import { makeBag, cloneBag, drawOutcomes, drawMarble, lastDrawn, isEmpty, returnDrawn, bagPanel } from "../../common/bag.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { LAYOUTS, makeRegions } from "./regions.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 // Marble colours in the order regions use them.
 const COLOURS = [
@@ -27,8 +28,8 @@ const COLOURS = [
 const COLOUR_INDEX = Object.fromEntries(COLOURS.map((c, i) => [c.key, i]));
 
 const PLAYERS = {
-  1: { name: "Black", fill: "#202329", mark: "#ffffff", sides: ["N", "S"], goal: "the two edges marked in black" },
-  2: { name: "White", fill: "#f2f2f0", mark: "#0e0f13", sides: ["W", "E"], goal: "the two edges marked in white" },
+  1: { ...BLACK_PLAYER, sides: ["N", "S"], goal: "the two edges marked in black" },
+  2: { ...WHITE_PLAYER, sides: ["W", "E"], goal: "the two edges marked in white" },
 };
 
 // How far the frame reaches past the outermost cell corners, in cells.
@@ -72,7 +73,7 @@ export default {
   marbles: Object.fromEntries(COLOURS.map((c) => [c.key, { name: c.name, fill: c.fill }])),
   options: {
     size: { label: "Board size", choices: SIZES, default: 11 },
-    colours: { label: "Colours", choices: [3, 4, 5], default: 3 },
+    colours: { label: "Colors", choices: [3, 4, 5], default: 3 },
     layout: { label: "Regions", choices: LAYOUTS, default: "pinwheel" },
   },
   colorSchemes: {

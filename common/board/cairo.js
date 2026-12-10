@@ -92,7 +92,7 @@ function pentagonAt(p, lattice) {
 // Classify a pentagon by the orientation of its unique short edge. The short
 // edges come in two orientations 90 degrees apart, giving a two-colouring
 // ("tone" 0 or 1) that is stable under any display rotation.
-export function toneOf(poly) {
+function toneOf(poly) {
   let si = 0, best = Infinity;
   for (let i = 0; i < poly.length; i++) {
     const q = poly[(i + 1) % poly.length];

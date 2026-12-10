@@ -30,12 +30,13 @@ import { makeBag, cloneBag, drawOutcomes, drawMarble, drawnColour, isEmpty, retu
 import { CHANCE, pickWeighted, cachedBoards } from "../../common/engine.js";
 import { randInt } from "../../common/rng.js";
 import { WHITE_TRIANGLE, BLACK_TRIANGLE } from "../../common/pieces/triangles.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2;
 const N = 8;
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 const MARBLES = {
   W: { name: "White", fill: "#f2f2f0" },

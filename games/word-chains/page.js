@@ -16,16 +16,13 @@ import {
 } from "./rules.js";
 import { BOARD_H, BOARD_W, HEX_H, R, cellCenter, hexPoints, tileFace, tileName } from "./tiles.js";
 import { COMMON_URL, WORDS_URL, loadDawg } from "../../common/words/dawg.js";
-import { h, section, svgEl } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, svgEl, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, reducedMotion } from "../../common/ui/page.js";
 
 const ID = "word-chains";
 const TITLE = "Word Chains";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;   // below the board on a phone, so the turn card peeks up
 const MAX_BOARD_H = 760;
 const PAD = 6;                  // around the board, in board units
 const CLEAR_MS = 220;
@@ -36,12 +33,7 @@ const TAP_RADIUS = 0.86;        // in hexagon radii: a press this near a centre 
 const DRAG_RADIUS = 0.62;       // a drag must come nearer to take the tile in
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from nothing.
-  }
+  const stored = readStored(STORAGE_KEY);
   // best: the best score for each difficulty (once a single number, the Standard one).
   const best = Number.isFinite(stored.best) ? { [DEFAULT_DIFFICULTY]: stored.best }
     : stored.best && typeof stored.best === "object"
@@ -55,25 +47,13 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: records just won't persist.
-  }
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const upper = (w) => w.toUpperCase();
 const num = (n) => n.toLocaleString("en-US");
 
 export function mountWordChains(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let dict = null;           // the word lists, once loaded
   let loadError = null;      // why they could not be loaded
@@ -90,13 +70,7 @@ export function mountWordChains(root = document.body) {
   const ms = (n) => (reducedMotion() ? 0 : n);
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.svg = svgEl("svg", {
     class: "wc-board", viewBox: `${-PAD} ${-PAD} ${BOARD_W + 2 * PAD} ${BOARD_H + 2 * PAD}`,
     role: "application", tabindex: "0",
@@ -121,7 +95,6 @@ export function mountWordChains(root = document.body) {
   ui.endCover = h("div", { class: "wc-cover wc-end", hidden: true }, ui.endTitle, ui.endScore, ui.endWord,
     h("button", { class: "btn primary", onclick: () => start() }, "New game"));
   ui.boardWrap = h("div", { class: "board-wrap wc-wrap" }, ui.svg, ui.endCover);
-  ui.boardCol = h("main", { class: "board-col" }, ui.boardWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "wc-stat-value" });
@@ -148,20 +121,14 @@ export function mountWordChains(root = document.body) {
     h("div", { class: "turn-buttons" }, ui.submit, ui.clear, ui.hint, ui.scramble,
       h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Difficulty", Object.entries(DIFFICULTIES).map(([value, d]) => ({ value, label: d.name })), settings.difficulty,
-      (v) => { settings.difficulty = v; persist(); start(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.boardWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Difficulty", namedChoices(DIFFICULTIES), settings.difficulty,
+        (v) => { settings.difficulty = v; persist(); start(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -521,25 +488,11 @@ export function mountWordChains(root = document.body) {
 
   // ---- layout: the largest board that fits ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
   const aspect = (BOARD_W + 2 * PAD) / (BOARD_H + 2 * PAD);
 
   function fitBoard() {
-    const wide = wideQuery.matches;
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.boardWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.boardWrap);
+    const availH = Math.floor(roomH);
     const height = Math.floor(Math.min(MAX_BOARD_H, Math.max(availH, 260), availW / aspect));
     if (height > 0) {
       ui.svg.style.height = `${height}px`;
@@ -547,10 +500,7 @@ export function mountWordChains(root = document.body) {
     }
   }
 
-  window.addEventListener("resize", fitBoard);
-  window.addEventListener("orientationchange", fitBoard);
-  wideQuery.addEventListener("change", fitBoard);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitBoard).observe(root);
+  frame.onResize(fitBoard);
 
   start();
   fitBoard();

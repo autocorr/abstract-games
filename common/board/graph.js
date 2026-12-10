@@ -25,7 +25,7 @@ export function edgeKey(a, b) {
 
 // Cells are neighbours iff their polygons share an edge (both endpoints
 // coincide). Cells meeting only at a corner are not neighbours.
-export function edgeAdjacency(cells) {
+function edgeAdjacency(cells) {
   const byEdge = new Map();
   cells.forEach((cell, i) => {
     const poly = cell.poly;

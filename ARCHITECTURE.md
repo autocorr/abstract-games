@@ -34,6 +34,7 @@ common/
   log.js                    move-log text: describeMove(), moveLabel(), turns of plies
   timeline.js               the move line with a cursor: review, branching, Undo
   rng.js                    seedable RNG for reproducible playouts and tests
+  players.js                BLACK_PLAYER and WHITE_PLAYER, the usual entries of game.players
   bag.js                    bags of coloured marbles: draws as chance plies, refills, bagPanel()
   dice.js                   dice: rolls as chance plies, dicePanel()
   stacks.js                 stacks of checkers drawn as piles of bars, in three styles
@@ -44,6 +45,8 @@ common/
                             piecesOf / scoreSummary / outcomeLines hooks (Nucleation, Coagulate)
   fill-scoring.js           fillScoringGame(): fill the board one stone a turn, higher score wins,
                             with komi or a two-stone swap opening (Moorings, Harbor Lights)
+  four-not-three.js         fourNotThreeGame(): four in a row wins, three first loses, over a
+                            flat table of a grid's lines (Yavalath, Squava)
   cards/                    playing cards for the card solitaires
     faces.js                card faces and backs as SVG, in three styles (FreeCell, Spider,
                             Golf, TriPeaks)
@@ -51,6 +54,9 @@ common/
     waste-page.js           mountWasteSolitaire(): the page of a waste-pile solitaire
     waste.css               its styles, linked by each such game's page
     waste-thumbnail.js      its landing-page thumbnail
+    table.js                tableau solitaires (Klondike, FreeCell, Shenzhen, Spider): cardDrag()
+                            to drag cards to a pile, cardRects() and slideCards() to animate moves
+    table.css               their shared styles (tb- classes), linked by each such game's page
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
                             helpers; groups, liberties, side-to-side connection,
@@ -61,9 +67,9 @@ common/
     cairo.js                Cairo pentagonal tiling patches
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")
-    movement.js             movement atoms (leap, ride, cannon), standard pieces, compiled tables
-    rules.js                rules specs: move generation, attacks and check, castling, en passant,
-                            promotion, notation
+    movement.js             movement atoms (leap, ride, cannon), standard movements, compiled tables
+    rules.js                rules specs: the standard pieces, move generation, attacks and check,
+                            castling, en passant, promotion, notation
     game.js                 chessGame(variant): a whole Game from a rules spec and hooks
   mahjong/
     art.js                  Mahjong tile faces as SVG and the tile styles (Mahjong Solitaire,
@@ -76,12 +82,16 @@ common/
   chance-view.js            bag and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
+  pieces/svg-image.js       svgImage(): an SVG document as a data: URL, for a piece's image
   pieces/triangles.js       triangle pieces pointing each side's way (Wavefunction Collapse,
                             Transmission)
   shell.js                  mount(game): builds the page UI around a Game
   ui/
     dom.js                  h(), svgEl(), collapsible sections with remembered open state
-                            (rememberOpen() for any <details>)
+                            (rememberOpen() for any <details>), readStored() / writeStored()
+    page.js                 gamePage(): the game page's frame (head, board column, gutter, Setup
+                            with Theme, Rules), the room the board has, resize listeners;
+                            used by the shell and the solitaire pages
     settings.js             saved Setup settings (localStorage) and the URL hash
     setup.js                the Setup section (players, AI time, options, colours); segmented
                             buttons for short choice lists, dropdowns for long ones
@@ -328,11 +338,11 @@ export default {
   outcomeLines(state, outcome, scheme), // -> HTML lines shown under the game-over verdict
   playout(state, rng),              // faster rollout for MCTS; returns a winner
   aiMove(state, { timeMs, iterations, rng }), // the AI's move where the game decides
+                                    //   it itself (e.g. a choice MCTS judges badly), or
+                                    //   null to search as usual
   amaf: { index(move), owners(state) },       // RAVE in the search (see "AI"): a move's slot
                                     //   (-1: none), and per slot the player who made that
                                     //   move by the end of a playout
-                                    //   it itself (e.g. a choice MCTS judges badly), or
-                                    //   null to search as usual
 };
 ```
 
@@ -594,9 +604,9 @@ A one-player game played against the clock rather than an opponent (Groups)
 does not fit the Game contract: there is no AI, and a wrong guess is a
 counted mistake rather than an illegal move the shell would filter out. Its
 registry entry sets `solitaire: true`, and its page builds its own UI
-instead of calling `mount()`, reusing the game page layout and controls
-(`.page`, `.board-col`, `.gutter`, `.page-head`, `.turn-card`, sections,
-`buildSetup`'s rows). Its module exports `thumbnail(svg)`, which the landing
+instead of calling `mount()`. It still uses the game page's frame,
+`gamePage()` from `common/ui/page.js`, as the shell does: it supplies its
+board, turn card and Setup rows, and sizes its board from `room()`. Its module exports `thumbnail(svg)`, which the landing
 page calls instead of playing seeded moves, and the conformance tests skip
 it; its own tests cover the rules.
 
@@ -606,6 +616,11 @@ cover them, what may go on a King, and whether covered cards
 are dealt face down), its rules text, and `mountWasteSolitaire()`. A game's
 options are Setup rows that set fields of its spec (Golf's `kings`), with
 results kept for each setting.
+
+Klondike, FreeCell, Shenzhen and Spider keep their own rules, layout and
+rendering, but share their interaction (`common/cards/table.js`: tap, drag
+to the nearest pile that takes the cards, slide cards from where they were)
+and styles (`common/cards/table.css`, whose `tb-` classes they all use).
 
 ## Word lists
 
@@ -643,6 +658,10 @@ check applies, and whether stalemate draws or loses. `attachRules(board,
 spec)` compiles it onto the board as `board.chess`: rays from every square
 along every vector used, and an attack index that walks out from the
 attacked square, so attack tests do not depend on which pieces exist.
+`rules.js` also has chess's own pieces as types (`STANDARD`, by key; a
+variant spreads one to change it), `standardTypes(keys)` for a list of them
+in the variant's order (which sets the piece codes) with the Rook as
+castler, and `STANDARD_CASTLING` and `STANDARD_SETUP`.
 
 `chessGame(variant)` (`game.js`) builds a whole Game on that: positions
 (`cells` of piece codes, `royal` squares, castling rights, en passant,

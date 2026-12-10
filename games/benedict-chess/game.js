@@ -31,23 +31,15 @@
 // the first player's AI plays an opening it is content to have swapped.
 
 import { chessGame, PROMOTE } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn, CAN_CAPTURE } from "../../common/chess/movement.js";
-import { legalMoves, playMove, notation, ownerOf, typeOf, other, findRoyals, WHITE, BLACK } from "../../common/chess/rules.js";
+import { CAN_CAPTURE } from "../../common/chess/movement.js";
+import { legalMoves, playMove, notation, ownerOf, typeOf, other, findRoyals, WHITE, BLACK, standardTypes, STANDARD_CASTLING } from "../../common/chess/rules.js";
 import { withSwap } from "../../common/swap.js";
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+    ...standardTypes(),
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   check: false,
 };
 

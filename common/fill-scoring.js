@@ -28,7 +28,7 @@ import { withSwap, swapStones } from "./swap.js";
 
 const BLACK = 1, WHITE = 2;
 
-export const OPENINGS = [{ value: "swap", label: "Two-stone swap" }, { value: "komi", label: "Komi" }];
+const OPENINGS = [{ value: "swap", label: "Two-stone swap" }, { value: "komi", label: "Komi" }];
 
 export function fillScoringGame({ scores, komis, defaultKomi, defaultOpening, options = {}, ...game }) {
   const { players } = game;

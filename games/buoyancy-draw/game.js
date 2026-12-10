@@ -50,12 +50,13 @@ import { makeBoard } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { makeBag, cloneBag, drawOutcomes, drawMarble, drawnColour, returnDrawn, bagSize, bagPanel } from "../../common/bag.js";
 import { stackDrawer, stackStyles, STACK_SHADES } from "../../common/stacks.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 // White plays from the bottom and moves first.
 const WHITE = 1, BLACK = 2;
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 const MARBLES = {
   W: { name: "white", fill: "#f2f2f0" },

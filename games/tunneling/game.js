@@ -12,13 +12,14 @@
 import { squareBoard } from "../../common/board/square.js";
 import { ray } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const EMPTY = 0, WHITE = 1, BLACK = 2, STONE = 3;
 const other = (p) => 3 - p;
 
 const PLAYERS = {
-  1: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  2: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  1: WHITE_PLAYER,
+  2: BLACK_PLAYER,
 };
 
 // Lichess board colours: [light, dark].

@@ -50,11 +50,12 @@ import { ray } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
 import { shuffle } from "../../common/rng.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
+  [BLACK]: BLACK_PLAYER,
+  [WHITE]: WHITE_PLAYER,
 };
 
 const SIZES = [3, 4, 5, 6, 7];

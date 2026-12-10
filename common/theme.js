@@ -3,7 +3,7 @@
 // data-theme on <html>. theme-init.js applies the saved choice before first
 // paint.
 
-export const THEME_KEY = "abstract-games:theme";
+const THEME_KEY = "abstract-games:theme";
 export const THEMES = [
   { value: "auto", label: "Auto" },
   { value: "light", label: "Light" },

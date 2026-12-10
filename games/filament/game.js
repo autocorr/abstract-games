@@ -10,6 +10,7 @@
 import { cairoBoard } from "../../common/board/cairo.js";
 import { components } from "../../common/board/graph.js";
 import { BOARDS, ROTATION } from "./boards.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const other = (p) => 3 - p;
@@ -75,8 +76,8 @@ export default {
   title: "Filament",
   url: import.meta.url,
   players: {
-    [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-    [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
+    [BLACK]: BLACK_PLAYER,
+    [WHITE]: WHITE_PLAYER,
   },
   options: {
     size: { label: "Board size", choices: [48, 160], default: 48 },
