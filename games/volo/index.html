@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Inspired by the beauty of flocking birds, Dieter Stein designed <i>Volo</i> in 2010.
+    To win you must unite all your birds into a single flock.
+    To achieve this, however, you must place new birds on the board, and each one starts a new flock.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the <i>points</i> of the board where the lines meet.
+    Decide who will move first.
+    The first player takes the white birds (“White”) and the second player takes the black birds (“Black”).
+    Begin with birds of alternating color on the pinched corners of the board.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>place</i> a new bird or <i>move</i> a row of birds.
+    If you can do neither, you must pass your turn.
+    A <i>flock</i> is a connected group of birds of one color.
+    A single isolated bird is also a flock.
+  </p>
+  <p>
+    <b>Place:</b> Put a bird from your supply onto an empty point such that (<b>1</b>) it does not neighbor a friendly bird and (<b>2</b>) an open path of empty points connects it to a friendly bird.
+  </p>
+  <p>
+    <b>Move:</b> Move a single bird, or a straight row of birds side by side, any distance in a straight line over empty points, in any direction.
+    The move must (<b>1</b>) join the birds to another flock, making a <b>larger flock</b>, and (<b>2</b>) not split the flock they came from.
+    To move a row, click the bird at one end, then the bird at the other end, then where that bird lands.
+  </p>
+  <p>
+    <b>Regions:</b> All flocks of one color must remain connected to each other by a path of friendly birds or empty points.
+    If your birds completely separate your opponent's flocks from each other, those flocks lie in different <i>regions</i>.
+    When this occurs, choose a region, and remove your opponent's birds from all other regions.
+    Rings in one color mark the birds of each region: click a bird in the region to keep.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if at the end of your move all your birds form one flock, even if the move also separates your opponent's flocks.
+    Such a flock can be of any size or shape, including just one bird.
+    If your choice of region leaves your opponent with one flock, your opponent wins.
+  </p>
+  <p>
+    The game is a draw if both players pass in a row.
+    You may choose to pass if (<b>1</b>) you cannot move any flocks and (<b>2</b>) you can place only into regions free of your opponent's birds.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

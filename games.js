@@ -425,6 +425,15 @@ export const games = [
     path: "games/odd/",
     module: "games/odd/game.js",
   },
+  {
+    id: "volo",
+    other: true,
+    title: "Volo",
+    board: "Hexagon of triangles",
+    blurb: "Place birds and fly rows of them to join your flocks. You win when all your birds form one flock. Cutting your opponent's birds into separate regions removes all but one of those regions.",
+    path: "games/volo/",
+    module: "games/volo/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
