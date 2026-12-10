@@ -57,8 +57,9 @@ function dress(board, push) {
   board.goal = goalMasks(board, PLAYERS);
   board.frame = rhombusFrame(board, FRAME_MARGIN);
   board.coords = coordLabels(board);
+  extendView(board, Object.values(board.frame).flat());
   if (push) board.compass = compass(board, push);
-  return extendView(board, Object.values(board.frame).flat());
+  return board;
 }
 
 // board.push[6 * id + k]: the cell one step from `id` in die direction k + 1
@@ -102,11 +103,14 @@ function coordLabels(board) {
 // The compass, as large as fits in an empty corner of the layout: a small
 // hexagon with a spoke and the die face for each direction, pointing the
 // way the push table goes on this layout. Its centre is the point outside
-// the rhombus and inside the bounding box's top-left quarter furthest from
-// all their sides, found on a grid.
+// the frame and inside the view's top-left quarter furthest from all their
+// sides (so equally far from the frame and the view's two edges), found on
+// a grid. Called once the view is final.
 function compass(board, push) {
   const u = board.unit;
-  const { minX, maxX, minY, maxY } = board.bounds;
+  // The visible area: the view, frame and margin included.
+  const [minX, minY, w, h] = board.viewBox.split(" ").map(Number);
+  const maxX = minX + w, maxY = minY + h;
   const inBox = ([x, y]) => Math.min(x - minX, maxX - x, y - minY, maxY - y);
   // The frame's outer corners, going round, and the distance outside them.
   const { N, E, S } = board.frame;
@@ -126,7 +130,7 @@ function compass(board, push) {
       if (r > room) [best, room] = [p, r];
     }
   }
-  const [cx, cy] = best, R = (0.78 * room) / u;   // the digits' radius, in cells
+  const [cx, cy] = best, R = (0.6 * room) / u;   // the digits' radius, in cells: the digits reach about 0.75 of room
   // Face k + 1's direction on this layout, in radians clockwise from up.
   const mid = board.cells[board.at(board.n >> 1, board.n >> 1)];
   const dir = (k) => {
@@ -176,7 +180,7 @@ export default withSwap({
   // as Hex's, with the compass in a corner of its own.
   layouts: (board) => board.layouts,
   options: {
-    size: { label: "Board size", choices: SIZES, default: 11, testDefault: true },
+    size: { label: "Board size", choices: SIZES, default: 9, testDefault: true },
   },
   placementAid: true,
 
