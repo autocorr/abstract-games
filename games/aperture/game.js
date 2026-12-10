@@ -33,8 +33,8 @@
 
 import { chessGame, BOARD_SCHEMES } from "../../common/chess/game.js";
 import { withSwap } from "../../common/swap.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn, CAN_MOVE, CAN_CAPTURE } from "../../common/chess/movement.js";
-import { WHITE, BLACK, other, ownerOf, typeOf, playMove, notation, castleOf, findRoyals } from "../../common/chess/rules.js";
+import { CAN_MOVE, CAN_CAPTURE } from "../../common/chess/movement.js";
+import { WHITE, BLACK, other, ownerOf, typeOf, playMove, notation, castleOf, findRoyals, standardTypes, STANDARD_CASTLING, STANDARD_SETUP } from "../../common/chess/rules.js";
 
 export const PORTALS = {
   [WHITE]: { name: "blue", color: "#0072b2", tint: "rgba(0, 114, 178, 0.45)" },
@@ -43,17 +43,9 @@ export const PORTALS = {
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+    ...standardTypes(),
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   castleMove: "rook",
   stalemate: "loss",
 };
@@ -438,10 +430,7 @@ const base = chessGame({
   },
   colorSchemes: COLOR_SCHEMES,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   init(s, { swap }) {
     s.swapRule = swap === "on";
     s.portals = [-1, -1, -1];   // [, blue (White's), vermilion (Black's)]

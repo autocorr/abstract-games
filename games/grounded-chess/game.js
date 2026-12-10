@@ -16,8 +16,8 @@
 // of player colors, on a neutral board, and name the players.
 
 import { chessGame } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
-import { other, ownerOf, typeOf, turnedOver } from "../../common/chess/rules.js";
+import { KING, QUEEN, ROOK, BISHOP, KNIGHT } from "../../common/chess/movement.js";
+import { other, ownerOf, typeOf, turnedOver, STANDARD, STANDARD_CASTLING, STANDARD_SETUP } from "../../common/chess/rules.js";
 import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 
 // Two-sided pieces: [letter, name, value, moves, flags].
@@ -33,16 +33,13 @@ const LIGHT_MARK = "~";
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
+    STANDARD.P,
     ...PIECES.flatMap(([letter, name, value, moves, flags]) => [
       { key: letter, name, letter, image: letter, value, moves, ...flags, dark: true, becomes: letter + LIGHT_MARK },
       { key: letter + LIGHT_MARK, name, letter, image: letter, value, moves, ...flags, becomes: letter },
     ]),
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   stalemate: "loss",
 };
 
@@ -99,10 +96,7 @@ const base = chessGame({
   players: DEFAULT_SCHEME.players,
   colorSchemes: COLOR_SCHEMES,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   repetition: 3,
   // No move may turn over the mover's last dark piece.
   allow(s, [from], { castle }) {

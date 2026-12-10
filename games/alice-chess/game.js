@@ -31,23 +31,15 @@
 // after their colors.
 
 import { chessGame, BOARD_SCHEMES } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
 import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 import {
-  WHITE, other, ownerOf, typeOf, attacked, pseudoMoves, castlingMoves, castleOf, playMove, turnedOver,
+  WHITE, other, ownerOf, typeOf, attacked, pseudoMoves, castlingMoves, castleOf, playMove, turnedOver, STANDARD, STANDARD_CASTLING,
 } from "../../common/chess/rules.js";
 
 export const A = 0, B = 1;
 const BOARDS = { [A]: "A", [B]: "B" };
 
-const BASE = [
-  { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true },
-  { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-  { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-  { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK },
-  { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-  { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
-];
+const BASE = [..."PNBRQK"].map((k) => STANDARD[k]);
 const PROMOTE_TO = ["Q", "R", "B", "N"];
 
 // Each type on each board. A Pawn's promotion list is for the type it has
@@ -61,10 +53,7 @@ const RULES = {
     ...(t.pawn ? { promote: PROMOTE_TO.map((k) => BOARDS[on] + k) } : {}),
     ...(on === A && t.key === "R" ? { castler: true } : {}),
   }))),
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
 };
 
 // The board a piece code stands on.

@@ -61,9 +61,9 @@ common/
     cairo.js                Cairo pentagonal tiling patches
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")
-    movement.js             movement atoms (leap, ride, cannon), standard pieces, compiled tables
-    rules.js                rules specs: move generation, attacks and check, castling, en passant,
-                            promotion, notation
+    movement.js             movement atoms (leap, ride, cannon), standard movements, compiled tables
+    rules.js                rules specs: the standard pieces, move generation, attacks and check,
+                            castling, en passant, promotion, notation
     game.js                 chessGame(variant): a whole Game from a rules spec and hooks
   mahjong/
     art.js                  Mahjong tile faces as SVG and the tile styles (Mahjong Solitaire,
@@ -643,6 +643,10 @@ check applies, and whether stalemate draws or loses. `attachRules(board,
 spec)` compiles it onto the board as `board.chess`: rays from every square
 along every vector used, and an attack index that walks out from the
 attacked square, so attack tests do not depend on which pieces exist.
+`rules.js` also has chess's own pieces as types (`STANDARD`, by key; a
+variant spreads one to change it), `standardTypes(keys)` for a list of them
+in the variant's order (which sets the piece codes) with the Rook as
+castler, and `STANDARD_CASTLING` and `STANDARD_SETUP`.
 
 `chessGame(variant)` (`game.js`) builds a whole Game on that: positions
 (`cells` of piece codes, `royal` squares, castling rights, en passant,

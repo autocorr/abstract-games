@@ -25,9 +25,8 @@ import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
 import { CHANCE, pickWeighted } from "../../common/engine.js";
 import { chessGame, PLAYERS, PROMOTE, typesOf, promotions } from "../../common/chess/game.js";
 import { now } from "../../common/ai/mcts.js";
-import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
 import {
-  WHITE, BLACK, other, legalMoves, pseudoMoves, attacked, playMove, promotePending, notation, material, ownerOf, typeOf,
+  WHITE, BLACK, other, legalMoves, pseudoMoves, attacked, playMove, promotePending, notation, material, ownerOf, typeOf, STANDARD, standardTypes, STANDARD_CASTLING, STANDARD_SETUP,
 } from "../../common/chess/rules.js";
 
 const SIDES = 6;
@@ -36,18 +35,11 @@ const AGAIN = "again", STOP = "stop";
 
 const RULES = {
   types: [
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), pawn: true, promote: ["Q", "R", "B", "N"] },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: KNIGHT },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
+    ...standardTypes("PNBRQ"),
     // "royal" only marks the King for castling and capture: check is off.
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
+    STANDARD.K,
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
   check: false,
 };
 
@@ -61,10 +53,7 @@ const base = chessGame({
   title: "Successive Chess",
   url: import.meta.url,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   fiftyMoves: FIFTY,
   reasons: {
     royal: (loser) => `${loser}'s King was captured.`,

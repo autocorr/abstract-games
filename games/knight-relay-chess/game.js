@@ -18,24 +18,18 @@
 // relayed ones.
 
 import { chessGame } from "../../common/chess/game.js";
-import { KING, QUEEN, ROOK, BISHOP, leap, pawn } from "../../common/chess/movement.js";
+import { leap } from "../../common/chess/movement.js";
 import {
-  attacked, pseudoMoves, castlingMoves, castleOf, playMove, notation, ownerOf, typeOf, pieceCode, other,
+  attacked, pseudoMoves, castlingMoves, castleOf, playMove, notation, ownerOf, typeOf, pieceCode, other, STANDARD, standardTypes, STANDARD_CASTLING, STANDARD_SETUP,
 } from "../../common/chess/rules.js";
 
 const RULES = {
   types: [
-    { key: "K", name: "King", letter: "K", image: "K", value: 0, moves: KING, royal: true },
-    { key: "Q", name: "Queen", letter: "Q", image: "Q", value: 9, moves: QUEEN },
-    { key: "R", name: "Rook", letter: "R", image: "R", value: 5, moves: ROOK, castler: true },
-    { key: "B", name: "Bishop", letter: "B", image: "B", value: 3, moves: BISHOP },
-    { key: "N", name: "Knight", letter: "N", image: "N", value: 3, moves: [leap(1, 2, { mode: "m" })] },
-    { key: "P", name: "Pawn", letter: "", image: "P", value: 1, moves: pawn(), promote: ["Q", "R", "B", "N"], pawn: true },
+    ...standardTypes("KQRB"),
+    { ...STANDARD.N, moves: [leap(1, 2, { mode: "m" })] },
+    STANDARD.P,
   ],
-  castling: [
-    { name: "O-O", king: "e1", rook: "h1", kingTo: "g1", rookTo: "f1" },
-    { name: "O-O-O", king: "e1", rook: "a1", kingTo: "c1", rookTo: "d1" },
-  ],
+  castling: STANDARD_CASTLING,
 };
 
 const KING_T = 1, KNIGHT_T = 5;   // type indices (from 1, in RULES.types order)
@@ -179,10 +173,7 @@ const base = chessGame({
   title: "Knight Relay Chess",
   url: import.meta.url,
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    Array(8).fill("P"),
-  ],
+  setup: () => STANDARD_SETUP,
   moves,
   inCheck,
   play,
