@@ -5,7 +5,7 @@ import { newGame } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 import { seededRng } from "../common/rng.js";
 
-const { analyze, scoring } = internals;
+const { analyze, scoring, CELLS, pocketOf } = internals;
 const BLACK = 1, WHITE = 2;
 
 // A full board with stones at axial coords set to `colour`, and the rest
@@ -19,14 +19,15 @@ function filled(cellsOf, rest) {
 
 test("either player may place either colour on any empty cell", () => {
   const s = newGame(game, {});
-  const n = s.board.size;
+  const n = CELLS;
   assert.equal(n, 61);
+  assert.equal(s.board.size, n + 2, "two pockets");
   assert.equal(game.legalMoves(s).length, 2 * n);
-  game.applyMove(s, [n + 1, 30]);   // a white stone
+  game.applyMove(s, [pocketOf(WHITE), 30]);
   assert.equal(s.cells[30], WHITE);
   assert.equal(game.toMove(s), 2);
   assert.equal(game.legalMoves(s).length, 2 * (n - 1));
-  game.applyMove(s, [n, 0]);        // a black stone
+  game.applyMove(s, [pocketOf(BLACK), 0]);
   assert.equal(s.cells[0], BLACK);
   assert.equal(game.toMove(s), 1);
 });
@@ -40,7 +41,7 @@ test("only groups of five or more score, of both colours", () => {
 
 test("Odd wins an odd count, Even an even one", () => {
   const s = newGame(game, {});
-  const n = s.board.size;
+  const n = CELLS;
   // A random game, judged against the count.
   const rng = seededRng(5);
   while (!game.outcome(s)) {
@@ -55,15 +56,15 @@ test("Odd wins an odd count, Even an even one", () => {
 
 test("a single-colour board is one scoring group: Odd wins", () => {
   const s = newGame(game, {});
-  const n = s.board.size;
-  for (let id = 0; id < n; id++) game.applyMove(s, [n, id]);
+  const n = CELLS;
+  for (let id = 0; id < n; id++) game.applyMove(s, [pocketOf(BLACK), id]);
   assert.equal(game.outcome(s).winner, 1);
 });
 
 test("playouts fill the board and agree with the count", () => {
   for (let seed = 1; seed <= 20; seed++) {
     const s = newGame(game, {});
-    game.applyMove(s, [s.board.size, 30]);
+    game.applyMove(s, [pocketOf(BLACK), 30]);
     const winner = game.playout(s, seededRng(seed));
     assert.ok(s.cells.every((c) => c));
     const [total] = scoring(analyze(s.board, s.cells));
@@ -73,8 +74,8 @@ test("playouts fill the board and agree with the count", () => {
 
 test("the log names the colour and the cell", () => {
   const s = newGame(game, {});
-  const n = s.board.size;
+  const n = CELLS;
   const name = s.board.cells[30].tags.name;
-  assert.equal(describeMove(game, s, [n + 1, 30], null), `white ${name}`);
-  assert.equal(describeMove(game, s, [n, 30], null), `black ${name}`);
+  assert.equal(describeMove(game, s, [pocketOf(WHITE), 30], null), `white ${name}`);
+  assert.equal(describeMove(game, s, [pocketOf(BLACK), 30], null), `black ${name}`);
 });

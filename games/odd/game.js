@@ -8,17 +8,17 @@
 // five or more of them) of both colours together: Odd wins if the count is
 // odd, Even if it is even (zero included). There are no draws.
 //
-// Moves are drops from a shared supply: [slot, cell], where slot is
-// board.size for a black stone and board.size + 1 for a white one. The
-// supply is shown as one hand panel, below the board, for the player to move.
+// The shared supply is two pockets on the board, light grey hexagons below
+// it holding a black and a white stone: cells CELLS and CELLS + 1, past the
+// playing cells and joined to none of them. A move is [pocket, cell].
 //
 // AI: MCTS with RAVE (see `amaf` in common/ai/mcts.js), one slot per cell
 // and colour: a stone counts as a move of the player who placed it. In
 // self-play (0.2 s a move) RAVE beat plain MCTS in 19 of 20 games.
 
-import { hexHexBoard } from "../../common/board/hex.js";
+import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
+import { makeBoard, attachGrid } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
-import { svgImage } from "../../common/pieces/svg-image.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const ODD = 1, EVEN = 2;
@@ -32,16 +32,35 @@ const STONES = {
   [WHITE]: { name: "white", fill: WHITE_PLAYER.fill, mark: WHITE_PLAYER.mark },
 };
 const SIDE = 5;
-const BOARD_SIZE = 3 * SIDE * (SIDE - 1) + 1;   // 61 cells
+const CELLS = 3 * SIDE * (SIDE - 1) + 1;   // 61 playing cells
 const SCORING = 5;   // a group of this many stones or more scores
+const POCKET_FILL = "#d9d9d9";
+const POCKET_GAP = 0.4;   // between the board's bottom row and the pockets
 
-const stoneImage = (fill) => svgImage(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-  `<circle cx="50" cy="50" r="40" fill="${fill}" stroke="#0e0f13" stroke-width="3"/></svg>`);
-const IMAGES = { [BLACK]: stoneImage(STONES[BLACK].fill), [WHITE]: stoneImage(STONES[WHITE].fill) };
+const pocketOf = (colour) => CELLS + colour - 1;
+const colourOf = (pocket) => pocket - CELLS + 1;
 
-const slotOf = (board, colour) => board.size + colour - 1;
-const colourOf = (board, slot) => slot - board.size + 1;
+// The hex-hex board with the two pockets side by side below its bottom row.
+function buildBoard() {
+  const base = hexHexBoard(SIDE);
+  const specs = base.cells.map(({ x, y, poly, coord, tags }) => ({ x, y, poly, coord, tags }));
+  const bottom = Math.max(...base.cells.map((c) => c.y));
+  const y = bottom + 1.5 + POCKET_GAP, half = Math.sqrt(3) / 2;
+  for (const colour of [BLACK, WHITE]) {
+    const x = colour === BLACK ? -half : half;
+    const poly = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 180) * (60 * k - 30);
+      poly.push([x + Math.cos(a), y + Math.sin(a)]);
+    }
+    const name = `${STONES[colour].name} stones`;
+    specs.push({ x, y, poly, coord: { q: 100, r: 100 + colour }, tags: { name, pocket: colour } });
+  }
+  const board = makeBoard(specs, { neighbours: [...base.neighbours, [], []] });
+  return attachGrid(board, DIRS6,
+    (c) => (Array.isArray(c) ? c.join(",") : `${c.q},${c.r}`),
+    (c, [dq, dr]) => [c.q + dq, c.r + dr]);
+}
 
 // ---- groups --------------------------------------------------------------
 
@@ -90,7 +109,6 @@ function place(s, colour, id) {
   s.cells[id] = colour;
   s.by[id] = s.turn;
   s.stones++;
-  s.last = id;
   if (s.stones === s.cells.length) s.winner = winnerOf(s.cells, s.board);
   else s.turn = 3 - s.turn;
 }
@@ -111,17 +129,20 @@ export default {
   url: import.meta.url,
   players: PLAYERS,
   options: {},
-  pieceLabels: "Group sizes",   // Setup can hide the numbers on the stones
 
-  createBoard: cachedBoards(() => "", () => hexHexBoard(SIDE)),
+  // The board's usual colour, with the pockets light grey.
+  colorSchemes: {
+    sand: { name: "Sand", cellFill: (cell) => (cell.tags.pocket ? POCKET_FILL : "#ffd890") },
+  },
+
+  createBoard: cachedBoards(() => "", buildBoard),
   initialState(board) {
     return {
       board,
-      cells: new Uint8Array(board.size),   // 0 empty, else BLACK or WHITE
-      by: new Uint8Array(board.size),      // the player who placed each stone
+      cells: new Uint8Array(CELLS),   // 0 empty, else BLACK or WHITE (pockets excluded)
+      by: new Uint8Array(CELLS),      // the player who placed each stone
       turn: ODD,
       stones: 0,
-      last: -1,
       winner: null,
     };
   },
@@ -135,13 +156,13 @@ export default {
     if (s.winner !== null) return [];
     const out = [];
     for (const colour of [BLACK, WHITE]) {
-      const slot = slotOf(s.board, colour);
-      for (let id = 0; id < s.cells.length; id++) if (!s.cells[id]) out.push([slot, id]);
+      const pocket = pocketOf(colour);
+      for (let id = 0; id < CELLS; id++) if (!s.cells[id]) out.push([pocket, id]);
     }
     return out;
   },
-  applyMove(s, [slot, id]) {
-    place(s, colourOf(s.board, slot), id);
+  applyMove(s, [pocket, id]) {
+    place(s, colourOf(pocket), id);
     return null;
   },
   outcome(s) {
@@ -169,7 +190,7 @@ export default {
 
   // RAVE slots: 2 * cell + colour - 1, owned by whoever placed that stone.
   amaf: {
-    index: ([slot, id]) => 2 * id + slot - BOARD_SIZE,
+    index: ([pocket, id]) => 2 * id + pocket - CELLS,
     owners(s) {
       const out = new Uint8Array(2 * s.cells.length);
       for (let id = 0; id < s.cells.length; id++) if (s.cells[id]) out[2 * id + s.cells[id] - 1] = s.by[id];
@@ -177,36 +198,19 @@ export default {
     },
   },
 
-  // The shared supply of both colours, for whoever is to move.
-  hands(s) {
-    return [{
-      player: s.turn,
-      side: "bottom",
-      slots: [BLACK, WHITE].map((colour) => ({
-        id: slotOf(s.board, colour),
-        image: IMAGES[colour],
-        name: `${STONES[colour].name[0].toUpperCase()}${STONES[colour].name.slice(1)} stone`,
-        count: null,
-      })),
-    }];
-  },
-  // Every stone shows the size of its group.
+  // Neutral stones, and one in each pocket; the shell rings the last stone
+  // placed in its contrasting colour.
   piecesOf(s) {
-    const a = analyze(s.board, s.cells);
-    const out = [];
+    const out = [BLACK, WHITE].map((c) => ({ id: pocketOf(c), player: null, fill: STONES[c].fill, mark: STONES[c].mark }));
     for (let id = 0; id < s.cells.length; id++) {
       const c = s.cells[id];
-      if (c) out.push({ id, player: null, fill: STONES[c].fill, mark: STONES[c].mark, label: String(a.size[a.group[id]]) });
+      if (c) out.push({ id, player: null, fill: STONES[c].fill, mark: STONES[c].mark });
     }
     return out;
   },
-  // An outline round the last stone placed (a ring would cover its label).
-  markers(s) {
-    return s.last >= 0 ? [{ id: s.last, kind: "square" }] : [];
-  },
   // "black d5".
-  moveText(s, [slot, id]) {
-    return `${STONES[colourOf(s.board, slot)].name} ${s.board.cells[id].tags.name}`;
+  moveText(s, [pocket, id]) {
+    return `${STONES[colourOf(pocket)].name} ${s.board.cells[id].tags.name}`;
   },
   scoreSummary(s, player) {
     const name = PLAYERS[player].name;
@@ -222,4 +226,4 @@ export default {
   },
 };
 
-export const internals = { analyze, scoring, SCORING };
+export const internals = { analyze, scoring, SCORING, CELLS, pocketOf };
