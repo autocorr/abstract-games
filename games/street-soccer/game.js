@@ -52,6 +52,7 @@
 import { squareBoard } from "../../common/board/square.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel, ROLL_PREFIX } from "../../common/dice.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const YELLOW = 1, RED = 2;
 const COLS = 8, ROWS = 12, SIZE = COLS * ROWS;
@@ -667,8 +668,8 @@ const MEEPLE = "M22.5 3.5 C19 3.5 16.8 6 16.8 9.2 C16.8 11.4 17.8 13 19.2 14 L11
 const ONE = "M18.6 20.6 L23.2 16.6 L26.6 16.6 L26.6 30.4 L29.2 30.4 L29.2 34 L18.8 34 L18.8 30.4 L22 30.4 L22 22.3 L18.6 24.6 Z";
 // The 1 sits on the slim meeple's chest, a little smaller than drawn.
 const ONE_ON_CHEST = "translate(22.5 22.8) scale(0.85) translate(-23.9 -25.3)";
-const svgUrl = (body) => "data:image/svg+xml;charset=utf-8," +
-  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">${body}</svg>`);
+const svgUrl = (body) =>
+  svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">${body}</svg>`);
 function meeple(fill, goalie) {
   return svgUrl(`<path d="${MEEPLE}" fill="${fill}" stroke="${OUTLINE}" stroke-width="1.5" stroke-linejoin="round"/>` +
     (goalie ? `<path d="${ONE}" fill="#fff" stroke="${OUTLINE}" stroke-width="1" stroke-linejoin="round" transform="${ONE_ON_CHEST}"/>` : ""));

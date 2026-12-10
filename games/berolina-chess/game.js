@@ -8,6 +8,7 @@
 import { chessGame } from "../../common/chess/game.js";
 import { leap } from "../../common/chess/movement.js";
 import { typeOf, STANDARD, standardTypes, STANDARD_CASTLING, STANDARD_SETUP } from "../../common/chess/rules.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 // A Berolina Pawn: a step diagonally forward to an empty square (two from
 // its starting rank, not past a piece), a capture straight forward.
@@ -31,7 +32,7 @@ function pawnImage(fill, dot) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
     `<path d="${PAWN_PATH}" fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>` +
     `<circle cx="22.5" cy="21" r="1.9" fill="${dot}"/></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 const PAWN_IMAGES = { 1: pawnImage("#fff", "#000"), 2: pawnImage("#000", "#fff") };
 const PAWN_T = 1 + RULES.types.findIndex((t) => t.key === "P");   // type index (from 1)

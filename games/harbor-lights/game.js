@@ -19,11 +19,12 @@ import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { fillScoringGame } from "../../common/fill-scoring.js";
 import { PATTERNS, makePattern } from "./patterns.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = {
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
+  [BLACK]: BLACK_PLAYER,
+  [WHITE]: WHITE_PLAYER,
 };
 
 // Blend a #rrggbb colour towards `base` by `t` (0 = colour, 1 = base).

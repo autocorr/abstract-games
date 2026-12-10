@@ -34,6 +34,8 @@
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const WHITE = 1, BLACK = 2;
 const KING = 4;                // bit set on a crowned piece's cell value
@@ -41,8 +43,8 @@ const N = 8;
 const QUIET_LIMIT = 50;
 
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 
 // Board colors from Lichess's default boards.
@@ -69,7 +71,7 @@ function checker(player, king) {
     : `<circle cx="22.5" cy="22.5" r="11" fill="none" stroke="${inner}" stroke-width="1.5"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<circle cx="22.5" cy="22.5" r="17.5" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>${crown}</svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 const IMAGES = {
   [WHITE]: checker(WHITE, false), [WHITE | KING]: checker(WHITE, true),

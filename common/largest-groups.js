@@ -37,12 +37,12 @@ export function analyzeGroups(board, cells) {
 }
 
 // A player's group sizes, largest first.
-export function sizesOf(a, player) {
+function sizesOf(a, player) {
   return a.size.filter((_, g) => a.owner[g] === player).sort((x, y) => y - x);
 }
 
 // Index of the first group where the lists differ, or -1 if they are equal.
-export function firstDifference(x, y) {
+function firstDifference(x, y) {
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return i;
   return -1;
 }

@@ -18,14 +18,15 @@
 
 import { squareBoard } from "../../common/board/square.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2, WALL = 3;
 const N = 7;
 const SIZE = N * N;
 
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 
 // The board in the book's cyan with gray walls, and a dark night version.

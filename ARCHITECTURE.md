@@ -34,6 +34,7 @@ common/
   log.js                    move-log text: describeMove(), moveLabel(), turns of plies
   timeline.js               the move line with a cursor: review, branching, Undo
   rng.js                    seedable RNG for reproducible playouts and tests
+  players.js                BLACK_PLAYER and WHITE_PLAYER, the usual entries of game.players
   bag.js                    bags of coloured marbles: draws as chance plies, refills, bagPanel()
   dice.js                   dice: rolls as chance plies, dicePanel()
   stacks.js                 stacks of checkers drawn as piles of bars, in three styles
@@ -78,6 +79,7 @@ common/
   chance-view.js            bag and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
+  pieces/svg-image.js       svgImage(): an SVG document as a data: URL, for a piece's image
   pieces/triangles.js       triangle pieces pointing each side's way (Wavefunction Collapse,
                             Transmission)
   shell.js                  mount(game): builds the page UI around a Game

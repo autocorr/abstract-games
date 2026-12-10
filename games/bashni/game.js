@@ -37,14 +37,15 @@
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { stackDrawer, STACK_SHADES } from "../../common/stacks.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2;
 const N = 8;
 const QUIET_LIMIT = 30;
 
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 
 // Board colors from Lichess's default boards.

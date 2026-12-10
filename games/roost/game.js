@@ -30,11 +30,13 @@ import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, SWAP } from "../../common/swap.js";
 import { mcts } from "../../common/ai/mcts.js";
+import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const WHITE = 1, BLACK = 2;
 const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#f2f2f0", mark: "#0e0f13" },
-  [BLACK]: { name: "Black", fill: "#202329", mark: "#ffffff" },
+  [WHITE]: WHITE_PLAYER,
+  [BLACK]: BLACK_PLAYER,
 };
 const PASS = "pass";
 const SIZES = [4, 5, 6, 7];
@@ -46,7 +48,7 @@ function triangle(fill) {
   const top = 9.5 - 2.2, bottom = top + 26;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<polygon points="22.5,${top} 37.5,${bottom} 7.5,${bottom}" fill="${fill}" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 const IMAGES = { [WHITE]: triangle("#fff"), [BLACK]: triangle("#000") };
 // Owned cells are shaded as tiles in their owner's tone over the sand board.

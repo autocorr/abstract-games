@@ -24,6 +24,7 @@
 import { chessGame, chessEvaluation, pieceImage } from "../../common/chess/game.js";
 import { KING, QUEEN, ROOK, BISHOP, KNIGHT, pawn } from "../../common/chess/movement.js";
 import { legalMoves, playMove, notation, isEnPassant, ownerOf, typeOf, pieceCode, WHITE, BLACK } from "../../common/chess/rules.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const RULES = {
   types: [
@@ -50,7 +51,7 @@ function fishSvg(body, ink, detail) {
     `<path d="M5,22.5 Q19,6 34,22.5 Q19,39 5,22.5 Z" fill="${body}"/>` +
     `<circle cx="12" cy="20.5" r="1.7" fill="${detail}" stroke="none"/>` +
     `</g></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return svgImage(svg);
 }
 const FISH = { 1: fishSvg("#ffffff", "#000000", "#000000"), 2: fishSvg("#000000", "#000000", "#ffffff") };
 

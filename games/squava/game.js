@@ -19,6 +19,7 @@ import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap } from "../../common/swap.js";
 import { fourNotThreeGame, lineTable, newState, decidingLines } from "../../common/four-not-three.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const CROSS = 1, CIRCLE = 2;
 const PLAYERS = {
@@ -73,7 +74,7 @@ function markImage(pen, player, dot, strikes) {
     body += `<circle cx="${50 + 39 * cx}" cy="${50 + 39 * cy}" r="6" fill="${pen.ink}"/>`;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">${body}</svg>`;
-  const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  const url = svgImage(svg);
   images.set(key, url);
   return url;
 }
