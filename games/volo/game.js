@@ -38,7 +38,7 @@
 // 40, 16 and 4, and flights joining the most flocks helped.
 
 import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
-import { makeBoard, attachGrid, extendView } from "../../common/board/graph.js";
+import { makeBoard, attachGrid, extendView, offsetOutline } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { mcts } from "../../common/ai/mcts.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
@@ -62,35 +62,6 @@ const axial = ([dq, dr], k = 1) => [k * dq, k * dr];
 const pos = (q, r) => [SQRT3 * (q + r / 2), 1.5 * r];
 
 // ---- board ------------------------------------------------------------------
-
-// A polygon pushed out by m: arcs round its convex corners, mitres at its
-// reflex ones.
-function offsetOutline(pts, m) {
-  let area = 0;
-  pts.forEach(([x1, y1], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; area += x1 * y2 - x2 * y1; });
-  const sign = area > 0 ? 1 : -1;   // outward normal of edge (a, b): (dy, -dx) * sign
-  const normal = (a, b) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-    return [(sign * dy) / l, (-sign * dx) / l];
-  };
-  const out = [];
-  pts.forEach((p, i) => {
-    const prev = pts[(i + pts.length - 1) % pts.length], next = pts[(i + 1) % pts.length];
-    const n1 = normal(prev, p), n2 = normal(p, next);
-    const turn = (p[0] - prev[0]) * (next[1] - p[1]) - (p[1] - prev[1]) * (next[0] - p[0]);
-    if (turn * sign > 0) {
-      const a1 = Math.atan2(n1[1], n1[0]);
-      let da = Math.atan2(n2[1], n2[0]) - a1;
-      while (da > Math.PI) da -= 2 * Math.PI;
-      while (da < -Math.PI) da += 2 * Math.PI;
-      for (let k = 0; k <= 6; k++) out.push([p[0] + m * Math.cos(a1 + (da * k) / 6), p[1] + m * Math.sin(a1 + (da * k) / 6)]);
-    } else {
-      const k = m / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
-      out.push([p[0] + k * (n1[0] + n2[0]), p[1] + k * (n1[1] + n2[1])]);
-    }
-  });
-  return out;
-}
 
 function buildBoard(side) {
   const m = side - 1;
