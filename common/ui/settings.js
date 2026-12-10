@@ -4,6 +4,7 @@
 
 import { AI_TIMES } from "./setup.js";
 import { resolveOptions, moveKey, parseMoveKey } from "../engine.js";
+import { readStored, writeStored } from "./dom.js";
 
 const DEFAULT_AI_TIME = "1";
 
@@ -18,12 +19,7 @@ const storageKey = (game) => `abstract-games:${game.id}`;
 // moves, see placementAid; off by default), aid: "on" | "off" (marker aid,
 // see markerAid; off by default) }.
 export function loadSettings(game) {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(storageKey(game))) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(storageKey(game));
   return {
     players: { ...(game.defaultPlayers || { 1: "human", 2: "ai" }), ...(stored.players || {}) },
     aiTime: AI_TIMES.includes(stored.aiTime) ? stored.aiTime : DEFAULT_AI_TIME,
@@ -41,13 +37,7 @@ export function loadSettings(game) {
   };
 }
 
-export function saveSettings(game, settings) {
-  try {
-    localStorage.setItem(storageKey(game), JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
+export const saveSettings = (game, settings) => writeStored(storageKey(game), settings);
 
 // URL hash: "#size=48&moves=17.23-31.pass&at=2". Option keys come from
 // game.options. Returns { options, moves, at }, or null without a move list.

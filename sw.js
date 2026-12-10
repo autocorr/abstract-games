@@ -64,6 +64,7 @@ const FILES = [
   "common/timeline.js",
   "common/ui/dom.js",
   "common/ui/move-list.js",
+  "common/ui/page.js",
   "common/ui/settings.js",
   "common/ui/setup.js",
   "common/words/common.dawg.gz",
