@@ -59,8 +59,8 @@ common/
     table.css               their shared styles (tb- classes), linked by each such game's page
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
-                            helpers; groups, liberties, side-to-side connection,
-                            directions (ray, lineLength)
+                            helpers (offsetOutline: a frame round a board); groups,
+                            liberties, side-to-side connection, directions (ray, lineLength)
     square.js               square grids: chess/draughts boards and Go-style points boards
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
                             rhombusFrame for goal edges, hexHexFrame for side bands
@@ -315,7 +315,7 @@ export default {
                                     //   dark-theme colours while the page is dark). Over
                                     //   pieces: "ring" (size: diameter in cells, default 0.52;
                                     //   color: its stroke, which also draws it on an empty cell)
-                                    //   | "dot" | "target" (y: cells below the centre, level
+                                    //   | "dot" (color: its fill) | "target" (y: cells below the centre, level
                                     //   on screen); under pieces: "shade" (hatched
                                     //   cell; fine: true for finer hatching), "square" (cell outline;
                                     //   scale: its size against the cell, default 0.94), "tint" (translucent

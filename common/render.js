@@ -653,7 +653,7 @@ export function createRenderer(svg) {
       const c = board.cells[m.id];
       if (!c) continue;
       if (m.kind === "dot") {
-        layers.markers.appendChild(svgEl("circle", { cx: c.x, cy: c.y, r: 0.14 * u, fill: MARKER_DOT }));
+        layers.markers.appendChild(svgEl("circle", { cx: c.x, cy: c.y, r: 0.14 * u, fill: m.color || MARKER_DOT }));
       } else if (m.kind === "ring" && (owner.has(m.id) || m.color)) {
         const spec = owner.get(m.id) || {}, size = m.size || RING_SIZE;
         layers.markers.appendChild(svgEl("circle", {
