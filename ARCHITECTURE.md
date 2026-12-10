@@ -169,7 +169,9 @@ corners on a capture. A board made of several pieces (two boards drawn as
 one) may list them as `board.parts` (`{ minX, minY, maxX, maxY }` each), and
 each gets its own rounded corners; cells may give `tags.rankLabel` and
 `tags.fileLabel` (null for none) in place of the coordinates read from their
-names on the first file and rank. With
+names on the first file and rank. A cell tagged `seamless` is drawn without
+an outline, as on a plain board, so cells side by side can make one area
+(e.g. pockets that hold a supply of pieces beside the board). With
 `style: "points"` pieces sit on intersections as in Go: the renderer draws
 `board.lines` and star points (`board.dots`) over a continuous surface, and
 the cells stay as click targets. `starPoints(n)` gives the usual Go layout

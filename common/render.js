@@ -263,14 +263,15 @@ export function createRenderer(svg) {
         "data-id": c.id,
         points: pointsAttr(c.poly),
         fill,
-        // Points and plain boards: a hairline stroke in the fill colour hides
-        // the anti-aliasing seams between cells. Lichess boards instead snap
+        // Points and plain boards, and cells tagged seamless (e.g. pockets
+        // that together make one area): a hairline stroke in the fill colour
+        // hides the anti-aliasing seams between cells. Lichess boards instead snap
         // their squares to whole pixels (as their highlights are, below), as
         // a stroke would spill onto neighbouring squares and show beside a
         // highlight.
         ...(lichess ? { stroke: "none", "shape-rendering": "crispEdges" } : {
-          stroke: points || plain ? fill : CELL_STROKE,
-          "stroke-width": (points ? 0.01 : plain ? 0.02 : 0.025) * u,
+          stroke: points || plain || c.tags.seamless ? fill : CELL_STROKE,
+          "stroke-width": (points ? 0.01 : plain || c.tags.seamless ? 0.02 : 0.025) * u,
           "stroke-linejoin": "round",
         }),
       });
