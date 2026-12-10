@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bogey Hex</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Bogey Hex</i> is <i>Hex</i> with a die: after you place a stone, the <i>bogey</i> may push it one step aside.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    Your edges are the two marked in your color.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone on an empty hexagon, then roll the die.
+    The compass beside the board shows the direction of each number.
+    The bogey moves your new stone one hexagon that way, <b>unless that hexagon is occupied or off the board</b>.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if, after the bogey's move, a line of your stones connects your edges.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    After Black's first turn, White may swap instead of placing a stone: Black's stone becomes white and is mirrored across the board's long diagonal, and Black moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
