@@ -8,8 +8,8 @@
 // five or more of them) of both colours together: Odd wins if the count is
 // odd, Even if it is even (zero included). There are no draws.
 //
-// The shared supply is two pockets on the board, light grey hexagons below
-// it holding a black and a white stone: cells CELLS and CELLS + 1, past the
+// The shared supply is two pockets on the board, a light grey area below it
+// holding a black and a white stone: cells CELLS and CELLS + 1, past the
 // playing cells and joined to none of them. A move is [pocket, cell].
 //
 // AI: MCTS with RAVE (see `amaf` in common/ai/mcts.js), one slot per cell
@@ -35,26 +35,38 @@ const SIDE = 5;
 const CELLS = 3 * SIDE * (SIDE - 1) + 1;   // 61 playing cells
 const SCORING = 5;   // a group of this many stones or more scores
 const POCKET_FILL = "#d9d9d9";
-const POCKET_GAP = 0.4;   // between the board's bottom row and the pockets
+const POCKET = 1.7;        // each pocket's width and height, in cell units
+const POCKET_GAP = 0.35;   // between the board's bottom row and the pockets
+const POCKET_ROUND = 0.2;  // the radius of the grey area's corners
 
 const pocketOf = (colour) => CELLS + colour - 1;
 const colourOf = (pocket) => pocket - CELLS + 1;
 
-// The hex-hex board with the two pockets side by side below its bottom row.
+// A quarter circle of `steps` points from angle a0 to a1 (degrees) round
+// (cx, cy).
+const arc = (cx, cy, a0, a1, steps = 5) => Array.from({ length: steps + 1 }, (_, i) => {
+  const a = (Math.PI / 180) * (a0 + ((a1 - a0) * i) / steps);
+  return [cx + POCKET_ROUND * Math.cos(a), cy + POCKET_ROUND * Math.sin(a)];
+});
+
+// The hex-hex board with the two pockets below its bottom row: the left
+// and right halves of one grey rounded rectangle, drawn without outlines.
 function buildBoard() {
   const base = hexHexBoard(SIDE);
   const specs = base.cells.map(({ x, y, poly, coord, tags }) => ({ x, y, poly, coord, tags }));
-  const bottom = Math.max(...base.cells.map((c) => c.y));
-  const y = bottom + 1.5 + POCKET_GAP, half = Math.sqrt(3) / 2;
+  const top = Math.max(...base.cells.flatMap((c) => c.poly.map(([, py]) => py))) + POCKET_GAP;
+  const bottom = top + POCKET, y = top + POCKET / 2, R = POCKET_ROUND;
   for (const colour of [BLACK, WHITE]) {
-    const x = colour === BLACK ? -half : half;
-    const poly = [];
-    for (let k = 0; k < 6; k++) {
-      const a = (Math.PI / 180) * (60 * k - 30);
-      poly.push([x + Math.cos(a), y + Math.sin(a)]);
-    }
-    const name = `${STONES[colour].name} stones`;
-    specs.push({ x, y, poly, coord: { q: 100, r: 100 + colour }, tags: { name, pocket: colour } });
+    const side = colour === BLACK ? -1 : 1;   // the half's outer edge
+    const outer = side * POCKET;
+    const corners = side < 0
+      ? [...arc(outer + R, top + R, 270, 180), ...arc(outer + R, bottom - R, 180, 90)]
+      : [...arc(outer - R, bottom - R, 90, 0), ...arc(outer - R, top + R, 0, -90)];
+    const poly = side < 0 ? [[0, top], ...corners, [0, bottom]] : [[0, bottom], ...corners, [0, top]];
+    specs.push({
+      x: (side * POCKET) / 2, y, poly, coord: { q: 100, r: 100 + colour },
+      tags: { name: `${STONES[colour].name} stones`, pocket: colour, seamless: true },
+    });
   }
   const board = makeBoard(specs, { neighbours: [...base.neighbours, [], []] });
   return attachGrid(board, DIRS6,
