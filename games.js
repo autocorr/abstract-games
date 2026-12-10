@@ -416,6 +416,15 @@ export const games = [
     path: "games/squava/",
     module: "games/squava/game.js",
   },
+  {
+    id: "odd",
+    other: true,
+    title: "Odd",
+    board: "Hexagon of hexagons",
+    blurb: "Place a black or a white stone each turn. When the board is full, one player wins if the number of groups of five or more stones is odd, the other if it is even.",
+    path: "games/odd/",
+    module: "games/odd/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {

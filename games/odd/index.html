@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odd</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In Nick Bentley's <i>Odd</i>, players place stones of <i>either</i> color, aiming for an odd or an even number of large groups when the board is full.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons, five on a side.
+    The board begins empty.
+    Decide who will move first.
+    The first player, call them “Odd,” aims for an odd number of <i>scoring groups</i>; the second, “Even,” aims for an even number (zero counts as even).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a black <b>or</b> a white stone on an empty hexagon.
+    Play ends when the board is full.
+  </p>
+  <p>
+    <b>Groups:</b> A group is a set of connected stones of one color.
+    It is a scoring group if it has <b>five or more</b> stones.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Count the scoring groups of both colors together.
+    Odd wins if the count is odd, and Even wins if it is even.
+  </p>
+  <h3>Tips</h3>
+  <p>
+    The number of scoring groups is typically between three and five.
+    As Odd, aim to seed three or five groups in the opening.
+    As Even, aim to split or merge groups to reach four.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
