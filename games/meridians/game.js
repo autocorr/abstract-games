@@ -33,6 +33,7 @@ import { makeBoard, attachGrid, extendView, offsetOutline, rotatePoint, gridName
 import { DIRS6 } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap } from "../../common/swap.js";
+import { mcts } from "../../common/ai/mcts.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2;
@@ -221,14 +222,17 @@ function clone(s) {
 // ---- AI -----------------------------------------------------------------------
 
 // Playouts: at each ply, the best of TRIES random placements, scored by
-// the opponent's stones left without a path less the mover's own, ties to
+// the opponent's stones they leave without a path less the mover's own, ties to
 // the first. A player's stones without a path are lost at the end of their
-// turn, unless the move gives them one.
+// turn, unless the move gives them one. The search cuts them off after
+// CUTOFF plies and scores them by stones with a path (equal: a draw); in
+// self-play (0.3 s a move) 20 plies beat 10, 40 and whole games.
 const TRIES = 4;
+const CUTOFF = 20;
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
-function playout(s, rng) {
-  while (s.winner === null) {
+const makePlayout = (plies = Infinity) => function playout(s, rng) {
+  for (let ply = 0; s.winner === null && ply < plies; ply++) {
     const moves = legalMoves(s);
     let move = moves[0];
     if (moves.length > 1) {
@@ -247,8 +251,12 @@ function playout(s, rng) {
     }
     apply(s, move);
   }
-  return s.winner;
-}
+  if (s.winner !== null) return s.winner;
+  const live = (p) => stonesOf(s, p) - deadStones(s, p).length;
+  const a = live(WHITE), b = live(BLACK);
+  return a > b ? WHITE : b > a ? BLACK : 0;
+};
+const playout = makePlayout();
 
 // ---- game ----------------------------------------------------------------------
 
@@ -367,6 +375,10 @@ game.turnHint = (s, scheme) => game.swapOffered(s)
   ? `${name(BLACK)}: keep the colors, and ${name(WHITE)} moves next, or swap: the two stones exchange colors, and you move next.`
   : base.turnHint(s, scheme);
 
+// The search uses cut-off playouts.
+const searchGame = { ...game, aiMove: undefined, playout: makePlayout(CUTOFF) };
+game.aiMove = (s, opts) => mcts(searchGame, s, opts);
+
 export default game;
 
-export const internals = { analyze, deadStones, placements, playout, apply, legalMoves, WHITE, BLACK, PASS, KEEP };
+export const internals = { analyze, deadStones, placements, playout, makePlayout, apply, legalMoves, WHITE, BLACK, PASS, KEEP };

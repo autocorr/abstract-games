@@ -179,6 +179,8 @@ const FILES = [
   "games/match-three/rules.js",
   "games/melting-king-chess/game.js",
   "games/melting-king-chess/index.html",
+  "games/meridians/game.js",
+  "games/meridians/index.html",
   "games/moorings/game.js",
   "games/moorings/index.html",
   "games/nucleation/game.js",
