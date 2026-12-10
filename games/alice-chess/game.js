@@ -33,7 +33,7 @@
 import { chessGame, BOARD_SCHEMES } from "../../common/chess/game.js";
 import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 import {
-  WHITE, other, ownerOf, typeOf, attacked, pseudoMoves, castlingMoves, castleOf, playMove, turnedOver, STANDARD, STANDARD_CASTLING,
+  other, ownerOf, typeOf, attacked, pseudoMoves, castlingMoves, castleOf, playMove, turnedOver, STANDARD, STANDARD_CASTLING,
 } from "../../common/chess/rules.js";
 
 export const A = 0, B = 1;

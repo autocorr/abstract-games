@@ -19,33 +19,24 @@ import {
   GOAL, LIMIT, PER_COLUMN, canPlay, cardName, count, go, isOver, isWon, mustGo, newGame, play, randomDeal,
   scoringName,
 } from "./rules.js";
-import { CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS } from "../../common/cards/faces.js";
+import { CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS, SUIT_COLOR_CHOICES } from "../../common/cards/faces.js";
 import { ASPECT, STRIP, cardSvg } from "./cards.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, reducedMotion } from "../../common/ui/page.js";
 
 const ID = "cribbage-solitaire";
 const TITLE = "Cribbage Solitaire";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
 const MAX_CARD_W = 88;
 const MIN_CARD_W = 30;
 const BAR_PX = 44;
 const MOVE_MS = 200;
 const ROWS = (PER_COLUMN - 1) * STRIP + 1;   // a full column's height, in card heights
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   const n = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
   return {
     cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
@@ -56,20 +47,9 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
 export function mountCribbageSolitaire(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let history = [];          // states before each play or new stack
@@ -77,13 +57,7 @@ export function mountCribbageSolitaire(root = document.body) {
   let metrics = null;        // { w, gap, wide } from the last fit
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.table = h("div", { class: "cs-table", onclick: onTableClick });
   ui.note = h("span", { class: "cs-note" });
   ui.go = h("button", { type: "button", class: "btn", onclick: onGo }, "New stack");
@@ -91,7 +65,6 @@ export function mountCribbageSolitaire(root = document.body) {
   ui.count = h("div", { class: "cs-count", "aria-live": "polite" });
   ui.bar = h("div", { class: "cs-bar" }, ui.note, ui.go, ui.undo, ui.count);
   ui.tableWrap = h("div", { class: "board-wrap cs-wrap" }, ui.table, ui.bar);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
 
   const stat = (label, title) => {
     const value = h("span", { class: "cs-stat-value" });
@@ -111,22 +84,16 @@ export function mountCribbageSolitaire(root = document.body) {
       h("button", { class: "btn", onclick: () => start() }, "New game"),
       h("button", { class: "btn", onclick: () => start(s.deal) }, "Restart")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
-      (v) => { settings.cards = v; persist(); renderBoard(); }).node,
-    choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })), settings.suitColors,
-      (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
+        (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+      choiceRow("Suit colors", SUIT_COLOR_CHOICES, settings.suitColors,
+        (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -336,25 +303,9 @@ export function mountCribbageSolitaire(root = document.body) {
 
   // ---- layout: the largest cards that fit ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function measure() {
-    const wide = wideQuery.matches;
-    ui.tableWrap.classList.toggle("frameless", !wide);
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { frameless: true });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return null;
     const gap = Math.round(Math.max(3, Math.min(8, availW / 90)));
     // Five columns, with a double gap before the stack.
@@ -372,10 +323,7 @@ export function mountCribbageSolitaire(root = document.body) {
     if (s) renderBoard();
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   fitTable();
   start();

@@ -41,6 +41,8 @@ export const CARD_STYLES = {
 export const DEFAULT_CARD_STYLE = "classic";
 export const SUIT_COLORS = [2, 4];
 export const DEFAULT_SUIT_COLORS = 2;
+// The suit color choices, for a Setup row.
+export const SUIT_COLOR_CHOICES = SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" }));
 
 const styleOf = (key) => CARD_STYLES[key] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
 

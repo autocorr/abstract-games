@@ -54,6 +54,9 @@ common/
     waste-page.js           mountWasteSolitaire(): the page of a waste-pile solitaire
     waste.css               its styles, linked by each such game's page
     waste-thumbnail.js      its landing-page thumbnail
+    table.js                tableau solitaires (Klondike, FreeCell, Shenzhen, Spider): cardDrag()
+                            to drag cards to a pile, cardRects() and slideCards() to animate moves
+    table.css               their shared styles (tb- classes), linked by each such game's page
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
                             helpers; groups, liberties, side-to-side connection,
@@ -85,7 +88,10 @@ common/
   shell.js                  mount(game): builds the page UI around a Game
   ui/
     dom.js                  h(), svgEl(), collapsible sections with remembered open state
-                            (rememberOpen() for any <details>)
+                            (rememberOpen() for any <details>), readStored() / writeStored()
+    page.js                 gamePage(): the game page's frame (head, board column, gutter, Setup
+                            with Theme, Rules), the room the board has, resize listeners;
+                            used by the shell and the solitaire pages
     settings.js             saved Setup settings (localStorage) and the URL hash
     setup.js                the Setup section (players, AI time, options, colours); segmented
                             buttons for short choice lists, dropdowns for long ones
@@ -598,9 +604,9 @@ A one-player game played against the clock rather than an opponent (Groups)
 does not fit the Game contract: there is no AI, and a wrong guess is a
 counted mistake rather than an illegal move the shell would filter out. Its
 registry entry sets `solitaire: true`, and its page builds its own UI
-instead of calling `mount()`, reusing the game page layout and controls
-(`.page`, `.board-col`, `.gutter`, `.page-head`, `.turn-card`, sections,
-`buildSetup`'s rows). Its module exports `thumbnail(svg)`, which the landing
+instead of calling `mount()`. It still uses the game page's frame,
+`gamePage()` from `common/ui/page.js`, as the shell does: it supplies its
+board, turn card and Setup rows, and sizes its board from `room()`. Its module exports `thumbnail(svg)`, which the landing
 page calls instead of playing seeded moves, and the conformance tests skip
 it; its own tests cover the rules.
 
@@ -610,6 +616,11 @@ cover them, what may go on a King, and whether covered cards
 are dealt face down), its rules text, and `mountWasteSolitaire()`. A game's
 options are Setup rows that set fields of its spec (Golf's `kings`), with
 results kept for each setting.
+
+Klondike, FreeCell, Shenzhen and Spider keep their own rules, layout and
+rendering, but share their interaction (`common/cards/table.js`: tap, drag
+to the nearest pile that takes the cards, slide cards from where they were)
+and styles (`common/cards/table.css`, whose `tb-` classes they all use).
 
 ## Word lists
 

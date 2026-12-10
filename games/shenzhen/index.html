@@ -7,67 +7,31 @@
 <meta name="color-scheme" content="dark light">
 <link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/cards/table.css">
 <link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
 <script src="../../common/theme-init.js"></script>
 <style>
-  /* The table: the free cells, the Dragon buttons, the Flower's place and
-     the foundations, the eight columns, then a bar with the deal number and
-     Undo. page.js sets the card width, the gap and the column height. */
-  .sz-wrap { width: auto; display: flex; flex-direction: column; gap: var(--sz-gap, 6px); touch-action: manipulation; }
-  .sz-top, .sz-table {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(8, var(--sz-w, 60px));
-    gap: var(--sz-gap, 6px);
-  }
-  .sz-top { margin-bottom: calc(var(--sz-gap, 6px) * 1.5); }
-  .sz-table { height: var(--sz-col-h, 400px); }
-  .sz-col, .sz-pile { position: relative; border-radius: calc(var(--sz-w, 60px) * 0.083); }
-  .sz-col { height: 100%; }
-  .sz-pile { width: var(--sz-w, 60px); aspect-ratio: 3 / 5; }
-  .sz-col.sz-over, .sz-pile.sz-over { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .sz-card {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-    width: var(--sz-w, 60px);
-    aspect-ratio: 3 / 5;
-    padding: 0;
-    border: 0;
-    background: none;
-    border-radius: calc(var(--sz-w, 60px) * 0.083);
-    font: inherit;
-    color: inherit;
-  }
-  button.sz-card { cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-  .sz-face { display: block; width: 100%; height: 100%; border-radius: calc(var(--sz-w, 60px) * 0.083); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+  /* The table (common/cards/table.css): the free cells, the Dragon buttons,
+     the Flower's place and the foundations, the eight columns, then a bar
+     with the deal number and Undo. Shenzhen's cards are 3:5. */
+  :root { --tb-aspect: 3 / 5; --tb-round: 0.083; }
+  .tb-top, .tb-table { grid-template-columns: repeat(8, var(--tb-w, 60px)); }
   /* Only a pile's top card casts a shadow, or the pile darkens. */
-  .sz-pile .sz-card:not(:last-child) .sz-face { box-shadow: none; }
-  .sz-lifted { visibility: hidden; }
-  .sz-slot {
-    box-sizing: border-box;
-    width: var(--sz-w, 60px);
-    aspect-ratio: 3 / 5;
-    border: 2px dashed var(--line-strong);
-    border-radius: calc(var(--sz-w, 60px) * 0.083);
-  }
-  .sz-home { border-style: solid; color: var(--line-strong); }
-  .sz-mark { display: block; width: 100%; height: 100%; }
+  .tb-pile .tb-card:not(:last-child) .tb-face { box-shadow: none; }
 
   /* The Dragon buttons, one above another between the free cells and the
      Flower's place: lit when their Dragons can be collected, faded once
      they are. */
-  .sz-dragons {
+  .tb-dragons {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-evenly;
-    width: var(--sz-w, 60px);
+    width: var(--tb-w, 60px);
     aspect-ratio: 3 / 5;
   }
-  .sz-dragon {
-    width: calc(var(--sz-w, 60px) * 0.52);
+  .tb-dragon {
+    width: calc(var(--tb-w, 60px) * 0.52);
     aspect-ratio: 1;
     padding: 6%;
     border: 2px solid var(--line-strong);
@@ -76,44 +40,20 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .sz-dragon:disabled { cursor: default; opacity: 0.45; }
-  .sz-dragon.done { opacity: 0.2; }
-  .sz-dragon.ready {
+  .tb-dragon:disabled { cursor: default; opacity: 0.45; }
+  .tb-dragon.done { opacity: 0.2; }
+  .tb-dragon.ready {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 12px var(--accent);
   }
-  .sz-sign { display: block; width: 100%; height: 100%; }
+  .tb-sign { display: block; width: 100%; height: 100%; }
   /* On a phone: the game's name, 深圳, in the buttons' place, and the
      buttons in a row in the bar. */
-  .sz-name { display: block; width: var(--sz-w, 60px); aspect-ratio: 3 / 5; color: var(--text-dim); opacity: 0.55; }
-  .sz-bar-end { display: flex; align-items: center; gap: var(--space-3); }
-  .sz-bar-dragons:empty { display: none; }
-  .sz-bar-dragons .sz-dragons { flex-direction: row; gap: var(--space-2); width: auto; aspect-ratio: auto; }
-  .sz-bar-dragons .sz-dragon { width: 36px; padding: 4px; }
-
-  .sz-win {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    font-size: 22px;
-  }
-
-  .sz-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sz-gap, 6px); }
-  .sz-deal { font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-
-  .sz-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
-  .sz-drag { position: fixed; width: var(--sz-w, 60px); }
-  .sz-drag .sz-card { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); }
-
-  .sz-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
-  .sz-stat { display: flex; flex-direction: column; gap: 2px; }
-  .sz-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
-  .sz-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .sz-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .tb-name { display: block; width: var(--tb-w, 60px); aspect-ratio: 3 / 5; color: var(--text-dim); opacity: 0.55; }
+  .tb-bar-end { display: flex; align-items: center; gap: var(--space-3); }
+  .tb-bar-dragons:empty { display: none; }
+  .tb-bar-dragons .tb-dragons { flex-direction: row; gap: var(--space-2); width: auto; aspect-ratio: auto; }
+  .tb-bar-dragons .tb-dragon { width: 36px; padding: 4px; }
 </style>
 </head>
 <body>

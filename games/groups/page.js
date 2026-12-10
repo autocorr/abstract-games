@@ -6,15 +6,13 @@
 
 import { DECKS, FEATURES, TABLE_SIZE, dealMore, feature, isGroup, isOver, newGame, pick } from "./rules.js";
 import { SCHEMES, DEFAULT_SCHEME, MIDDLE_FILLS, DEFAULT_MIDDLE, cardSvg } from "./cards.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, plural } from "../../common/ui/page.js";
 
 const ID = "groups";
 const TITLE = "Groups";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
 const NARROW_RESERVE_PX = 110;
 const MAX_CARD_W = 210;
 const FOUND_MS = 380;    // how long a found group shows before it is taken
@@ -24,12 +22,7 @@ const WRONG_MS = 520;    // how long a wrong pick shakes before it clears
 // auto-deal), saved in localStorage ----
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   return {
     deck: stored.deck in DECKS ? stored.deck : "full",
     autoDeal: stored.autoDeal === "on" ? "on" : "off",
@@ -37,14 +30,6 @@ function loadSettings() {
     middle: stored.middle in MIDDLE_FILLS ? stored.middle : DEFAULT_MIDDLE,
     best: stored.best && typeof stored.best === "object" ? stored.best : {},
   };
-}
-
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
 }
 
 // m:ss, or h:mm:ss past an hour; with tenths when `tenths`.
@@ -68,16 +53,12 @@ function whyNot(cards) {
   return `Not a group: the ${list} are neither all the same nor all different.`;
 }
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // ---- mount ----
 
 export function mountGroups(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let selected = [];         // slots picked so far
@@ -96,18 +77,11 @@ export function mountGroups(root = document.body) {
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.table = h("div", { class: "g-table", role: "group", "aria-label": "Cards on the table" });
   ui.resume = h("button", { class: "btn primary", onclick: () => setPaused(false) }, "Resume");
   ui.pauseCover = h("div", { class: "g-cover", hidden: true }, h("p", {}, "Paused"), ui.resume);
   ui.tableWrap = h("div", { class: "board-wrap g-wrap" }, ui.table, ui.pauseCover);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "g-stat-value" });
@@ -126,26 +100,20 @@ export function mountGroups(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, ui.deal, ui.pause, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Deck", Object.entries(DECKS).map(([value, d]) => ({ value, label: d.name })), settings.deck,
-      (v) => { settings.deck = v; persist(); start(); }).node,
-    choiceRow("Auto-deal", [{ value: "on", label: "On" }, { value: "off", label: "Off" }], settings.autoDeal,
-      (v) => { settings.autoDeal = v; persist(); start(); }).node,
-    choiceRow("Colors", Object.entries(SCHEMES).map(([value, sc]) => ({ value, label: sc.name })), settings.scheme,
-      (v) => { settings.scheme = v; persist(); renderTable(); }).node,
-    choiceRow("Middle fill", Object.entries(MIDDLE_FILLS).map(([value, label]) => ({ value, label })), settings.middle,
-      (v) => { settings.middle = v; persist(); renderTable(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Deck", namedChoices(DECKS), settings.deck,
+        (v) => { settings.deck = v; persist(); start(); }).node,
+      choiceRow("Auto-deal", [{ value: "on", label: "On" }, { value: "off", label: "Off" }], settings.autoDeal,
+        (v) => { settings.autoDeal = v; persist(); start(); }).node,
+      choiceRow("Colors", namedChoices(SCHEMES), settings.scheme,
+        (v) => { settings.scheme = v; persist(); renderTable(); }).node,
+      choiceRow("Middle fill", Object.entries(MIDDLE_FILLS).map(([value, label]) => ({ value, label })), settings.middle,
+        (v) => { settings.middle = v; persist(); renderTable(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -328,25 +296,10 @@ export function mountGroups(root = document.body) {
 
   // ---- layout: the largest cards that fit, in three rows or three columns ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function fitTable() {
     if (!s) return;
-    const wide = wideQuery.matches;
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { reserve: NARROW_RESERVE_PX });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return;
 
     const gap = Math.max(6, Math.min(12, availW / 60));
@@ -362,10 +315,7 @@ export function mountGroups(root = document.body) {
     ui.table.style.setProperty("--g-lines", String(Math.ceil(s.table.length / 3)));
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   start();
 

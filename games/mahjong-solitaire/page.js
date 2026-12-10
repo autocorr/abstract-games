@@ -12,27 +12,19 @@ import {
   tilesLeft,
 } from "./rules.js";
 import { DEFAULT_TILE_STYLE, TILE_STYLES, drawOrder, extent, tileNode } from "./tiles.js";
-import { h, section, svgEl } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, svgEl, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, reducedMotion } from "../../common/ui/page.js";
 
 const ID = "mahjong-solitaire";
 const TITLE = "Mahjong Solitaire";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
 const REMOVE_MS = 220;
 
 const ON_OFF = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   const wins = {};
   for (const key of Object.keys(LAYOUTS)) wins[key] = Number.isFinite(stored.wins?.[key]) ? stored.wins[key] : 0;
   return {
@@ -44,22 +36,10 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function mountMahjong(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;          // the rules state
   let history = [];      // states before each pair taken off or shuffle
@@ -68,20 +48,13 @@ export function mountMahjong(root = document.body) {
   let message = "";
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.svg = svgEl("svg", { class: "mj-board", role: "group", "aria-label": "The tiles" });
   ui.svg.addEventListener("click", onBoardClick);
   ui.win = h("div", { class: "mj-win", hidden: true },
     h("b", {}, "You win!"),
     h("button", { class: "btn primary", onclick: () => start() }, "New game"));
   ui.boardWrap = h("div", { class: "board-wrap mj-wrap" }, ui.svg, ui.win);
-  ui.boardCol = h("main", { class: "board-col" }, ui.boardWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "mj-stat-value" });
@@ -101,26 +74,20 @@ export function mountMahjong(root = document.body) {
     h("div", { class: "turn-buttons" }, ui.undo, ui.hint, ui.shuffle,
       h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Layout", Object.entries(LAYOUTS).map(([value, l]) => ({ value, label: l.name })), settings.layout,
-      (v) => { settings.layout = v; persist(); start(); }).node,
-    choiceRow("Tiles", Object.entries(TILE_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.tiles,
-      (v) => { settings.tiles = v; persist(); renderBoard(); }).node,
-    choiceRow("Indices", ON_OFF, settings.indices,
-      (v) => { settings.indices = v; persist(); renderBoard(); }).node,
-    choiceRow("Shade blocked", ON_OFF, settings.shade,
-      (v) => { settings.shade = v; persist(); renderBoard(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.boardWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Layout", namedChoices(LAYOUTS), settings.layout,
+        (v) => { settings.layout = v; persist(); start(); }).node,
+      choiceRow("Tiles", namedChoices(TILE_STYLES), settings.tiles,
+        (v) => { settings.tiles = v; persist(); renderBoard(); }).node,
+      choiceRow("Indices", ON_OFF, settings.indices,
+        (v) => { settings.indices = v; persist(); renderBoard(); }).node,
+      choiceRow("Shade blocked", ON_OFF, settings.shade,
+        (v) => { settings.shade = v; persist(); renderBoard(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -281,28 +248,13 @@ export function mountMahjong(root = document.body) {
 
   // ---- layout: the largest pile that fits ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
   let lastFit = "";
 
   function fit(force = false) {
     const box = ui.svg.viewBox.baseVal;
     if (!box || !box.width) return;
-    const wide = wideQuery.matches;
-    ui.boardWrap.classList.toggle("frameless", !wide);
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.boardWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.boardWrap, { frameless: true });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return;
     const scale = Math.min(availW / box.width, Math.max(availH, availW * 0.5) / box.height);
     const w = Math.floor(box.width * scale);
@@ -315,10 +267,7 @@ export function mountMahjong(root = document.body) {
   }
 
   const refit = () => fit();
-  window.addEventListener("resize", refit);
-  window.addEventListener("orientationchange", refit);
-  wideQuery.addEventListener("change", refit);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(refit).observe(root);
+  frame.onResize(refit);
 
   start();
 

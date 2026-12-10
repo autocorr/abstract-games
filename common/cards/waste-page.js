@@ -16,29 +16,19 @@
 import {
   canDraw, canPlay, cardName, cardsLeft, draw, isFree, isOver, isWon, last, newGame, play, randomDeal,
 } from "./waste.js";
-import { ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS, cardSvg } from "./faces.js";
-import { h, section } from "../ui/dom.js";
-import { choiceRow } from "../ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../theme.js";
-import { games } from "../../games.js";
+import { ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, SUIT_COLORS, SUIT_COLOR_CHOICES, cardSvg } from "./faces.js";
+import { h, readStored, writeStored } from "../ui/dom.js";
+import { choiceRow, namedChoices } from "../ui/setup.js";
+import { gamePage, reducedMotion } from "../ui/page.js";
 
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
 const MAX_CARD_W = 110;
 const MIN_CARD_W = 24;
 const MOVE_MS = 200;
 const STOCK_FAN = 0.035;       // the step between stock cards, in card widths
 const STOCK_SHOWN = 8;         // the most stock cards drawn
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 function loadSettings(key, options) {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(key)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(key);
   const count = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
   const stats = {};
   for (const [k, v] of Object.entries(stored.stats ?? {})) {
@@ -57,14 +47,6 @@ function loadSettings(key, options) {
   };
 }
 
-function saveSettings(key, settings) {
-  try {
-    localStorage.setItem(key, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
 // Mount the page of the game with registry id `id`, title `title` and rules
 // `spec` (see waste.js). Each of `options` ({ key, label, choices: [{ value,
 // label }], value }, `value` the default) is a Setup row whose choice sets
@@ -80,10 +62,7 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
     settings.stats[key] ??= { wins: 0, played: 0, best: null };
     return settings.stats[key];
   };
-  const persist = () => saveSettings(storageKey, settings);
-  const entry = games.find((g) => g.id === id);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(storageKey, settings);
   const cols = Math.max(...spec.slots.map((p) => p.x)) + 1;
   const rows = Math.max(...spec.slots.map((p) => p.y)) + 1;
   // Draw lower cards first, so the cards on them lie on top.
@@ -95,13 +74,7 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
   let metrics = null;        // { w, gap, wide } from the last fit
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, title),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.layout = h("div", { class: "ws-layout", onclick: onLayoutClick });
   ui.stock = h("button", { type: "button", class: "ws-pile ws-stock", onclick: onDraw });
   ui.waste = h("div", { class: "ws-pile ws-waste", "aria-live": "polite" });
@@ -109,7 +82,6 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
   ui.undo = h("button", { type: "button", class: "btn", onclick: onUndo }, "Undo");
   ui.bar = h("div", { class: "ws-bar" }, ui.stock, ui.waste, ui.note, ui.undo);
   ui.tableWrap = h("div", { class: "board-wrap ws-wrap" }, ui.layout, ui.bar);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "ws-stat-value" });
@@ -130,28 +102,22 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
       h("button", { class: "btn", onclick: () => start() }, "New game"),
       h("button", { class: "btn", onclick: () => start(s.deal) }, "Restart")));
 
-  const setupNode = h("div", { class: "setup" },
-    ...options.map((o) => choiceRow(o.label, o.choices, settings.options[o.key], (v) => {
-      settings.options[o.key] = o.choices.find((c) => String(c.value) === v)?.value ?? o.value;
-      persist();
-      spec = specOf();
-      start();
-    }).node),
-    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
-      (v) => { settings.cards = v; persist(); renderBoard(); }).node,
-    choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })), settings.suitColors,
-      (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id, title, root, board: ui.tableWrap, turnCard: ui.turnCard,
+    setupRows: [
+      ...options.map((o) => choiceRow(o.label, o.choices, settings.options[o.key], (v) => {
+        settings.options[o.key] = o.choices.find((c) => String(c.value) === v)?.value ?? o.value;
+        persist();
+        spec = specOf();
+        start();
+      }).node),
+      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
+        (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+      choiceRow("Suit colors", SUIT_COLOR_CHOICES, settings.suitColors,
+        (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -329,25 +295,9 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
 
   // ---- layout: the largest cards that fit ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function measure() {
-    const wide = wideQuery.matches;
-    ui.tableWrap.classList.toggle("frameless", !wide);
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { frameless: true });
+    const availH = Math.floor(roomH);
     if (availW <= 0 || availH <= 0) return null;
     const gap = Math.round(Math.max(3, Math.min(10, availW / 90)));
     const byW = (availW - (cols - 1) * gap) / cols;
@@ -365,10 +315,7 @@ export function mountWasteSolitaire({ id, title, spec: baseSpec, options = [] },
     if (s) renderBoard();
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   fitTable();
   start();

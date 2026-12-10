@@ -10,16 +10,13 @@
 
 import { MODES, KIND_COUNTS, DEFAULT_KINDS, DEFAULT_MODE, SIZE, adjacent, canSwap, colOf, endGame, findMoves, newGame, rowOf, swap } from "./rules.js";
 import { pieceName, pieceSvg } from "./pieces.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage, reducedMotion } from "../../common/ui/page.js";
 
 const ID = "match-three";
 const TITLE = "Match Three";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;   // below the board on a phone, so the turn card peeks up
 const MAX_BOARD_PX = 640;
 const DRAG_FRACTION = 0.3;      // how far, in cells, a press moves before it is a swap
 const SWAP_MS = 170;
@@ -30,12 +27,7 @@ const SHUFFLE_MS = 450;
 const POP_MS = 800;
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   return {
     mode: stored.mode in MODES ? stored.mode : DEFAULT_MODE,
     kinds: KIND_COUNTS.includes(stored.kinds) ? stored.kinds : DEFAULT_KINDS,
@@ -43,15 +35,6 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const at = (r, c) => r * SIZE + c;
 const formatTime = (ms) => {
@@ -64,10 +47,7 @@ const CASCADE_WORDS = ["", "", "Double", "Triple", "Quadruple"];
 
 export function mountMatch3(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let history = [];          // states before each swap, for Undo
@@ -92,13 +72,7 @@ export function mountMatch3(root = document.body) {
   const ms = (n) => (reducedMotion() ? 0 : n);
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
   ui.cursor = h("div", { class: "m3-cursor", "aria-hidden": "true" });
   ui.board = h("div", {
     class: "m3-board", tabindex: "0", role: "application",
@@ -114,7 +88,6 @@ export function mountMatch3(root = document.body) {
   ui.endCover = h("div", { class: "m3-cover m3-end", hidden: true }, ui.endTitle, ui.endScore,
     h("button", { class: "btn primary", onclick: () => start() }, "New game"));
   ui.boardWrap = h("div", { class: "board-wrap m3-wrap" }, ui.board, ui.pauseCover, ui.endCover);
-  ui.boardCol = h("main", { class: "board-col" }, ui.boardWrap);
 
   const stat = (label) => {
     const value = h("span", { class: "m3-stat-value" });
@@ -133,22 +106,16 @@ export function mountMatch3(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, ui.hint, ui.undo, ui.pause, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Mode", Object.entries(MODES).map(([value, m]) => ({ value, label: m.name })), settings.mode,
-      (v) => { settings.mode = v; persist(); start(); }).node,
-    choiceRow("Kinds", KIND_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.kinds,
-      (v) => { settings.kinds = Number(v); persist(); start(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.boardWrap, turnCard: ui.turnCard,
+    setupRows: [
+      choiceRow("Mode", namedChoices(MODES), settings.mode,
+        (v) => { settings.mode = v; persist(); start(); }).node,
+      choiceRow("Kinds", KIND_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.kinds,
+        (v) => { settings.kinds = Number(v); persist(); start(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -538,32 +505,14 @@ export function mountMatch3(root = document.body) {
 
   // ---- layout: the largest square board that fits ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function fitBoard() {
-    const wide = wideQuery.matches;
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.boardWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
-    const availH = Math.floor(vh - top - chromeY - below);
+    const { wide, w: availW, h: roomH } = frame.room(ui.boardWrap);
+    const availH = Math.floor(roomH);
     const side = Math.floor(Math.min(MAX_BOARD_PX, availW, Math.max(availH, 200)) / SIZE) * SIZE;
     if (side > 0) ui.board.style.setProperty("--m3-side", `${side}px`);
   }
 
-  window.addEventListener("resize", fitBoard);
-  window.addEventListener("orientationchange", fitBoard);
-  wideQuery.addEventListener("change", fitBoard);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitBoard).observe(root);
+  frame.onResize(fitBoard);
 
   start();
   fitBoard();

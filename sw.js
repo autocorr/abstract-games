@@ -18,6 +18,8 @@ const FILES = [
   "common/board/hex.js",
   "common/board/square.js",
   "common/cards/faces.js",
+  "common/cards/table.css",
+  "common/cards/table.js",
   "common/cards/waste-page.js",
   "common/cards/waste-thumbnail.js",
   "common/cards/waste.css",

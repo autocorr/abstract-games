@@ -4,11 +4,11 @@
 import { BACK_STRIP, CARD_H, CARD_W, INDEX_STRIP, cardBack, cardFace, cardSvg as drawCard, suitSvg as drawSuit } from "../../common/cards/faces.js";
 
 export {
-  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS,
+  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES,
 } from "../../common/cards/faces.js";
 
-export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "kl-face");
-export const suitSvg = (s) => drawSuit(s, "kl-mark");
+export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "tb-face");
+export const suitSvg = (s) => drawSuit(s, "tb-mark");
 
 // The landing-page thumbnail: the stock and the waste over four columns,
 // face-down cards under sequences.

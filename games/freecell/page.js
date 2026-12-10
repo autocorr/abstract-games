@@ -16,31 +16,23 @@ import {
   move, newGame, randomDeal, runStart, targets,
 } from "./rules.js";
 import {
-  ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, cardSvg, suitSvg,
+  ASPECT, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES, cardSvg, suitSvg,
 } from "./cards.js";
-import { h, section } from "../../common/ui/dom.js";
-import { choiceRow } from "../../common/ui/setup.js";
-import { THEMES, loadTheme, setTheme } from "../../common/theme.js";
-import { games } from "../../games.js";
+import { h, readStored, writeStored } from "../../common/ui/dom.js";
+import { choiceRow, namedChoices } from "../../common/ui/setup.js";
+import { gamePage } from "../../common/ui/page.js";
+import { cardDrag, cardRects, slideCards, shake } from "../../common/cards/table.js";
 
 const ID = "freecell";
 const TITLE = "FreeCell";
 const STORAGE_KEY = `abstract-games:${ID}`;
-const WIDE_QUERY = "(orientation: landscape) and (min-width: 560px), (min-width: 1000px)";
-const NARROW_RESERVE_PX = 64;  // below the board on a phone, so the turn card peeks up
 const MAX_CARD_W = 110;
 const MIN_CARD_W = 28;
-const DRAG_PX = 8;             // how far a press moves before it is a drag
 const MOVE_MS = 190;
 const AUTO_STAGGER_MS = 70;
 
 function loadSettings() {
-  let stored = {};
-  try {
-    stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    // Storage disabled or unreadable: start from the defaults.
-  }
+  const stored = readStored(STORAGE_KEY);
   return {
     cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
     suitColors: SUIT_COLORS.includes(stored.suitColors) ? stored.suitColors : DEFAULT_SUIT_COLORS,
@@ -49,54 +41,33 @@ function loadSettings() {
   };
 }
 
-function saveSettings(settings) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Private browsing or storage disabled: settings just won't persist.
-  }
-}
-
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const samePlace = (a, b) => a.pile === b.pile && a.i === b.i;
 
 // ---- mount ----
 
 export function mountFreeCell(root = document.body) {
   const settings = loadSettings();
-  const persist = () => saveSettings(settings);
-  const entry = games.find((g) => g.id === ID);
-  const blurb = entry?.blurb ?? "";
-  const wideQuery = window.matchMedia(WIDE_QUERY);
+  const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
   let history = [];          // states before each move
   let cycle = null;          // the last tap's move: { id, from, order, k, depth }
-  let drag = null;           // a press on a card: { from, x, y, ... } and, once moving, its layer
-  let suppressClickUntil = 0;
   let metrics = null;        // { w, gap, maxColH, wide } from the last fit
 
   // ---- DOM ----
-  root.classList.add("game");
   const ui = {};
-  ui.head = h("header", { class: "page-head" },
-    h("a", { class: "back", href: new URL("../../", location.href).pathname }, "← Games"),
-    h("h1", { class: "title" }, TITLE),
-    blurb ? h("p", { class: "blurb" }, blurb) : null);
-
-  ui.top = h("div", { class: "fc-top" });
-  ui.table = h("div", { class: "fc-table" });
-  ui.dealNo = h("span", { class: "fc-deal" });
+  ui.top = h("div", { class: "tb-top" });
+  ui.table = h("div", { class: "tb-table" });
+  ui.dealNo = h("span", { class: "tb-deal" });
   ui.undo = h("button", { type: "button", class: "btn", onclick: onUndo }, "Undo");
-  ui.bar = h("div", { class: "fc-bar" }, ui.dealNo, ui.undo);
-  ui.tableWrap = h("div", { class: "board-wrap fc-wrap", onclick: onClick, onpointerdown: onPointerDown },
+  ui.bar = h("div", { class: "tb-bar" }, ui.dealNo, ui.undo);
+  ui.tableWrap = h("div", { class: "board-wrap tb-wrap", onclick: onClick, onpointerdown: (e) => drag.pointerDown(e) },
     ui.top, ui.table, ui.bar);
-  ui.boardCol = h("main", { class: "board-col" }, ui.tableWrap);
-  ui.layer = h("div", { class: "fc-layer", "aria-hidden": "true" });
+  ui.layer = h("div", { class: "tb-layer", "aria-hidden": "true" });
 
   const stat = (label) => {
-    const value = h("span", { class: "fc-stat-value" });
-    return { node: h("div", { class: "fc-stat" }, h("span", { class: "fc-stat-label" }, label), value), value };
+    const value = h("span", { class: "tb-stat-value" });
+    return { node: h("div", { class: "tb-stat" }, h("span", { class: "tb-stat-label" }, label), value), value };
   };
   ui.home = stat("Home");
   ui.moves = stat("Moves");
@@ -105,28 +76,22 @@ export function mountFreeCell(root = document.body) {
   ui.best.node.title = "Fewest moves in a win";
   ui.status = h("div", { class: "status", "aria-live": "polite" });
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Game" },
-    h("div", { class: "fc-stats" }, ui.home.node, ui.moves.node, ui.wins.node, ui.best.node),
+    h("div", { class: "tb-stats" }, ui.home.node, ui.moves.node, ui.wins.node, ui.best.node),
     ui.status,
     h("div", { class: "turn-buttons" },
       h("button", { class: "btn", onclick: () => start() }, "New game"),
       h("button", { class: "btn", onclick: () => start(s.deal) }, "Restart")));
 
-  const setupNode = h("div", { class: "setup" },
-    choiceRow("Cards", Object.entries(CARD_STYLES).map(([value, st]) => ({ value, label: st.name })), settings.cards,
-      (v) => { settings.cards = v; persist(); renderBoard(); }).node,
-    choiceRow("Suit colors", SUIT_COLORS.map((n) => ({ value: n, label: n === 2 ? "Two" : "Four" })),
-      settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
-    choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
-  const rulesTemplate = document.getElementById("rules");
-  ui.rules = section("rules", "Rules", [
-    blurb ? h("p", { class: "rules-blurb" }, blurb) : null,
-    rulesTemplate ? h("div", { class: "rules" }, rulesTemplate.content.cloneNode(true)) : null,
-  ]);
-
-  ui.gutter = h("aside", { class: "gutter" }, ui.head, ui.turnCard, ui.setup, ui.rules);
-  ui.page = h("div", { class: "page" }, ui.boardCol, ui.gutter);
-  root.append(ui.page, ui.layer);
+  const frame = gamePage({
+    id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard, after: [ui.layer],
+    setupRows: [
+      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
+        (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+      choiceRow("Suit colors", SUIT_COLOR_CHOICES,
+        settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
+    ],
+  });
+  Object.assign(ui, frame.ui);
 
   // ---- play ----
 
@@ -134,7 +99,7 @@ export function mountFreeCell(root = document.body) {
     s = newGame(deal);
     history = [];
     cycle = null;
-    cancelDrag();
+    drag.cancel();
     const snap = metrics ? snapshot() : null;
     render();
     if (snap) animate(snap, []);
@@ -212,7 +177,7 @@ export function mountFreeCell(root = document.body) {
   }
 
   function onClick(e) {
-    if (performance.now() < suppressClickUntil) return;
+    if (drag.clickSuppressed()) return;
     const el = e.target.closest("[data-id]");
     if (!el) return;
     const from = placeOf(el);
@@ -236,168 +201,62 @@ export function mountFreeCell(root = document.body) {
 
   // ---- dragging ----
 
-  function onPointerDown(e) {
-    if (s.won || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
-    const el = e.target.closest("[data-id]");
-    if (!el) return;
-    const from = placeOf(el);
-    if (!from || !canLift(s, from)) return;
-    drag = { from, x: e.clientX, y: e.clientY, pointerId: e.pointerId, moving: false };
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerCancel);
-  }
-
-  function piles() {
-    return [...ui.tableWrap.querySelectorAll("[data-pile]")];
-  }
-
-  function beginDrag() {
-    const els = cardEls(drag.from);
-    const first = els[0].getBoundingClientRect();
-    drag.moving = true;
-    drag.group = h("div", { class: "fc-drag" });
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      const clone = el.cloneNode(true);
-      clone.style.left = `${r.left - first.left}px`;
-      clone.style.top = `${r.top - first.top}px`;
-      drag.group.append(clone);
-      el.classList.add("fc-lifted");
-    }
-    drag.group.style.left = `${first.left}px`;
-    drag.group.style.top = `${first.top}px`;
-    drag.offsetX = drag.x - first.left;
-    drag.offsetY = drag.y - first.top;
-    drag.piles = piles().map((el) => ({ el, rect: el.getBoundingClientRect() }));
-    ui.layer.append(drag.group);
-    cycle = null;
-  }
-
-  // Where the dragged cards would go: the pile nearest the middle of their
-  // first card, if it is close, made a legal place (a foundation means the
-  // cards' own foundation, a full free cell an empty one).
-  function dropTarget(clientX, clientY) {
-    const w = metrics?.w ?? 0;
-    const mx = clientX - drag.offsetX + w / 2;
-    const my = clientY - drag.offsetY + (w * ASPECT) / 2;
-    let best = null;
-    let dist = Infinity;
-    for (const p of drag.piles) {
-      const { rect: r } = p;
-      const dx = mx < r.left ? r.left - mx : mx > r.right ? mx - r.right : 0;
-      const dy = my < r.top ? r.top - my : my > r.bottom ? my - r.bottom : 0;
-      const d = Math.hypot(dx, dy);
-      if (d < dist) { dist = d; best = p; }
-    }
-    if (!best || dist > w * 0.75) return null;
-    const pile = best.el.dataset.pile;
-    const i = Number(best.el.dataset.i);
-    const card = cardsAt(s, drag.from)[0];
-    let to = { pile, i };
-    if (pile === "home") to = { pile, i: homeOf(card) };
-    if (pile === "cell" && s.cells[i]) {
-      const free = s.cells.findIndex((c) => !c);
-      if (free >= 0) to = { pile, i: free };
-    }
-    return canMove(s, drag.from, to) ? to : null;
-  }
-
-  function onPointerMove(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    if (!drag.moving) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
-      beginDrag();
-    }
-    e.preventDefault();
-    drag.group.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px)`;
-    const to = dropTarget(e.clientX, e.clientY);
-    for (const { el } of drag.piles) {
-      el.classList.toggle("fc-over", !!to && el.dataset.pile === to.pile && Number(el.dataset.i) === to.i);
-    }
-  }
-
-  function onPointerUp(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const d = drag;
-    if (!d.moving) {
-      stopListening();
-      drag = null;
-      return;   // a tap: the click that follows handles it
-    }
-    suppressClickUntil = performance.now() + 400;
-    const to = dropTarget(e.clientX, e.clientY);
-    if (to && !samePlace(to, d.from)) {
-      step(d.from, to);
-    } else {
-      const snap = snapshot();
-      render();
-      animate(snap, []);
-    }
-    cancelDrag();
-  }
-
-  function onPointerCancel(e) {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    cancelDrag();
-    render();
-  }
-
-  function stopListening() {
-    window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("pointerup", onPointerUp);
-    window.removeEventListener("pointercancel", onPointerCancel);
-  }
-
-  function cancelDrag() {
-    stopListening();
-    drag?.group?.remove();
-    drag = null;
-  }
+  // The pile nearest the dragged cards, made a legal place (a foundation means
+  // the cards' own foundation, a full free cell an empty one).
+  const drag = cardDrag({
+    layer: ui.layer, prefix: "tb",
+    start(e) {
+      if (s.won) return null;
+      const el = e.target.closest("[data-id]");
+      const from = el && placeOf(el);
+      return from && canLift(s, from) ? from : null;
+    },
+    cards: cardEls,
+    piles: () => [...ui.tableWrap.querySelectorAll("[data-pile]")],
+    size: () => [metrics?.w ?? 0, (metrics?.w ?? 0) * ASPECT],
+    target(from, el) {
+      const pile = el.dataset.pile;
+      const i = Number(el.dataset.i);
+      const card = cardsAt(s, from)[0];
+      let to = { pile, i };
+      if (pile === "home") to = { pile, i: homeOf(card) };
+      if (pile === "cell" && s.cells[i]) {
+        const free = s.cells.findIndex((c) => !c);
+        if (free >= 0) to = { pile, i: free };
+      }
+      return canMove(s, from, to) ? to : null;
+    },
+    pileOf: (to) => ui.tableWrap.querySelector(`[data-pile="${to.pile}"][data-i="${to.i}"]`),
+    onBegin: () => { cycle = null; },
+    onDrop(from, to) {
+      if (to && !samePlace(to, from)) {
+        step(from, to);
+      } else {
+        const snap = snapshot();
+        render();
+        animate(snap, []);
+      }
+    },
+    onCancel: render,
+  });
 
   // ---- animation ----
 
   // Where every card is drawn now (a card being dragged where it is held).
-  function snapshot() {
-    const rects = new Map();
-    for (const el of ui.tableWrap.querySelectorAll("[data-id]")) rects.set(el.dataset.id, el.getBoundingClientRect());
-    if (drag?.group) {
-      for (const el of drag.group.querySelectorAll("[data-id]")) rects.set(el.dataset.id, el.getBoundingClientRect());
-    }
-    return { rects };
-  }
+  const snapshot = () => ({ rects: cardRects(ui.tableWrap, drag.group) });
 
   // Slide each card from where `snap` saw it to where it is now. The cards
   // in `auto` (played home by themselves) go one after another, after the
   // move.
   function animate(snap, auto) {
-    if (reducedMotion()) return;
     const order = new Map(auto.map((c, k) => [String(c.id), k]));
-    for (const el of ui.tableWrap.querySelectorAll("[data-id]")) {
-      const id = el.dataset.id;
-      const from = snap.rects.get(id);
-      if (!from) continue;
-      const to = el.getBoundingClientRect();
-      const dx = from.left - to.left;
-      const dy = from.top - to.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-      const k = order.get(id);
-      const delay = k === undefined ? 0 : MOVE_MS * 0.7 + k * AUTO_STAGGER_MS;
-      el.style.zIndex = k === undefined ? "60" : String(70 + k);
-      const a = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-        { duration: MOVE_MS, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" });
-      a.onfinish = () => { el.style.zIndex = ""; };
-    }
-  }
-
-  function shake(els) {
-    if (reducedMotion()) return;
-    for (const el of els) {
-      el.animate([
-        { transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" },
-        { transform: "translateX(-3px)" }, { transform: "translateX(0)" },
-      ], { duration: 260 });
-    }
+    slideCards(ui.tableWrap, snap.rects, {
+      duration: MOVE_MS,
+      timing(id) {
+        const k = order.get(id);
+        return k === undefined ? {} : { delay: MOVE_MS * 0.7 + k * AUTO_STAGGER_MS, z: String(70 + k) };
+      },
+    });
   }
 
   // ---- rendering ----
@@ -422,17 +281,17 @@ export function mountFreeCell(root = document.body) {
 
   function cardNode(card, attrs, lift) {
     return lift
-      ? h("button", { type: "button", class: "fc-card lift", "data-id": card.id, "aria-label": `Move the ${cardName(card)}`, ...attrs },
+      ? h("button", { type: "button", class: "tb-card lift", "data-id": card.id, "aria-label": `Move the ${cardName(card)}`, ...attrs },
         face(card))
-      : h("div", { class: "fc-card", "data-id": card.id, ...attrs }, face(card));
+      : h("div", { class: "tb-card", "data-id": card.id, ...attrs }, face(card));
   }
 
   function columnNode(i, colH) {
     const col = s.columns[i];
     const cardH = metrics.w * ASPECT;
-    const node = h("div", { class: "fc-col", "data-pile": "col", "data-i": i, "aria-label": columnLabel(i) });
+    const node = h("div", { class: "tb-col", "data-pile": "col", "data-i": i, "aria-label": columnLabel(i) });
     if (!col.length) {
-      node.append(h("div", { class: "fc-slot" }));
+      node.append(h("div", { class: "tb-slot" }));
       return node;
     }
     const u = stepFor(col.length, cardH, colH);
@@ -448,13 +307,13 @@ export function mountFreeCell(root = document.body) {
 
   function renderTop() {
     const cells = s.cells.map((card, i) => h("div", {
-      class: "fc-pile", "data-pile": "cell", "data-i": i,
+      class: "tb-pile", "data-pile": "cell", "data-i": i,
       "aria-label": card ? `Free cell ${i + 1}: ${cardName(card)}` : `Free cell ${i + 1}: empty`,
-    }, h("div", { class: "fc-slot" }), card ? cardNode(card, {}, true) : null));
+    }, h("div", { class: "tb-slot" }), card ? cardNode(card, {}, true) : null));
     const homes = s.homes.map((pile, i) => h("div", {
-      class: "fc-pile", "data-pile": "home", "data-i": i,
+      class: "tb-pile", "data-pile": "home", "data-i": i,
       "aria-label": `${SUIT_NAMES[FOUNDATION_SUITS[i]]} foundation: ${pile.length ? cardName(pile[pile.length - 1]) : "empty"}`,
-    }, h("div", { class: "fc-slot fc-home" }, suitSvg(FOUNDATION_SUITS[i])), ...pile.map((card) => cardNode(card, {}, false))));
+    }, h("div", { class: "tb-slot tb-home" }, suitSvg(FOUNDATION_SUITS[i])), ...pile.map((card) => cardNode(card, {}, false))));
     ui.top.replaceChildren(...cells, ...homes);
   }
 
@@ -462,15 +321,15 @@ export function mountFreeCell(root = document.body) {
     if (!metrics || !s) return;
     const m = metrics;
     const t = ui.tableWrap.style;
-    t.setProperty("--fc-w", `${m.w}px`);
-    t.setProperty("--fc-gap", `${m.gap}px`);
+    t.setProperty("--tb-w", `${m.w}px`);
+    t.setProperty("--tb-gap", `${m.gap}px`);
     const colH = columnHeight();
-    t.setProperty("--fc-col-h", `${colH}px`);
-    ui.layer.style.setProperty("--fc-w", `${m.w}px`);
+    t.setProperty("--tb-col-h", `${colH}px`);
+    ui.layer.style.setProperty("--tb-w", `${m.w}px`);
     renderTop();
     const nodes = Array.from({ length: COLUMNS }, (_, i) => columnNode(i, colH));
     if (s.won) {
-      nodes.push(h("div", { class: "fc-win" },
+      nodes.push(h("div", { class: "tb-win" },
         h("b", {}, "You win!"),
         h("button", { class: "btn primary", onclick: () => start() }, "New game")));
     }
@@ -494,27 +353,11 @@ export function mountFreeCell(root = document.body) {
 
   // ---- layout: the largest cards that fit eight across ----
 
-  const px = (style, ...props) => props.reduce((t, p) => t + (parseFloat(style[p]) || 0), 0);
-  const svhProbe = document.createElement("div");
-  svhProbe.setAttribute("aria-hidden", "true");
-  svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
-  document.body.appendChild(svhProbe);
-
   function measure() {
-    const wide = wideQuery.matches;
-    ui.tableWrap.classList.toggle("frameless", !wide);
-    const vh = svhProbe.getBoundingClientRect().height || window.innerHeight;
-    const wrapStyle = getComputedStyle(ui.tableWrap);
-    const chromeX = px(wrapStyle, "paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth");
-    const chromeY = px(wrapStyle, "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth");
-    let availW = ui.page.clientWidth;
-    if (wide) availW -= ui.gutter.getBoundingClientRect().width + px(getComputedStyle(ui.page), "columnGap");
-    availW -= chromeX;
-    const top = ui.boardCol.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top;
-    const below = wide ? px(getComputedStyle(root), "paddingBottom") : NARROW_RESERVE_PX;
+    const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { frameless: true });
     const barH = ui.bar.getBoundingClientRect().height || 40;
     const gap = Math.round(Math.max(3, Math.min(12, availW / 70)));
-    const availH = Math.floor(vh - top - chromeY - below - barH - 4 * gap);
+    const availH = Math.floor(roomH - barH - 4 * gap);
     if (availW <= 0 || availH <= 0) return null;
     const byW = (availW - (COLUMNS - 1) * gap) / COLUMNS;
     // Room for the top row and a column of eleven cards at full step.
@@ -532,13 +375,10 @@ export function mountFreeCell(root = document.body) {
     if (!m) return;
     if (metrics && m.w === metrics.w && m.maxColH === metrics.maxColH && m.gap === metrics.gap && m.wide === metrics.wide) return;
     metrics = m;
-    if (s && !drag) renderBoard();
+    if (s && !drag.active) renderBoard();
   }
 
-  window.addEventListener("resize", fitTable);
-  window.addEventListener("orientationchange", fitTable);
-  wideQuery.addEventListener("change", fitTable);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(fitTable).observe(root);
+  frame.onResize(fitTable);
 
   start();
   fitTable();

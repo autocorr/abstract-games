@@ -4,10 +4,10 @@
 import { CARD_H, CARD_W, BACK_STRIP, INDEX_STRIP, cardBack, cardFace, cardSvg as drawCard } from "../../common/cards/faces.js";
 
 export {
-  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS,
+  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES,
 } from "../../common/cards/faces.js";
 
-export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "sp-face");
+export const cardSvg = (card, styleKey, suitColors) => drawCard(card, styleKey, suitColors, "tb-face");
 
 // The landing-page thumbnail: five columns of face-down cards under runs.
 export function thumbnail(svg) {

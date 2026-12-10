@@ -1,0 +1,69 @@
+/* Tableau solitaires (Klondike, FreeCell, Shenzhen, Spider): the table of
+   cards over a bar, the layer dragged cards move in (table.js), and the
+   stats in the turn card. Each page's script sets --tb-w (a card's width),
+   --tb-gap and --tb-col-h (the columns' height); its own styles set the
+   grid's columns and anything else of its own. Cards are 5:7, with corners
+   rounded by 9% of their width; a page with other cards sets --tb-aspect
+   and --tb-round on :root. */
+.tb-wrap { width: auto; display: flex; flex-direction: column; gap: var(--tb-gap, 6px); touch-action: manipulation; }
+.tb-top, .tb-table { position: relative; display: grid; gap: var(--tb-gap, 6px); }
+.tb-top { margin-bottom: calc(var(--tb-gap, 6px) * 1.5); }
+.tb-table { height: var(--tb-col-h, 400px); }
+.tb-col, .tb-pile { position: relative; border-radius: calc(var(--tb-w, 60px) * var(--tb-round, 0.09)); }
+.tb-col { height: 100%; }
+.tb-pile { width: var(--tb-w, 60px); aspect-ratio: var(--tb-aspect, 5 / 7); }
+.tb-col.tb-over, .tb-pile.tb-over { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tb-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--tb-w, 60px);
+  aspect-ratio: var(--tb-aspect, 5 / 7);
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: calc(var(--tb-w, 60px) * var(--tb-round, 0.09));
+  font: inherit;
+  color: inherit;
+}
+button.tb-card { cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tb-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--tb-w, 60px) * var(--tb-round, 0.09));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.tb-lifted { visibility: hidden; }
+.tb-slot {
+  width: var(--tb-w, 60px);
+  aspect-ratio: var(--tb-aspect, 5 / 7);
+  border: 2px dashed var(--line-strong);
+  border-radius: calc(var(--tb-w, 60px) * var(--tb-round, 0.09));
+}
+.tb-home { border-style: solid; color: var(--line-strong); }
+.tb-mark { display: block; width: 100%; height: 100%; }
+.tb-win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-size: 22px;
+}
+
+.tb-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--tb-gap, 6px); }
+.tb-deal { font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+.tb-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.tb-drag { position: fixed; width: var(--tb-w, 60px); }
+.tb-drag .tb-card { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); }
+
+.tb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.tb-stat { display: flex; flex-direction: column; gap: 2px; }
+.tb-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.tb-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tb-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
