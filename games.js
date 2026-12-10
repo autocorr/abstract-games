@@ -434,6 +434,15 @@ export const games = [
     path: "games/volo/",
     module: "games/volo/game.js",
   },
+  {
+    id: "meridians",
+    other: true,
+    title: "Meridians",
+    board: "Hexagon of triangles",
+    blurb: "Place a stone in line of sight of one of yours. A group with no open line to another group of yours is removed after its owner's turn. You win when your opponent has no stones left.",
+    path: "games/meridians/",
+    module: "games/meridians/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {

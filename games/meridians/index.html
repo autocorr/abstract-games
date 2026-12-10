@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meridians</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Kanare Kato designed <i>Meridians</i> in 2021.
+    It is a game of <i>line of sight</i>: you place stones where your stones can see, and a group that no other group of yours can see is lost.
+    Unusually, the stones of a group share their sight.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the <i>points</i> of the board where the lines meet.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white stones (“White”) and the second player takes the black stones (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>place</i> a stone of your color, and then <i>remove</i> your own dead groups.
+  </p>
+  <p>
+    <b>Groups:</b> A <i>group</i> is a set of connected stones of one color; a single stone is a group too.
+    Two of your stones in different groups have a <i>path</i> if they lie on one line with only empty points between them, at least one.
+    A group is alive if any of its stones has a path, and dead otherwise.
+    <b>A group on its own is always dead</b>, so you need at least two.
+    Red dots mark your dead stones on your turn.
+  </p>
+  <p>
+    <b>Place:</b> Place your stone on an empty point in line with one of your stones, with no enemy stone between them.
+    On your first turn you may place anywhere, and on your second turn your two stones must have a path.
+    If you cannot place a stone, you must pass.
+  </p>
+  <p>
+    <b>Remove:</b> After your move, remove all your dead groups, from your second turn on.
+    Groups your opponent cuts off thus survive until after your move, which can save them by giving them a new path.
+    Your move can also kill your own groups, by blocking their paths or by joining them into one.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win when your opponent has no stones left.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    With the swap rule on, White's first turn places a white stone and then a black one.
+    Black then either keeps the colors, and White moves next, or swaps: the two stones exchange colors, and Black moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
