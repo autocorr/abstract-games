@@ -34,6 +34,16 @@ const EXACT = 0, LOWER = 1, UPPER = 2;
 
 class Timeout extends Error {}
 
+// Whether two moves are the same: moveKey(a) === moveKey(b), without
+// building the keys.
+function same(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b)) return a != null && b != null && moveKey(a) === moveKey(b);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 // Search `state` and return the best move found (null if the game is over
 // or no decision is due). Completes depth 1 whatever the budget; deeper
 // iterations stop at `timeMs` or after `maxNodes` nodes.
@@ -78,12 +88,11 @@ export function alphaBeta(game, state, { timeMs = 1000, maxNodes = Infinity, max
   function ordered(s, moves, best, ply) {
     const [k1, k2] = killers[ply] || [];
     const scored = moves.map((m) => {
-      const key = moveKey(m);
       let score = hooks.order ? hooks.order(s, m) : 0;
-      if (key === best) score += 1e9;
-      else if (key === k1) score += 0.5;
-      else if (key === k2) score += 0.4;
-      return { m, key, score };
+      if (best && same(m, best)) score += 1e9;
+      else if (k1 && same(m, k1)) score += 0.5;
+      else if (k2 && same(m, k2)) score += 0.4;
+      return { m, score };
     });
     scored.sort((a, b) => b.score - a.score);
     return scored;
@@ -121,25 +130,25 @@ export function alphaBeta(game, state, { timeMs = 1000, maxNodes = Infinity, max
       if (entry.flag === EXACT || (entry.flag === LOWER && v >= beta) || (entry.flag === UPPER && v <= alpha)) return v;
     }
     const alpha0 = alpha;
-    let best = -Infinity, bestKey = null;
-    for (const { m, key: mk } of ordered(s, game.legalMoves(s), entry && entry.move, ply)) {
-      const v = child(s, m, pov, ply, (c, same) =>
-        (same ? search(c, depth, alpha, beta, ply + 1) : -search(c, depth - 1, -beta, -alpha, ply + 1)));
-      if (v > best) { best = v; bestKey = mk; }
+    let best = -Infinity, bestMove = null;
+    for (const { m } of ordered(s, game.legalMoves(s), entry && entry.move, ply)) {
+      const v = child(s, m, pov, ply, (c, sameSide) =>
+        (sameSide ? search(c, depth, alpha, beta, ply + 1) : -search(c, depth - 1, -beta, -alpha, ply + 1)));
+      if (v > best) { best = v; bestMove = m; }
       if (v > alpha) alpha = v;
       if (alpha >= beta) {
-        if (!hooks.noisy(s, m) && killers[ply][0] !== mk) killers[ply] = [mk, killers[ply][0]];
+        if (!hooks.noisy(s, m) && !same(killers[ply][0], m)) killers[ply] = [m, killers[ply][0]];
         break;
       }
     }
     if (tt.size >= TT_MAX) tt.clear();
-    tt.set(key, { depth, value: toTT(best, ply), flag: best <= alpha0 ? UPPER : best >= beta ? LOWER : EXACT, move: bestKey });
+    tt.set(key, { depth, value: toTT(best, ply), flag: best <= alpha0 ? UPPER : best >= beta ? LOWER : EXACT, move: bestMove });
     return best;
   }
 
   // The root: every move with a full window ordering by the last
   // iteration's scores, so the best so far is searched first.
-  let order = rootMoves.map((m) => ({ m, key: moveKey(m), score: hooks.order ? hooks.order(state, m) : 0 }));
+  let order = rootMoves.map((m) => ({ m, score: hooks.order ? hooks.order(state, m) : 0 }));
   order.sort((a, b) => b.score - a.score);
   let bestMove = order[0].m, bestScore = -Infinity, depthDone = 0;
   for (let depth = 1; depth <= maxDepth; depth++) {

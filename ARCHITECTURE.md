@@ -578,7 +578,9 @@ A deterministic game with a static evaluation may give `alphaBeta` hooks
 `common/ai/alphabeta.js` instead, within the same time: iterative-deepening
 negamax with a transposition table, killer moves and a quiescence search of
 noisy moves. Plies are played with `clone` and `applyMove`, so each node
-costs a full move generation. A ply after which the same player moves again
+costs a full move generation, unless the variant gives `chessGame` an
+`anyMove` hook (Aperture): a turn then only asks whether a move exists,
+and the many quiescence nodes that stand pat never list theirs. A ply after which the same player moves again
 (a promotion choice) costs no depth. `chessGame` supplies the hooks for a
 variant that sets `alphaBeta` (a material and placement evaluation,
 captures and promotions as noisy moves); Aperture, Grounded Chess, Alice
