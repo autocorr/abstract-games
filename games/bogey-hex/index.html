@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bogey Hex</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Bogey Hex</i> is <i>Hex</i> with a mischievous third party, the <i>bogey</i>, who rolls a die after every stone you place and may push that stone one step aside.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    One die.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a rhombus of hexagons, 7 to 19 on a side as chosen in Setup (11 by default), drawn as a diamond.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    Black's edges are the two opposite edges marked in black, and White's are the two marked in white.
+    The corner cells belong to both edges they touch.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>place</i> a stone of your color on an empty hexagon, and then the bogey <i>rolls</i> the die and <i>pushes</i> that stone.
+  </p>
+  <p>
+    <b>Roll:</b> The die gives a direction: 1 is straight up, and the numbers go round clockwise, from 2 up-right to 6 up-left.
+    The compass beside the board shows them.
+  </p>
+  <p>
+    <b>Push:</b> Move the stone you just placed to the next hexagon in the rolled direction.
+    If that hexagon is occupied or off the board, the stone stays where you placed it.
+    Stones never move otherwise and cannot be captured.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if, <b>at the end of your turn, after the push</b>, an unbroken line of stones in your color connects your edges of the board.
+    A connection made by the stone you place does not count if the push breaks it.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    After Black's first turn, White may swap instead of placing a stone: Black's stone is replaced by a white stone on the hexagon mirrored across the board's long diagonal, and Black moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
