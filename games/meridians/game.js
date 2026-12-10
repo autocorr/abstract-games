@@ -335,6 +335,7 @@ const base = {
     for (const id of l.removed) out.push({ id, kind: "dot" });
     return out;
   },
+  placementAid: true,   // Setup offers Confirm moves (off by default)
   markerAid: "Placements",
   aidMarkers(s) {
     if (s.winner !== null || s.phase === "ready") return [];
