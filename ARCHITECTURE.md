@@ -328,11 +328,11 @@ export default {
   outcomeLines(state, outcome, scheme), // -> HTML lines shown under the game-over verdict
   playout(state, rng),              // faster rollout for MCTS; returns a winner
   aiMove(state, { timeMs, iterations, rng }), // the AI's move where the game decides
+                                    //   it itself (e.g. a choice MCTS judges badly), or
+                                    //   null to search as usual
   amaf: { index(move), owners(state) },       // RAVE in the search (see "AI"): a move's slot
                                     //   (-1: none), and per slot the player who made that
                                     //   move by the end of a playout
-                                    //   it itself (e.g. a choice MCTS judges badly), or
-                                    //   null to search as usual
 };
 ```
 

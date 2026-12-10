@@ -72,7 +72,7 @@ export default {
   marbles: Object.fromEntries(COLOURS.map((c) => [c.key, { name: c.name, fill: c.fill }])),
   options: {
     size: { label: "Board size", choices: SIZES, default: 11 },
-    colours: { label: "Colours", choices: [3, 4, 5], default: 3 },
+    colours: { label: "Colors", choices: [3, 4, 5], default: 3 },
     layout: { label: "Regions", choices: LAYOUTS, default: "pinwheel" },
   },
   colorSchemes: {
