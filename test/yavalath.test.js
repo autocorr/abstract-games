@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { internals } from "../games/yavalath/game.js";
+import game from "../games/yavalath/game.js";
+import { winningCells } from "../common/four-not-three.js";
 import { newGame } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";
 import { seededRng } from "../common/rng.js";
 import { SWAP } from "../common/swap.js";
-
-const { winningCells } = internals;
 
 const at = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 

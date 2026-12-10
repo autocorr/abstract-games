@@ -44,6 +44,8 @@ common/
                             piecesOf / scoreSummary / outcomeLines hooks (Nucleation, Coagulate)
   fill-scoring.js           fillScoringGame(): fill the board one stone a turn, higher score wins,
                             with komi or a two-stone swap opening (Moorings, Harbor Lights)
+  four-not-three.js         fourNotThreeGame(): four in a row wins, three first loses, over a
+                            flat table of a grid's lines (Yavalath, Squava)
   cards/                    playing cards for the card solitaires
     faces.js                card faces and backs as SVG, in three styles (FreeCell, Spider,
                             Golf, TriPeaks)

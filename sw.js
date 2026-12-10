@@ -32,6 +32,7 @@ const FILES = [
   "common/fill-scoring.js",
   "common/fonts/InterVariable-Italic.woff2",
   "common/fonts/InterVariable.woff2",
+  "common/four-not-three.js",
   "common/landing.js",
   "common/largest-groups.js",
   "common/log.js",
