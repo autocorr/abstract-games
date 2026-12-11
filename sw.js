@@ -39,6 +39,7 @@ const FILES = [
   "common/largest-groups.js",
   "common/log.js",
   "common/mahjong/art.js",
+  "common/mancala.js",
   "common/offline.js",
   "common/pieces/cburnett/bB.svg",
   "common/pieces/cburnett/bK.svg",
