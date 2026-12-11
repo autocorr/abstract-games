@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oware</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Oware</i> is the best known of the <i>mancala</i> games, played across West Africa and the Caribbean under many names, such as <i>awale</i> and <i>wari</i>.
+    It is thought to come from the Ashanti people of Ghana.
+    These are the rules of <i>abapa</i>, the version played in tournaments.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board has two rows of six <i>houses</i>.
+    The first player takes the bottom row (“South”) and the second player takes the top row (“North”).
+    South's houses are A to F from left to right, and North's are a to f from right to left.
+    Each house begins with four seeds, 48 in all.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>sow</i> the seeds of one of your houses, and then <i>capture</i> if you can.
+  </p>
+  <p>
+    <b>Sow:</b> Take all the seeds from one of your houses and drop them one by one into the following houses, counter-clockwise.
+    With 12 or more seeds you go all the way round: skip the house you emptied.
+  </p>
+  <p>
+    <b>Capture:</b> If your last seed lands in one of your opponent's houses and makes it hold two or three seeds, capture them.
+    Then look at the house before it: if it is also your opponent's and holds two or three, capture those too, and so on.
+    The chain stops at a house with any other number, or at your own side.
+  </p>
+  <p>
+    <b>Grand slam:</b> A move that would capture every seed on your opponent's side is allowed, but captures nothing.
+  </p>
+  <p>
+    <b>Feeding:</b> <b>If your opponent has no seeds, you must sow into their houses.</b>
+    If you cannot, you capture the seeds on your side and the game ends.
+  </p>
+  <p>
+    <b>Cycles:</b> If the same position comes up a third time with the same player to move, the game ends, and each player captures the seeds on their own side.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you capture 25 seeds, more than half.
+    If the game ends otherwise, you win if you have captured more seeds than your opponent.
+    If you each capture 24, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

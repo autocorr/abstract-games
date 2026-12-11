@@ -443,6 +443,15 @@ export const games = [
     path: "games/meridians/",
     module: "games/meridians/game.js",
   },
+  {
+    id: "oware",
+    other: true,
+    title: "Oware",
+    board: "Two rows of six houses",
+    blurb: "Sow the seeds of one of your houses around the board, one per house. You capture when your last seed brings an opponent's house to two or three, along with any such houses just before it. You win by capturing 25 of the 48 seeds.",
+    path: "games/oware/",
+    module: "games/oware/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
