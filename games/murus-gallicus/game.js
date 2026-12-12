@@ -20,6 +20,7 @@
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const ROMANS = 1, GAULS = 2;
 const COLS = 8, ROWS = 7;
@@ -39,6 +40,25 @@ const WALL = { [ROMANS]: 1, [GAULS]: 3 };
 const TOWER = { [ROMANS]: 2, [GAULS]: 4 };
 const OWNER = [0, ROMANS, ROMANS, GAULS, GAULS];
 const HEIGHT = [0, 1, 2, 1, 2];
+
+// A stack of `n` coins of `player`, as an image a cell wide (100 units):
+// each coin a light top face over a rim, on a soft shadow.
+const COIN_FACE = { [ROMANS]: "#f2f2f0", [GAULS]: "#202329" };
+const COIN_RIM = { [ROMANS]: "#d9d4c4", [GAULS]: "#5c5a55" };
+function coinStack(player, n) {
+  const rx = 38, ry = 21, h = 14, base = 50 + (n * h) / 2;
+  let coins = "";
+  for (let i = 0; i < n; i++) {
+    const y = base - i * h;
+    coins += `<path d="M${50 - rx} ${y - h}V${y}A${rx} ${ry} 0 0 0 ${50 + rx} ${y}V${y - h}" fill="${COIN_RIM[player]}"/>` +
+      `<ellipse cx="50" cy="${y - h}" rx="${rx}" ry="${ry}" fill="${COIN_FACE[player]}"/>`;
+  }
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
+    `<ellipse cx="53" cy="${base + 4}" rx="${rx}" ry="${ry}" fill="#000" opacity="0.3" filter="url(#b)"/>` +
+    `<g stroke="#0e0f13" stroke-width="3" stroke-linejoin="round">${coins}</g></svg>`);
+}
+const COINS = [null, coinStack(ROMANS, 1), coinStack(ROMANS, 2), coinStack(GAULS, 1), coinStack(GAULS, 2)];
 
 // Each side's home and goal rows (board row 0 is row 1, at the bottom).
 const HOME = { [ROMANS]: 0, [GAULS]: ROWS - 1 };
@@ -224,29 +244,21 @@ const game = {
     return name(move[0]) + (isSacrifice(move) ? "×" : "–") + name(move[1]);
   },
 
-  // A wall is one disc; a tower two, the top one raised.
+  // A wall is one coin and a tower two, stacked, seen from a low angle.
   piecesOf(s) {
     const out = [];
-    s.cells.forEach((v, id) => {
-      if (!v) return;
-      const player = OWNER[v];
-      if (HEIGHT[v] === 1) out.push({ id, player, size: 0.72 });
-      else {
-        out.push({ id, player, size: 0.68, offset: [-0.05, 0.06] });
-        out.push({ id, player, size: 0.68, offset: [0.05, -0.06] });
-      }
-    });
+    s.cells.forEach((v, id) => { if (v) out.push({ id, player: OWNER[v], image: COINS[v] }); });
     return out;
   },
 
-  // A distribution: a dot where the tower stood and rings on the two squares
-  // it went to. A sacrifice: a dot on the tower and a red ring where the
-  // enemy wall was.
+  // The last move's squares tinted: where the tower stood and where its
+  // stones went, or the sacrificing tower, with a red ring where the enemy
+  // wall was.
   markers(s) {
     if (!s.last) return [];
     const [from, to] = s.last;
-    if (s.sacrifice) return [{ id: from, kind: "dot" }, { id: to, kind: "ring", color: "#d62828" }];
-    return [{ id: from, kind: "dot" }, { id: between(from, to), kind: "ring" }, { id: to, kind: "ring" }];
+    if (s.sacrifice) return [{ id: from, kind: "tint" }, { id: to, kind: "ring", color: "#d62828" }];
+    return [from, between(from, to), to].map((id) => ({ id, kind: "tint" }));
   },
 
   turnHint(s) {
