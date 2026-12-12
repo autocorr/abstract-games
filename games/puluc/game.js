@@ -4,10 +4,11 @@
 //
 // A row of eleven spaces, taller than wide: White's city (cell 0), the
 // track (cells 1-9) and Black's city (cell 10). Cell 11 is a tray below
-// them where the last throw's sticks lie; no move uses it. Each side starts with five pieces in its city
-// and runs towards the other's. A turn is a throw of four sticks, each
-// marked on one side (the number of marked sides, or 5 when all are
-// blank; a chance ply "throw:<n>"), then one move [from, to]:
+// them where the last throw's lots lie; no move uses it. Each side
+// starts with five pieces in its city and runs towards the other's. A turn
+// is a throw of four lots (sticks or corn kernels), each marked on one
+// side (the number of marked sides, or 5 when all are blank; a chance ply
+// "throw:<n>"), then one move [from, to]:
 //   - a piece from your city onto the track, n spaces in, or
 //   - a stack you top on the track, n spaces on; one that reaches or passes
 //     the enemy city goes there (`to` is that city's cell).
@@ -37,7 +38,7 @@ const other = (p) => 3 - p;
 
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 
-// The throw: the number of marked sides of four sticks, 5 for none.
+// The throw: the number of marked sides of four lots, 5 for none.
 const THROW = "throw:";
 const THROWS = [
   { move: THROW + 1, p: 4 / 16 },
@@ -76,7 +77,7 @@ function buildBoard() {
   cells.push({
     x: (SIZE - 1) / 2, y: (top + bottom) / 2,
     poly: [[-0.5, top], [SIZE - 0.5, top], [SIZE - 0.5, bottom], [-0.5, bottom]],
-    tags: { name: "sticks", tray: true, seamless: true },
+    tags: { name: "lots", tray: true, seamless: true },
   });
   return makeBoard(cells);
 }
@@ -108,33 +109,21 @@ function stackImage(stack) {
   return IMAGES.get(key);
 }
 
-// The four sticks as they fell, as an image 7.5 cells by 1.1 (750 by 110
-// units): each a wooden slat lying a little askew, scorched on its marked
-// side, and the number thrown beside them.
-const STICKS_SIZE = [7.5, 1.1];
-const TILT = [-4, 3, -2, 5];
-function sticksImage(marked, n) {
-  let sticks = "";
-  marked.forEach((m, i) => {
-    const cx = 75 + i * 150, cy = 55;
-    const grain = m
-      ? [-40, -10, 20, 50].map((x) => `<path d="M${cx + x - 8} ${cy - 13}l16 13l-16 13" fill="none" stroke="#e0b878" stroke-width="4"/>`).join("")
-      : `<path d="M${cx - 55} ${cy - 5}h70M${cx - 20} ${cy + 6}h65" stroke="#c49a5c" stroke-width="2.5"/>`;
-    sticks += `<g transform="rotate(${TILT[i]} ${cx} ${cy})">` +
-      `<rect x="${cx - 68}" y="${cy - 17}" width="136" height="34" rx="9" fill="${m ? "#6b4423" : "#ecd3a0"}"/>` + grain +
-      `<rect x="${cx - 68}" y="${cy - 17}" width="136" height="34" rx="9" fill="none" stroke="#0e0f13" stroke-width="3"/></g>`;
-  });
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 110">` +
-    `<filter id="b" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>` +
-    `<g filter="url(#b)" opacity="0.3">${marked.map((_, i) => `<rect x="${12 + i * 150}" y="45" width="136" height="34" rx="9" transform="rotate(${TILT[i]} ${75 + i * 150} 55)"/>`).join("")}</g>` +
-    sticks +
-    `<text x="660" y="57" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="64" text-anchor="middle" dominant-baseline="central" ` +
+// The four lots as they fell, as an image 5.2 cells by 1 (520 by 100
+// units): a filled disc for a marked side, an empty ring for a blank one,
+// and the number thrown beside them.
+const LOTS_SIZE = [5.2, 1];
+function lotsImage(marked, n) {
+  const lots = marked.map((m, i) =>
+    `<circle cx="${60 + i * 95}" cy="50" r="30" fill="${m ? "#5a4632" : "#f6f1dc"}" stroke="#0e0f13" stroke-width="4"/>`).join("");
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 100">${lots}` +
+    `<text x="460" y="52" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="60" text-anchor="middle" dominant-baseline="central" ` +
     `fill="#202329" stroke="#f2f2f0" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${n}</text></svg>`);
 }
 
-// Which sticks show their marked side for a throw of `n`: the n marked
+// Which lots show their marked side for a throw of `n`: the n marked
 // ones vary from throw to throw (by the count of throws), deterministically.
-function sticksFor(n, count) {
+function lotsFor(n, count) {
   const k = n === 5 ? 0 : n;
   const combos = [];
   for (let mask = 0; mask < 16; mask++) {
@@ -147,7 +136,7 @@ function sticksFor(n, count) {
 }
 function throwImage(n, count) {
   const key = n + ":" + count % 12;
-  if (!IMAGES.has(key)) IMAGES.set(key, sticksImage(sticksFor(n, count % 12), n));
+  if (!IMAGES.has(key)) IMAGES.set(key, lotsImage(lotsFor(n, count % 12), n));
   return IMAGES.get(key);
 }
 
@@ -246,7 +235,7 @@ const game = {
       thrown: 0,          // the throw to move by, 0 while it is to come
       moves: [],          // the legal moves for that throw
       lastThrow: 0,       // the last throw, shown on the tray
-      throws: 0,          // throws so far, to vary how the sticks fall
+      throws: 0,          // throws so far, to vary how the lots fall
       killed: { [WHITE]: 0, [BLACK]: 0 },
       last: null,         // the last move
       winner: null,
@@ -312,14 +301,14 @@ const game = {
     return (info.enter ? "in" : name(from)) + (info.capture ? "×" : "–") + name(to);
   },
 
-  // Stacks a cell tall; the sticks of the last throw on the tray, faded
+  // Stacks a cell tall; the lots of the last throw on the tray, faded
   // once it has been moved by.
   piecesOf(s) {
     const out = [];
     s.stacks.forEach((st, id) => { if (st.length) out.push({ id, player: top(st), image: stackImage(st), imageSize: [1, CELL_H] }); });
     if (s.lastThrow) {
       out.push({
-        id: TRAY, player: null, fill: "none", image: throwImage(s.lastThrow, s.throws), imageSize: STICKS_SIZE,
+        id: TRAY, player: null, fill: "none", image: throwImage(s.lastThrow, s.throws), imageSize: LOTS_SIZE,
         ...(s.thrown || s.winner !== null ? {} : { opacity: 0.4 }),
       });
     }

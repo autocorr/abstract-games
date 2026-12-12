@@ -25,14 +25,14 @@ const str = (st) => st.map((p) => (p === W ? "W" : "B")).join("");
 
 test("eleven spaces, five pieces in each city; White throws first", () => {
   const s = newGame(game);
-  assert.equal(s.board.cells.length, 12, "eleven spaces and the tray for the sticks");
+  assert.equal(s.board.cells.length, 12, "eleven spaces and the tray for the lots");
   assert.equal(str(s.stacks[0]), "WWWWW");
   assert.equal(str(s.stacks[10]), "BBBBB");
   assert.equal(game.toMove(s), CHANCE);
   assert.equal(game.currentPlayer(s), W);
 });
 
-test("the four sticks: 1-4 marked sides, 5 when all are blank", () => {
+test("the four lots: 1-4 marked sides, 5 when all are blank", () => {
   const p = Object.fromEntries(game.chances(newGame(game)).map((o) => [o.move, o.p * 16]));
   assert.deepEqual(p, { "throw:1": 4, "throw:2": 6, "throw:3": 4, "throw:4": 1, "throw:5": 1 });
   assert.equal(THROWS.reduce((a, o) => a + o.p, 0), 1);
