@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Murus Gallicus</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Phil Leduc designed <i>Murus Gallicus</i> in 2009, naming it after the stone walls the Gauls built against Caesar's legions.
+    Your towers advance by tearing themselves down into walls, and walls can only be built up again or knocked down.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×7 board.
+    Each side has 16 stones, stacked in pairs on its first row: light stones on row 1 and dark stones on row 7.
+    Two stones of one color stacked together are a <i>tower</i>, and a single stone is a <i>wall</i>.
+    Decide who will move first.
+    The first player takes the light stones (“Romans”) and the second player takes the dark stones (“Gauls”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>distribute</i> or <i>sacrifice</i> one of your towers.
+    <b>Walls never move.</b>
+  </p>
+  <p>
+    <b>Distribute:</b> Choose a direction, orthogonal or diagonal, and move the tower's two stones to the two nearest squares in that direction, one stone on each.
+    Each of the two squares must be empty or hold one of your walls, which becomes a tower.
+    You may not distribute onto an enemy stone or onto your own tower.
+  </p>
+  <p>
+    <b>Sacrifice:</b> Remove the top stone of your tower, together with an enemy wall next to it, orthogonally or diagonally.
+    Your tower becomes a wall.
+    Enemy towers cannot be removed this way, and you never have to sacrifice.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by (<b>1</b>) getting one of your stones onto the far row, or (<b>2</b>) leaving your opponent with no legal move.
+    The game is a draw if the same position, with the same player to move, comes up a third time.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

@@ -186,6 +186,8 @@ const FILES = [
   "games/meridians/index.html",
   "games/moorings/game.js",
   "games/moorings/index.html",
+  "games/murus-gallicus/game.js",
+  "games/murus-gallicus/index.html",
   "games/nucleation/game.js",
   "games/nucleation/index.html",
   "games/odd/game.js",

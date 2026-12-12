@@ -379,6 +379,15 @@ export const games = [
     path: "games/ataxx/",
     module: "games/ataxx/game.js",
   },
+  {
+    id: "murus-gallicus",
+    other: true,
+    title: "Murus Gallicus",
+    board: "8×7 square grid",
+    blurb: "Move a tower of two stones by spreading them over the next two squares in a line, leaving walls, or give up its top stone to remove an enemy wall beside it. You win by reaching the far row or leaving your opponent without a move.",
+    path: "games/murus-gallicus/",
+    module: "games/murus-gallicus/game.js",
+  },
 
   {
     id: "street-soccer",
