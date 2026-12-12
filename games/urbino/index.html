@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Urbino</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In Dieter Stein's <i>Urbino</i>, two players build one town together, but each district pays off only for whoever built more of it.
+    Where you may build is decided by two neutral architects, which either player may move.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board begins empty.
+    The first player takes the black buildings (“Black”) and the second player takes the white buildings (“White”).
+    Each side has 18 houses, 6 palaces and 3 towers, and two red architects are shared.
+    Black places the first architect on any square, and then White places the second on any other square.
+    Black then decides who erects the first building.
+    That first turn has no repositioning.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, you may <i>reposition</i> an architect, and then you <i>build</i>.
+  </p>
+  <p>
+    <b>Reposition:</b> Move one architect to any empty square, provided you can then build.
+  </p>
+  <p>
+    <b>Build:</b> Place one of your buildings on an empty square that both architects see.
+    An architect sees along its row, column and diagonals, up to the first building or architect.
+    The board marks these building lots with small squares.
+  </p>
+  <p>
+    <b>Districts:</b> Orthogonally connected buildings form a <i>district</i>, and your connected buildings within one form a <i>block</i>.
+    <b>A district may hold only one block of each color</b>, so you may not build where that would no longer be true.
+  </p>
+  <p>
+    <b>Neighbors:</b> No two palaces may be orthogonally adjacent, and no two towers, whatever their colors.
+  </p>
+  <p>
+    <b>Passing:</b> If you cannot build, even after repositioning, you must pass.
+    The game ends when both players pass in a row.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Only districts holding both colors score.
+    A house is worth 1, a palace 2 and a tower 3.
+    In each such district, the player whose block is worth more scores its value, and the other scores nothing.
+    A tie goes to the block with more towers, then palaces, then houses; otherwise neither scores.
+    You win if you have the higher total.
+    A tied total goes to whoever scored more towers, then palaces, then houses; otherwise the game is a draw.
+  </p>
+  <h3>Monuments</h3>
+  <p>
+    With the monuments option, three buildings of a block in an orthogonal line form a <i>monument</i>: house–house–house, palace–house–palace or tower–palace–tower.
+    A block's most valuable monument counts twice.
+    In a tie, the block with the more valuable monument wins the district.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

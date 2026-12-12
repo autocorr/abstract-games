@@ -470,6 +470,16 @@ export const games = [
     module: "games/volo/game.js",
   },
   {
+    id: "urbino",
+    other: true,
+    title: "Urbino",
+    by: "Dieter Stein",
+    board: "9×9 square grid",
+    blurb: "Move one of two shared architects, then build a house, palace or tower on a square both architects see. A district may hold only one connected block of each color, and in each district of both colors, the more valuable block scores.",
+    path: "games/urbino/",
+    module: "games/urbino/game.js",
+  },
+  {
     id: "meridians",
     other: true,
     title: "Meridians",
