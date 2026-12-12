@@ -637,7 +637,7 @@ board (the houses only, as rounded squares; up to four seeds drawn as
 square pips, as on a die, more as the count, both in the color of the
 row's owner), the sowing animated a seed at a time, the log text, the
 markers and an alpha-beta search on
-the difference in seeds captured. Oware is built this way.
+the difference in seeds captured. Oware and Hawalis are built this way.
 
 ## Solitaire games
 

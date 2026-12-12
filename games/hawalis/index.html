@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hawalis</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Hawalis</i> is a <i>mancala</i> game from Oman, played on four rows of houses.
+    Each player sows round their own two rows, relaying seeds from house to house, and captures across the middle.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board has four rows of seven <i>houses</i>.
+    The first player (“South”) owns the bottom two rows, and the second player (“North”) owns the top two.
+    The rows next to the middle are the <i>inner</i> rows, and the others are the <i>outer</i> rows.
+    Each house begins with two seeds, 56 in all.
+  </p>
+  <p>
+    South's houses are A to G along their outer row from left to right, then H to N back along their inner row.
+    North's are a to g along their outer row from right to left, then h to n back along their inner row.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>sow</i> the seeds of one of your houses, and then <i>capture</i> if you can.
+  </p>
+  <p>
+    <b>Sow:</b> Take all the seeds from one of your houses that holds two or more.
+    Drop them one by one into the following houses, counter-clockwise round your own two rows.
+    You never sow into your opponent's houses.
+  </p>
+  <p>
+    <b>Relay:</b> If your last seed lands in a house that already held seeds, take all the seeds from that house and sow on from there.
+    Keep going until your last seed lands in an empty house.
+    A move whose relay would never end is not allowed.
+  </p>
+  <p>
+    <b>Capture:</b> If your last seed lands in an empty house of your inner row, look across the middle at your opponent's inner house in the same column.
+    If it holds seeds, capture them, and the seeds in your opponent's outer house behind it.
+  </p>
+  <p>
+    <b>Single seeds:</b> Only when none of your houses holds two or more seeds may you sow from a house with one.
+    Then the seed must go into an empty house.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you capture all your opponent's seeds.
+    If your opponent has seeds but cannot move, you also win.
+    If the same position comes up a third time with the same player to move, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

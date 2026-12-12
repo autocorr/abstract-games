@@ -452,6 +452,15 @@ export const games = [
     path: "games/oware/",
     module: "games/oware/game.js",
   },
+  {
+    id: "hawalis",
+    other: true,
+    title: "Hawalis",
+    board: "Four rows of seven houses",
+    blurb: "Sow round your own two rows, sowing on from any occupied house your last seed lands in. You capture across the middle, and win by capturing all your opponent's seeds.",
+    path: "games/hawalis/",
+    module: "games/hawalis/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
