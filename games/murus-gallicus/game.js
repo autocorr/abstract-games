@@ -31,12 +31,12 @@ const PLAYERS = {
   [GAULS]: { ...BLACK_PLAYER, name: "Gauls" },
 };
 
-// Parchment, darkened with the dark theme. removed: the dashed outline
+// Parchment, and terracotta with the dark theme. removed: the dashed outline
 // left where a sacrifice removed a wall.
 const colorSchemes = {
   parchment: {
     name: "Parchment", cellFill: () => "#f1ebcf", removed: "#6b6a66",
-    dark: { cellFill: () => "#6e6650", removed: "#c9c1aa" },
+    dark: { cellFill: () => "#7a5848", removed: "#d6c3b8" },
   },
 };
 
