@@ -238,6 +238,8 @@ const FILES = [
   "games/tunneling/index.html",
   "games/turkish-checkers/game.js",
   "games/turkish-checkers/index.html",
+  "games/urbino/game.js",
+  "games/urbino/index.html",
   "games/volo/game.js",
   "games/volo/index.html",
   "games/wavefunction-collapse/game.js",
