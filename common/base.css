@@ -742,7 +742,7 @@ svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: 
 .favorite[aria-pressed="true"] { opacity: 0.8; }
 .favorite[aria-pressed="true"]:hover { opacity: 1; }
 .favorite[aria-pressed="true"] path { fill: currentColor; }
-.game-card .board-kind { font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.game-card .byline { font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
 .game-card p { margin: var(--space-2) 0 0; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
 /* Search: an icon button by the Theme control, its size and fill, opening a
    dialog of games. */

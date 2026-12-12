@@ -100,7 +100,7 @@ export function mountLanding(registry) {
         h("div", { class: "title-row" },
           h("h3", {}, h("a", { href: href(entry) }, entry.title)),
           starButton(entry)),
-        h("div", { class: "board-kind" }, entry.board),
+        h("div", { class: "byline" }, byline(entry)),
         h("p", {}, entry.blurb))));
     thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
   }
@@ -132,6 +132,12 @@ export function mountLanding(registry) {
 // Enter (or a click) opens the first (or clicked) game. "/" opens it too.
 
 const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle" };
+// The line under a card's title: the game's designer, or where it is
+// traditional.
+const byline = (entry) =>
+  entry.traditional ? `Traditional ${entry.traditional} game`
+  : `by ${entry.by ?? (entry.other ? "unknown" : "Brian Svoboda")}`;
+
 // Games sort by title, leaving out a leading "The".
 const sortTitle = (entry) => entry.title.replace(/^The\s+/i, "");
 
@@ -149,7 +155,7 @@ function mountSearch(games, href, starButton) {
       h("span", { class: "search-title" }, entry.title),
       h("span", { class: "search-kind" }, entry.board));
     const node = h("li", {}, link, starButton(entry));
-    return { node, link, text: `${entry.title} ${entry.board} ${kind}`.toLowerCase() };
+    return { node, link, text: `${entry.title} ${entry.board} ${byline(entry)} ${kind}`.toLowerCase() };
   });
   list.append(...rows.map((r) => r.node));
 
