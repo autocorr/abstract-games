@@ -505,7 +505,7 @@ export const games = [
     title: "Puluc",
     traditional: "Kekchi Maya",
     board: "Track of 11 spaces",
-    blurb: "Throw four lots and race your five pieces along a track towards your opponent's city. Landing on enemy pieces takes them captive, and they ride under your piece until it reaches the city, where they are killed or freed.",
+    blurb: "Throw four lots and race your five pieces along a track towards your opponent's city. Landing on enemy pieces takes them captive, and they ride under your piece until it reaches the city, and then they are out of the game.",
     path: "games/puluc/",
     module: "games/puluc/game.js",
   },

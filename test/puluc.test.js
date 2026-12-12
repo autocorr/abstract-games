@@ -10,12 +10,12 @@ const { WHITE: W, BLACK: B, HOME, THROWS, freePieces } = internals;
 
 // A position from stacks listed bottom to top ("WB": a white piece under
 // a black one) by cell, `turn` to move with `thrown`.
-function position(cells, { turn = W, thrown = 0, killed = [0, 0] } = {}) {
+function position(cells, { turn = W, thrown = 0, out = [0, 0] } = {}) {
   const s = newGame(game);
   s.stacks = s.stacks.map(() => []);
   for (const [id, str] of Object.entries(cells)) s.stacks[id] = [...str].map((c) => (c === "W" ? W : B));
   s.turn = turn;
-  s.killed = { [W]: killed[0], [B]: killed[1] };
+  s.out = { [W]: out[0], [B]: out[1] };
   if (thrown) game.applyMove(s, "throw:" + thrown);
   return s;
 }
@@ -69,19 +69,19 @@ test("landing on an enemy captures the stack; captives ride under the captor", (
   assert.equal(freePieces(s, W), 4);
 });
 
-test("reaching or passing the enemy city: your pieces go home, captives are killed", () => {
+test("reaching or passing the enemy city: your pieces go home, captives are out of the game", () => {
   const s = position({ 0: "W", 8: "BWBW", 10: "BBB" }, { thrown: 4 });
   assert.ok(keys(s).includes("8-10"));
   const info = game.applyMove(s, [8, 10]);
-  assert.deepEqual([info.home, info.killed], [2, 2]);
+  assert.deepEqual([info.home, info.out], [2, 2]);
   assert.equal(str(s.stacks[0]), "WWW");
   assert.equal(s.stacks[8].length, 0);
   assert.equal(str(s.stacks[10]), "BBB", "pieces in their city are not captured");
-  assert.equal(s.killed[B], 2);
+  assert.equal(s.out[B], 2);
 });
 
-test("you win when every enemy piece is killed or captive", () => {
-  const s = position({ 2: "BBW", 7: "B" }, { thrown: 5, killed: [0, 2] });
+test("you win when every enemy piece is out or captive", () => {
+  const s = position({ 2: "BBW", 7: "B" }, { thrown: 5, out: [0, 2] });
   game.applyMove(s, [2, 7]);
   assert.equal(str(s.stacks[7]), "BBBW");
   assert.deepEqual(game.outcome(s), { winner: W });
@@ -107,12 +107,12 @@ test("the stack nearest the enemy city can always move", () => {
 test("log text", () => {
   const s = position({ 0: "W", 9: "BW", 10: "B" }, { thrown: 1 });
   assert.equal(text(game.clone(s), [0, 1]), "in–1");
-  assert.equal(text(game.clone(s), [9, 10]), "9–home (1 killed)");
+  assert.equal(text(game.clone(s), [9, 10]), "9–home (1 out)");
   assert.equal(text(newGame(game), "throw:5"), "threw 5");
 });
 
 test("MCTS takes the winning capture", () => {
-  const s = position({ 0: "W", 3: "W", 5: "B", 10: "" }, { thrown: 2, killed: [0, 4] });
+  const s = position({ 0: "W", 3: "W", 5: "B", 10: "" }, { thrown: 2, out: [0, 4] });
   const move = mcts(game, s, { iterations: 300, rng: seededRng(1) });
   assert.equal(moveKey(move), "3-5");
 });

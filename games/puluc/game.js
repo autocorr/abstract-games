@@ -16,8 +16,8 @@
 // captures it: the moving stack goes on top, so the enemy pieces in it are
 // captives and yours in it are freed, and the whole stack moves as one
 // under its top piece. A stack reaching the enemy city goes home: your
-// pieces in it return to your city and the enemy's are killed.
-// You win when every enemy piece is killed or captive. Throws are 1-5 and
+// pieces in it return to your city and the enemy's are out of the game.
+// You win when every enemy piece is out or captive. Throws are 1-5 and
 // the stack nearest the enemy city can always move, so there is always a
 // move.
 
@@ -187,12 +187,12 @@ function countOnTrack(s, p, free) {
 function play(s, move) {
   const p = s.turn, [from, to] = move;
   const stacks = s.stacks;
-  const info = { enter: from === HOME[p], capture: 0, home: 0, killed: 0 };
+  const info = { enter: from === HOME[p], capture: 0, home: 0, out: 0 };
   const moving = from === HOME[p] ? [stacks[from].pop()] : stacks[from];
   if (from !== HOME[p]) stacks[from] = [];
   if (to === HOME[other(p)]) {
     for (const q of moving) {
-      if (q === p) { stacks[HOME[p]].push(p); info.home++; } else { s.killed[q]++; info.killed++; }
+      if (q === p) { stacks[HOME[p]].push(p); info.home++; } else { s.out[q]++; info.out++; }
     }
   } else {
     const target = stacks[to];
@@ -234,14 +234,14 @@ const game = {
       moves: [],          // the legal moves for that throw
       lastThrow: 0,       // the last throw, shown on the tray
       throws: 0,          // throws so far, to vary how the lots fall
-      killed: { [WHITE]: 0, [BLACK]: 0 },
+      out: { [WHITE]: 0, [BLACK]: 0 },
       last: null,         // the last move
       winner: null,
     };
   },
 
   clone(s) {
-    return { ...s, stacks: s.stacks.map((st) => st.slice()), killed: { ...s.killed } };
+    return { ...s, stacks: s.stacks.map((st) => st.slice()), out: { ...s.out } };
   },
 
   toMove(s) {
@@ -290,12 +290,12 @@ const game = {
   },
 
   // "threw 3"; "in–3" from the city, "3–5", "3×5" capturing, and "7–home"
-  // reaching the enemy city, with the enemy pieces it killed.
+  // reaching the enemy city, with the enemy pieces it put out.
   moveText(s, move, info) {
     if (isThrow(move)) return `threw ${move.slice(THROW.length)}`;
     const [from, to] = move;
     const name = (id) => s.board.cells[id].tags.name;
-    if (to === HOME[other(s.turn)]) return `${name(from)}–home` + (info.killed ? ` (${info.killed} killed)` : "");
+    if (to === HOME[other(s.turn)]) return `${name(from)}–home` + (info.out ? ` (${info.out} out)` : "");
     return (info.enter ? "in" : name(from)) + (info.capture ? "×" : "–") + name(to);
   },
 
@@ -331,13 +331,13 @@ const game = {
   },
 
   scoreSummary(s, p) {
-    const free = freePieces(s, p), captive = countOnTrack(s, p, false), killed = s.killed[p];
-    return { main: free, sub: "free", title: `${free} free, ${captive} captive, ${killed} killed` };
+    const free = freePieces(s, p), captive = countOnTrack(s, p, false), out = s.out[p];
+    return { main: free, sub: "free", title: `${free} free, ${captive} captive, ${out} out` };
   },
 
   outcomeLines(s) {
     const loser = PLAYERS[other(s.winner)].name;
-    return [`Every ${loser} piece is killed or captive.`];
+    return [`Every ${loser} piece is out of the game or captive.`];
   },
 };
 
