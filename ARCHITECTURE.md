@@ -610,25 +610,29 @@ compare the two searches, `node .tools/scripts/match.mjs <game id> [games]
 
 ## Mancala games
 
-`common/mancala.js` builds a whole Game for a sowing game on two rows of
-houses, with a store each for captured seeds: `mancalaGame(spec)`. Pits are numbered
+`common/mancala.js` builds a whole Game for a sowing game on two or four
+rows of houses, with a store each for captured seeds: `mancalaGame(spec)`. Pits are numbered
 counter-clockwise (South's houses left to right, then North's right to
 left), then South's store and North's; `state.pits` holds them all, and a
 store's seeds are its owner's score. Each player sows along a *circuit*,
 a next-pit table per player (`geometry()`): every house, plus their own
-store with `sowStores`, in either direction. A move is `[house]`. Its turn
+store with `sowStores`, in either direction; with four rows, their own
+two rows only (numbered counter-clockwise round them). A move is `[house]`. Its turn
 is (1) sow, and with relay sowing, while the `relay` hook holds for the
 pit the last seed fell in, pick up that pit's seeds and sow on (at most
 `MAX_LAPS` laps, as some relay rules never end); (2) capture: the
 `capture` hook lists the pits taken, subject to the `grandSlam` rule;
 (3) the `again` hook gives the mover another turn. `mustFeed` keeps only
-moves that give an opponent with no seeds some. The game ends at the
-`goal`, when the player to move has no move, or at a position's
-`repetition`-th occurrence since the last capture; in the last two each
-player takes the seeds on their side. Hooks get `{ g, pits, p, from,
+moves that give an opponent with no seeds some, `restrict` narrows
+the houses a player may sow from, and `endless: "illegal"` rules out a
+move whose relay never ends. The game ends at the `goal`, when the
+player to move has no move, or at a position's `repetition`-th
+occurrence since the last capture; in the last two each player takes the
+seeds on their side, unless `stuck: "lose"` or `cycle: "draw"`. Hooks get `{ g, pits, p, from,
 last, laps }`. The module supplies the common rules as hooks
 (`relayWhenOccupied`, `captureCounts([2, 3])` with its chain back along
-the opponent's houses, `captureOpposite()`, `lastInOwnStore`), the
+the opponent's houses, `captureOpposite()`, `captureAcross` from an
+inner row, `lastInOwnStore`), the
 board (the houses only, as rounded squares; up to four seeds drawn as
 square pips, as on a die, more as the count, both in the color of the
 row's owner), the sowing animated a seed at a time, the log text, the

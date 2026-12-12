@@ -1,4 +1,4 @@
-// Mancala games: sowing games on two rows of houses, with a store each
+// Mancala games: sowing games on two or four rows of houses, with a store each
 // for captured seeds, as a whole Game built from a rules spec. Pure: no DOM.
 //
 //   mancalaGame({ id, title, url, ...rules, ...display }) -> Game
@@ -21,11 +21,17 @@
 // The game ends (1) when a store holds `goal` seeds, (2) when the player
 // to move has no legal move, or (3) when a position (every pit, player to
 // move) comes up the `repetition`-th time since the last capture; in (2)
-// and (3) each player captures the seeds left on their own side. Most
-// seeds captured wins; equal is a draw.
+// and (3) each player captures the seeds left on their own side (unless
+// `stuck` or `cycle` says otherwise). Most seeds captured wins; equal is
+// a draw.
+//
+// With 4 rows (see geometry) houses 0..2c-1 are South's and 2c..4c-1
+// North's, for c houses a row, and each player sows round their own two
+// rows.
 //
 // Rules spec (defaults in brackets):
 //   houses     houses per row [6]
+//   rows       2 | 4 [2]
 //   seeds      seeds per house at the start [4], or an array per house id
 //   direction  "ccw" | "cw" ["ccw"]
 //   sowStores  sow into your own store as you pass it (never the
@@ -42,8 +48,15 @@
 //   mustFeed   when the opponent has no seeds, only moves that give them
 //              some are legal [false]
 //   again      (ctx) => bool: the mover moves again; see lastInOwnStore
+//   restrict   (houses, ctx) => the houses the mover may sow from, of
+//              those with seeds (ctx without from, last and laps) [all]
 //   goal       seeds in a store that win at once [more than half]
 //   repetition occurrences of a position that end the game [3]
+//   endless    "stop" | "illegal": a relay that reaches MAX_LAPS laps (in
+//              practice one that would never end) stops there, or the
+//              move is not allowed ["stop"]
+//   stuck      "sweep" | "lose": a player with no move loses ["sweep"]
+//   cycle      "sweep" | "draw": a repeated position is a draw ["sweep"]
 //
 // ctx, passed to the hooks: { g, pits, p, from, last, laps } where g is
 // the geometry (below), pits the pits as sown so far (captures not yet
@@ -69,19 +82,47 @@ const other = (p) => 3 - p;
 
 // ---- geometry ---------------------------------------------------------------------
 
-// The pits of a board of n houses a row, and each player's circuit as a
-// next-pit table.
-export function geometry({ houses: n = 6, direction = "ccw", sowStores = false } = {}) {
+// The pits of a board of `houses` houses a row in 2 or 4 rows, each
+// player's circuit as a next-pit table, and where each house is drawn.
+// With 4 rows each player has the two rows on their side, numbered
+// counter-clockwise round them (South's outer row left to right, then
+// their inner row right to left; North's outer row right to left, then
+// their inner row left to right), and sows round those two rows only.
+// g.n is the houses a side.
+export function geometry({ houses: cols = 6, rows = 2, direction = "ccw", sowStores = false } = {}) {
+  if (rows !== 2 && rows !== 4) throw new Error("mancala geometry: 2 or 4 rows");
+  const half = rows / 2, n = cols * half;
   const store = { [SOUTH]: 2 * n, [NORTH]: 2 * n + 1 };
   const first = { [SOUTH]: 0, [NORTH]: n };
   const sideOf = (id) => (id < n ? SOUTH : id < 2 * n ? NORTH : id === store[SOUTH] ? SOUTH : NORTH);
   const isHouse = (id) => id < 2 * n;
-  // Across the board: A faces North's last house, and so on.
-  const opposite = (id) => 2 * n - 1 - id;
+  // Where house id is drawn: { col, row }, row 0 at the top (North's outer row).
+  const pos = [];
+  for (let id = 0; id < 2 * n; id++) {
+    const south = id < n, k = south ? id : id - n, r = Math.floor(k / cols), j = k % cols;
+    pos.push(south
+      ? { col: r % 2 ? cols - 1 - j : j, row: rows - 1 - r }
+      : { col: r % 2 ? j : cols - 1 - j, row: r });
+  }
+  const at = Array.from({ length: rows }, () => []);
+  pos.forEach(({ col, row }, id) => { at[row][col] = id; });
+  // The opponent's houses in the same column, nearest first.
+  const across = (id) => {
+    const { col, row } = pos[id];
+    return row >= half
+      ? Array.from({ length: half }, (_, k) => at[half - 1 - k][col])
+      : Array.from({ length: half }, (_, k) => at[half + k][col]);
+  };
+  // Whether a house is in its side's inner row (the only row with 2 rows).
+  const isInner = (id) => pos[id].row === half - 1 || pos[id].row === half;
+  // Across the board: with 2 rows, A faces North's last house, and so on.
+  const opposite = (id) => across(id)[0];
   const next = {};
   for (const p of [SOUTH, NORTH]) {
+    // Every house with 2 rows; with 4, the player's own houses only.
     const ring = [];
-    for (let i = 0; i < 2 * n; i++) {
+    const from = rows === 2 ? 0 : first[p], to = rows === 2 ? 2 * n : first[p] + n;
+    for (let i = from; i < to; i++) {
       ring.push(i);
       if (sowStores && i === first[p] + n - 1) ring.push(store[p]);
     }
@@ -91,7 +132,7 @@ export function geometry({ houses: n = 6, direction = "ccw", sowStores = false }
     next[p] = t;
   }
   const housesOf = (p) => Array.from({ length: n }, (_, k) => first[p] + k);
-  return { n, size: 2 * n + 2, store, first, sideOf, isHouse, opposite, next, housesOf };
+  return { n, cols, rows, size: 2 * n + 2, store, first, sideOf, isHouse, isInner, opposite, across, pos, next, housesOf };
 }
 
 export function seedsOn(g, pits, p) {
@@ -145,6 +186,17 @@ export function captureOpposite({ withLast = true, requireSeeds = true } = {}) {
   };
 }
 
+// Capture when the last seed falls in an empty house of the mover's
+// inner row and the opponent's house across from it has seeds: those
+// seeds, and with 4 rows also those in the opponent's outer house behind
+// it (Hawalis).
+export const captureAcross = ({ g, pits, p, last }) => {
+  if (!g.isHouse(last) || g.sideOf(last) !== p || pits[last] !== 1 || !g.isInner(last)) return [];
+  const [near, ...rest] = g.across(last);
+  if (!pits[near]) return [];
+  return [near, ...rest.filter((id) => pits[id])];
+};
+
 // Move again when the last seed falls in your own store.
 export const lastInOwnStore = ({ g, p, last }) => last === g.store[p];
 
@@ -170,6 +222,7 @@ export const PLAYERS = {
 const PIT = 0.45;                 // half a house's side
 const CORNER = 0.1;               // its corners' radius
 const ROW = 1.1;
+const GAP = 0.2;                  // between the sides, with 4 rows
 
 function roundedSquare(cx, cy, h, r, k = 6) {
   const out = [];
@@ -192,14 +245,15 @@ export const defaultNames = (n) => [
 ];
 
 function buildBoard(g, names) {
-  const { n } = g;
+  const { n, cols, rows } = g;
   const cells = [];
   for (let id = 0; id < 2 * n; id++) {
-    const x = id < n ? id + 1 : 2 * n - id, y = id < n ? ROW : 0;
+    const { col, row } = g.pos[id];
+    const x = col + 1, y = row * ROW + (row >= rows / 2 ? GAP * (rows / 2 - 1) : 0);
     cells.push({ x, y, poly: roundedSquare(x, y, PIT, CORNER), tags: { name: names[id], owner: g.sideOf(id), seamless: true } });
   }
   const board = makeBoard(cells, { neighbours: cells.map(() => []), pad: 0.08 });
-  return extendView(board, [[0.5, -0.5], [n + 0.5, ROW + 0.5]]);
+  return extendView(board, [[0.5, -0.5], [cols + 0.5, (rows - 1) * ROW + GAP * (rows / 2 - 1) + 0.5]]);
 }
 
 // Up to four seeds are drawn as square pips, as on a die; more as the
@@ -222,7 +276,8 @@ const seedsText = (k) => `${k} seed${k === 1 ? "" : "s"}`;
 export function mancalaGame(spec) {
   const {
     seeds = 4, skipOrigin = false, grandSlam = "allowed", mustFeed = false, repetition = 3,
-    capture = null, again = null,
+    capture = null, again = null, restrict = null, stuck = "sweep", cycle = "sweep",
+    endless = "stop",
   } = spec;
   const relay = spec.relay === true ? relayWhenOccupied : spec.relay || null;
   const g = geometry(spec);
@@ -301,7 +356,8 @@ export function mancalaGame(spec) {
       }
       out.push(id);
     }
-    return out;
+    const allowed = restrict ? restrict(out, { g, pits: s.pits, p }) : out;
+    return endless === "illegal" ? allowed.filter((id) => tryMove(s, id).laps.length < MAX_LAPS) : allowed;
   }
 
   function legalMoves(s) {
@@ -338,11 +394,21 @@ export function mancalaGame(spec) {
     for (let l = s.seen; l; l = l.prev) if (l.key === key) seen++;
     if (s.pits[store[p]] >= goal || s.pits[store[other(p)]] >= goal) finish(s, "score");
     else if (!houses(s).length) {
-      sweep(s);
-      finish(s, "stuck");
+      if (stuck === "lose") {
+        s.reason = "stuck";
+        s.winner = other(s.turn);
+      } else {
+        sweep(s);
+        finish(s, "stuck");
+      }
     } else if (seen >= repetition) {
-      sweep(s);
-      finish(s, "cycle");
+      if (cycle === "draw") {
+        s.reason = "cycle";
+        s.winner = 0;
+      } else {
+        sweep(s);
+        finish(s, "cycle");
+      }
     }
     return info;
   }
@@ -413,14 +479,14 @@ export function mancalaGame(spec) {
 
     piecesOf,
     animate,
-    // The house sown from tinted, relay pickups dotted, captured houses
-    // hatched.
+    // The house sown from tinted, relay pickups outlined (a dot would read
+    // as a seed), captured houses hatched.
     markers(s) {
       const l = s.last;
       if (!l) return [];
       return [
         { id: l.from, kind: "tint" },
-        ...l.laps.slice(1).filter((id) => !l.caught.includes(id)).map((id) => ({ id, kind: "dot" })),
+        ...l.laps.slice(1).filter((id) => !l.caught.includes(id)).map((id) => ({ id, kind: "square" })),
         ...l.caught.map((id) => ({ id, kind: "shade" })),
       ];
     },
@@ -443,7 +509,12 @@ export function mancalaGame(spec) {
     outcomeLines(s) {
       const lines = [];
       const sides = () => `${name(SOUTH)} captured ${seedsText(s.swept[SOUTH])} on their side, ${name(NORTH)} ${seedsText(s.swept[NORTH])}.`;
-      if (s.reason === "stuck") {
+      if (s.reason === "stuck" && !s.swept) {
+        const p = s.turn;
+        lines.push(seedsOn(g, s.pits, p) ? `${name(p)} could not sow from any of their houses.` : `${name(p)} had no seeds to sow.`);
+      } else if (s.reason === "cycle" && !s.swept) {
+        lines.push(`The same position came up ${repetition === 3 ? "a third time" : `${repetition} times`}: a draw.`);
+      } else if (s.reason === "stuck") {
         const p = s.turn;
         const why = mustFeed && s.swept[p]
           ? `${name(other(p))} had no seeds and ${name(p)} could not sow into their houses`

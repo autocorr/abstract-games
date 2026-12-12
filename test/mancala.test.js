@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mancalaGame, captureCounts, captureOpposite, lastInOwnStore, SOUTH, NORTH, MAX_LAPS } from "../common/mancala.js";
+import { mancalaGame, geometry, captureCounts, captureOpposite, captureAcross, lastInOwnStore, SOUTH, NORTH, MAX_LAPS } from "../common/mancala.js";
 import { newGame, moveKey } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
 import { mcts } from "../common/ai/mcts.js";
@@ -18,7 +18,11 @@ const kalah = mancalaGame({
 const relay = mancalaGame({
   id: "relay", title: "Relay", url: import.meta.url, relay: true, capture: captureOpposite(),
 });
-const FIXTURES = { abapa, kalah, relay };
+// Four rows of seven, each player sowing round their own two rows.
+const four = mancalaGame({
+  id: "four", title: "Four", url: import.meta.url, houses: 7, rows: 4, seeds: 2, relay: true, capture: captureAcross, goal: 28,
+});
+const FIXTURES = { abapa, kalah, relay, four };
 
 // A position: South's houses, North's, stores [South, North], to move.
 function position(game, south, north, turn = SOUTH, stores = [0, 0]) {
@@ -47,6 +51,57 @@ test("the geometry: counter-clockwise circuits, stores only with sowStores", () 
   const cw = mancalaGame({ id: "cw", title: "Cw", url: import.meta.url, direction: "cw" }).mancala.g;
   assert.equal(cw.next[SOUTH][1], 0);
   assert.equal(cw.next[SOUTH][0], 11);
+});
+
+test("four rows: each side numbered counter-clockwise round its two rows, sown round them only", () => {
+  const g = geometry({ houses: 7, rows: 4 });
+  assert.equal(g.n, 14);
+  assert.deepEqual([0, 6, 7, 13, 14, 20, 21, 27].map((id) => g.pos[id]), [
+    { col: 0, row: 3 }, { col: 6, row: 3 }, { col: 6, row: 2 }, { col: 0, row: 2 },
+    { col: 6, row: 0 }, { col: 0, row: 0 }, { col: 0, row: 1 }, { col: 6, row: 1 },
+  ]);
+  assert.equal(g.next[SOUTH][6], 7);
+  assert.equal(g.next[SOUTH][13], 0);
+  assert.equal(g.next[SOUTH][14], -1);
+  assert.equal(g.next[NORTH][27], 14);
+  assert.equal(g.next[NORTH][13], -1);
+  assert.deepEqual(g.across(7), [27, 14]);
+  assert.deepEqual(g.across(24), [10, 3]);
+  assert.deepEqual([0, 7, 14, 21].map(g.isInner), [false, true, false, true]);
+  // Two rows: across is the house opposite.
+  const two = geometry({ houses: 6 });
+  assert.deepEqual(two.across(0), [11]);
+  assert.ok(two.isInner(0) && two.isInner(11));
+});
+
+// Hawalis's examples (igGameCenter), South's houses: outer row A-G left
+// to right (ids 0-6), inner row H-N right to left (7-13); North's outer
+// row a-g right to left (14-20), inner row h-n left to right (21-27).
+test("four rows: relay sowing round your own side", () => {
+  // H (3) sows I, J, K; K held 2: its 3 go to L, M, N; N held 1: its 2 go
+  // to A, B; B held 1: its 2 go to C, D, which was empty.
+  const s = position(four, [0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 2, 0, 0, 1], [1, 0, 0, 2, 0, 1, 3, 0, 0, 0, 0, 0, 1, 0]);
+  const info = four.applyMove(s, [7]);
+  assert.deepEqual(info.laps, [7, 10, 13, 1]);
+  assert.equal(info.last, 3);
+  assert.deepEqual(pits(s).slice(0, 14), [1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0]);
+  assert.equal(info.taken, 0);
+});
+
+test("four rows: an empty inner house captures across, both rows, when the inner one has seeds", () => {
+  // H (3) sows I, J, K; K was empty, and North's k (1) and d (2) are across.
+  const south = [0, 3, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 2, 0];
+  const s = position(four, south, [1, 0, 0, 2, 0, 1, 3, 0, 0, 0, 1, 0, 1, 0]);
+  const info = four.applyMove(s, [7]);
+  assert.deepEqual(info.caught, [24, 17]);
+  assert.equal(info.taken, 3);
+  assert.deepEqual(pits(s).slice(14, 28), [1, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 0, 1, 0]);
+  // The inner house across empty: nothing, even with seeds behind it.
+  const t = position(four, south, [1, 0, 0, 2, 0, 1, 3, 0, 0, 0, 0, 0, 1, 0]);
+  assert.equal(four.applyMove(t, [7]).taken, 0);
+  // Ending in the outer row: nothing.
+  const u = position(four, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0]);
+  assert.equal(four.applyMove(u, [0]).taken, 0);
 });
 
 test("sowing into your own store, and another turn when the last seed lands there", () => {
@@ -81,7 +136,7 @@ test("relay sowing: an occupied house's seeds are sown on, until one lands in an
   assert.deepEqual(pits(s), [0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0]);
   assert.equal(relay.moveText(s, [0], info), "A (3 laps)");
   const markers = relay.markers(s);
-  assert.deepEqual(markers.filter((m) => m.kind === "dot").map((m) => m.id), [2, 4]);
+  assert.deepEqual(markers.filter((m) => m.kind === "square").map((m) => m.id), [2, 4]);
 });
 
 test("the sowing animates a pickup or a seed per frame, before any capture", () => {
@@ -114,6 +169,11 @@ test("relay sowing that would never end stops after MAX_LAPS", () => {
   const info = endless.applyMove(s, [0]);
   assert.equal(info.laps.length, MAX_LAPS);
   assert.equal(s.pits.reduce((a, b) => a + b, 0), 48);
+});
+
+test("endless: illegal rules out a move whose relay never ends", () => {
+  const game = mancalaGame({ id: "endless", title: "Endless", url: import.meta.url, relay: () => true, endless: "illegal" });
+  assert.deepEqual(game.legalMoves(newGame(game, {})), []);
 });
 
 test("skipping the origin: on each lap with skipOrigin start, never without", () => {
@@ -180,7 +240,7 @@ test("random games end, keep every seed, and never repeat a position thrice", ()
         const ms = game.legalMoves(s);
         game.applyMove(s, ms[Math.floor(rng() * ms.length)]);
         assert.ok(++plies < 5000, `${label}: game did not end`);
-        assert.equal(s.pits.reduce((a, b) => a + b, 0), 48, `${label}: seeds lost`);
+        assert.equal(s.pits.reduce((a, b) => a + b, 0), game.mancala.total, `${label}: seeds lost`);
         if (!game.outcome(s)) {
           const key = game.mancala.positionKey(s);
           counts.set(key, (counts.get(key) || 0) + 1);
