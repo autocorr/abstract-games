@@ -31,8 +31,13 @@ const PLAYERS = {
   [GAULS]: { ...BLACK_PLAYER, name: "Gauls" },
 };
 
+// Parchment, darkened with the dark theme. removed: the dashed outline
+// left where a sacrifice removed a wall.
 const colorSchemes = {
-  parchment: { name: "Parchment", cellFill: () => "#f1ebcf" },
+  parchment: {
+    name: "Parchment", cellFill: () => "#f1ebcf", removed: "#6b6a66",
+    dark: { cellFill: () => "#6e6650", removed: "#c9c1aa" },
+  },
 };
 
 // Square contents: 0 empty, else a wall or tower of a player.
@@ -60,10 +65,13 @@ function coinStack(player, n) {
 }
 const COINS = [null, coinStack(ROMANS, 1), coinStack(ROMANS, 2), coinStack(GAULS, 1), coinStack(GAULS, 2)];
 
-// The dashed outline of one coin, left where a sacrifice removed a wall.
-const REMOVED = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-  `<g fill="none" stroke="#6b6a66" stroke-width="2.5" stroke-dasharray="5 4">` +
+// The dashed outline of one coin, in `color`, left where a sacrifice
+// removed a wall.
+const removedImage = (color) => svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+  `<g fill="none" stroke="${color}" stroke-width="2.5" stroke-dasharray="5 4">` +
   `<path d="M12 43V57A38 21 0 0 0 88 57V43"/><ellipse cx="50" cy="43" rx="38" ry="21"/></g></svg>`);
+const REMOVED = {};
+for (const scheme of [colorSchemes.parchment, colorSchemes.parchment.dark]) REMOVED[scheme.removed] = removedImage(scheme.removed);
 
 // Each side's home and goal rows (board row 0 is row 1, at the bottom).
 const HOME = { [ROMANS]: 0, [GAULS]: ROWS - 1 };
@@ -251,10 +259,10 @@ const game = {
 
   // A wall is one coin and a tower two, stacked, seen from a low angle.
   // A sacrifice also leaves the dashed outline of the wall it removed.
-  piecesOf(s) {
+  piecesOf(s, style, scheme) {
     const out = [];
     s.cells.forEach((v, id) => { if (v) out.push({ id, player: OWNER[v], image: COINS[v] }); });
-    if (s.sacrifice) out.push({ id: s.last[1], player: null, fill: "none", image: REMOVED });
+    if (s.sacrifice) out.push({ id: s.last[1], player: null, fill: "none", image: REMOVED[(scheme || colorSchemes.parchment).removed] });
     return out;
   },
 
