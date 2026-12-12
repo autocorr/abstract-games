@@ -230,10 +230,10 @@ const game = {
     s.cells.forEach((v, id) => {
       if (!v) return;
       const player = OWNER[v];
-      if (HEIGHT[v] === 1) out.push({ id, player, size: 0.76 });
+      if (HEIGHT[v] === 1) out.push({ id, player, size: 0.72 });
       else {
-        out.push({ id, player, size: 0.72, offset: [-0.05, 0.07] });
-        out.push({ id, player, size: 0.72, offset: [0.05, -0.07] });
+        out.push({ id, player, size: 0.68, offset: [-0.05, 0.06] });
+        out.push({ id, player, size: 0.68, offset: [0.05, -0.06] });
       }
     });
     return out;
