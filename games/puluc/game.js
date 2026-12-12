@@ -2,8 +2,9 @@
 // Guatemala, after R. C. Bell's rules as Damian Walker's Cyningstan
 // leaflet gives them. Pure: no DOM.
 //
-// A row of eleven spaces: White's city (cell 0), the track (cells 1-9) and
-// Black's city (cell 10). Each side starts with five pieces in its city
+// A row of eleven spaces, taller than wide: White's city (cell 0), the
+// track (cells 1-9) and Black's city (cell 10). Cell 11 is a tray below
+// them where the last throw's sticks lie; no move uses it. Each side starts with five pieces in its city
 // and runs towards the other's. A turn is a throw of four sticks, each
 // marked on one side (the number of marked sides, or 5 when all are
 // blank; a chance ply "throw:<n>"), then one move [from, to]:
@@ -22,13 +23,14 @@
 import { makeBoard } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
-import { dicePanel } from "../../common/dice.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
 
 const WHITE = 1, BLACK = 2;
 const PIECES = 5;
 const TRACK = 9;
 const SIZE = TRACK + 2;
+const TRAY = SIZE;
+const CELL_H = 1.6, TRAY_H = 1.3;
 const HOME = { [WHITE]: 0, [BLACK]: SIZE - 1 };
 const DIR = { [WHITE]: 1, [BLACK]: -1 };
 const other = (p) => 3 - p;
@@ -52,9 +54,9 @@ const isThrow = (move) => typeof move === "string" && move.startsWith(THROW);
 const colorSchemes = {
   parchment: {
     name: "Parchment",
-    cellFill: (c) => (c.tags.city ? "#d9cfa6" : "#f1ebcf"),
+    cellFill: (c) => (c.tags.tray ? "none" : c.tags.city ? "#d9cfa6" : "#f1ebcf"),
     ink: "#6b5a3a",
-    dark: { cellFill: (c) => (c.tags.city ? "#5e4234" : "#7a5848"), ink: "#2b1d16" },
+    dark: { cellFill: (c) => (c.tags.tray ? "none" : c.tags.city ? "#5e4234" : "#7a5848"), ink: "#2b1d16" },
   },
 };
 
@@ -62,39 +64,90 @@ function buildBoard() {
   const cells = [];
   for (let i = 0; i < SIZE; i++) {
     const city = i === HOME[WHITE] ? WHITE : i === HOME[BLACK] ? BLACK : 0;
+    const y = CELL_H / 2;
     cells.push({
       x: i, y: 0,
-      poly: [[i - 0.5, -0.5], [i + 0.5, -0.5], [i + 0.5, 0.5], [i - 0.5, 0.5]],
+      poly: [[i - 0.5, -y], [i + 0.5, -y], [i + 0.5, y], [i - 0.5, y]],
       coord: { i },
       tags: { name: city ? `${PLAYERS[city].name}'s city` : String(i), ...(city ? { city } : {}) },
     });
   }
+  const top = CELL_H / 2, bottom = top + TRAY_H;
+  cells.push({
+    x: (SIZE - 1) / 2, y: (top + bottom) / 2,
+    poly: [[-0.5, top], [SIZE - 0.5, top], [SIZE - 0.5, bottom], [-0.5, bottom]],
+    tags: { name: "sticks", tray: true, seamless: true },
+  });
   return makeBoard(cells);
 }
 
 // A stack of coins as Murus Gallicus draws them, listed bottom to top by
-// player, as an image a cell wide (100 units): each coin a top face over a
-// rim, on a soft shadow; coins thin as the stack grows, to fit the cell.
+// player, as an image a cell wide (100 units) and tall (160): each coin a
+// top face over a rim, on a soft shadow; coins thin as the stack grows, to
+// fit the cell.
 const COIN_FACE = { [WHITE]: "#f2f2f0", [BLACK]: "#202329" };
 const COIN_RIM = { [WHITE]: "#d9d4c4", [BLACK]: "#5c5a55" };
 function coinStack(stack) {
   const n = stack.length;
-  const rx = 38, ry = 21, h = Math.min(14, 48 / n), base = 50 + (n * h) / 2;
+  const rx = 38, ry = 21, h = Math.min(14, 100 / n), base = 80 + (n * h) / 2;
   let coins = "";
   for (let i = 0; i < n; i++) {
     const y = base - i * h;
     coins += `<path d="M${50 - rx} ${y - h}V${y}A${rx} ${ry} 0 0 0 ${50 + rx} ${y}V${y - h}" fill="${COIN_RIM[stack[i]]}"/>` +
       `<ellipse cx="50" cy="${y - h}" rx="${rx}" ry="${ry}" fill="${COIN_FACE[stack[i]]}"/>`;
   }
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160">` +
     `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
     `<ellipse cx="53" cy="${base + 4}" rx="${rx}" ry="${ry}" fill="#000" opacity="0.3" filter="url(#b)"/>` +
-    `<g stroke="#0e0f13" stroke-width="${n > 6 ? 2 : 3}" stroke-linejoin="round">${coins}</g></svg>`);
+    `<g stroke="#0e0f13" stroke-width="${n > 7 ? 2 : 3}" stroke-linejoin="round">${coins}</g></svg>`);
 }
 const IMAGES = new Map();
 function stackImage(stack) {
   const key = stack.join("");
   if (!IMAGES.has(key)) IMAGES.set(key, coinStack(stack));
+  return IMAGES.get(key);
+}
+
+// The four sticks as they fell, as an image 7.5 cells by 1.1 (750 by 110
+// units): each a wooden slat lying a little askew, scorched on its marked
+// side, and the number thrown beside them.
+const STICKS_SIZE = [7.5, 1.1];
+const TILT = [-4, 3, -2, 5];
+function sticksImage(marked, n) {
+  let sticks = "";
+  marked.forEach((m, i) => {
+    const cx = 75 + i * 150, cy = 55;
+    const grain = m
+      ? [-40, -10, 20, 50].map((x) => `<path d="M${cx + x - 8} ${cy - 13}l16 13l-16 13" fill="none" stroke="#e0b878" stroke-width="4"/>`).join("")
+      : `<path d="M${cx - 55} ${cy - 5}h70M${cx - 20} ${cy + 6}h65" stroke="#c49a5c" stroke-width="2.5"/>`;
+    sticks += `<g transform="rotate(${TILT[i]} ${cx} ${cy})">` +
+      `<rect x="${cx - 68}" y="${cy - 17}" width="136" height="34" rx="9" fill="${m ? "#6b4423" : "#ecd3a0"}"/>` + grain +
+      `<rect x="${cx - 68}" y="${cy - 17}" width="136" height="34" rx="9" fill="none" stroke="#0e0f13" stroke-width="3"/></g>`;
+  });
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 110">` +
+    `<filter id="b" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>` +
+    `<g filter="url(#b)" opacity="0.3">${marked.map((_, i) => `<rect x="${12 + i * 150}" y="45" width="136" height="34" rx="9" transform="rotate(${TILT[i]} ${75 + i * 150} 55)"/>`).join("")}</g>` +
+    sticks +
+    `<text x="660" y="57" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="64" text-anchor="middle" dominant-baseline="central" ` +
+    `fill="#202329" stroke="#f2f2f0" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${n}</text></svg>`);
+}
+
+// Which sticks show their marked side for a throw of `n`: the n marked
+// ones vary from throw to throw (by the count of throws), deterministically.
+function sticksFor(n, count) {
+  const k = n === 5 ? 0 : n;
+  const combos = [];
+  for (let mask = 0; mask < 16; mask++) {
+    let bits = 0;
+    for (let b = 0; b < 4; b++) if (mask & (1 << b)) bits++;
+    if (bits === k) combos.push(mask);
+  }
+  const mask = combos[(count * 7 + 3) % combos.length];
+  return [0, 1, 2, 3].map((b) => (mask & (1 << b)) !== 0);
+}
+function throwImage(n, count) {
+  const key = n + ":" + count % 12;
+  if (!IMAGES.has(key)) IMAGES.set(key, sticksImage(sticksFor(n, count % 12), n));
   return IMAGES.get(key);
 }
 
@@ -167,7 +220,8 @@ function play(s, move) {
 }
 
 function applyThrow(s, move) {
-  s.thrown = Number(move.slice(THROW.length));
+  s.thrown = s.lastThrow = Number(move.slice(THROW.length));
+  s.throws++;
   s.moves = generateMoves(s);
   return {};
 }
@@ -179,7 +233,6 @@ const game = {
   players: PLAYERS,
   colorSchemes,
   schemesInText: false,
-  rotatable: true,
 
   createBoard: cachedBoards(() => "", buildBoard),
 
@@ -192,6 +245,8 @@ const game = {
       turn: WHITE,
       thrown: 0,          // the throw to move by, 0 while it is to come
       moves: [],          // the legal moves for that throw
+      lastThrow: 0,       // the last throw, shown on the tray
+      throws: 0,          // throws so far, to vary how the sticks fall
       killed: { [WHITE]: 0, [BLACK]: 0 },
       last: null,         // the last move
       winner: null,
@@ -257,9 +312,17 @@ const game = {
     return (info.enter ? "in" : name(from)) + (info.capture ? "×" : "–") + name(to);
   },
 
+  // Stacks a cell tall; the sticks of the last throw on the tray, faded
+  // once it has been moved by.
   piecesOf(s) {
     const out = [];
-    s.stacks.forEach((st, id) => { if (st.length) out.push({ id, player: top(st), image: stackImage(st) }); });
+    s.stacks.forEach((st, id) => { if (st.length) out.push({ id, player: top(st), image: stackImage(st), imageSize: [1, CELL_H] }); });
+    if (s.lastThrow) {
+      out.push({
+        id: TRAY, player: null, fill: "none", image: throwImage(s.lastThrow, s.throws), imageSize: STICKS_SIZE,
+        ...(s.thrown || s.winner !== null ? {} : { opacity: 0.4 }),
+      });
+    }
     return out;
   },
 
@@ -271,17 +334,8 @@ const game = {
   // Heavier lines between the cities and the track.
   boardDecor(board, scheme) {
     const ink = (scheme || colorSchemes.parchment).ink;
-    const segments = [0.5, SIZE - 1.5].map((x) => [[x, -0.5], [x, 0.5]]);
+    const segments = [0.5, SIZE - 1.5].map((x) => [[x, -CELL_H / 2], [x, CELL_H / 2]]);
     return [{ segments, stroke: ink, width: 0.06 }];
-  },
-
-  chanceView(s) {
-    if (s.winner !== null) return [];
-    const n = s.thrown;
-    return [dicePanel([n || null], {
-      title: "Sticks", owner: s.turn, active: !n,
-      result: n ? (n === 5 ? "all blank" : `${n} marked`) : null,
-    })];
   },
 
   turnHint(s) {

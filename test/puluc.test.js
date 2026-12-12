@@ -25,7 +25,7 @@ const str = (st) => st.map((p) => (p === W ? "W" : "B")).join("");
 
 test("eleven spaces, five pieces in each city; White throws first", () => {
   const s = newGame(game);
-  assert.equal(s.board.cells.length, 11);
+  assert.equal(s.board.cells.length, 12, "eleven spaces and the tray for the sticks");
   assert.equal(str(s.stacks[0]), "WWWWW");
   assert.equal(str(s.stacks[10]), "BBBBB");
   assert.equal(game.toMove(s), CHANCE);
