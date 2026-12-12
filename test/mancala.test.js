@@ -84,6 +84,29 @@ test("relay sowing: an occupied house's seeds are sown on, until one lands in an
   assert.deepEqual(markers.filter((m) => m.kind === "dot").map((m) => m.id), [2, 4]);
 });
 
+test("the sowing animates a pickup or a seed per frame, before any capture", () => {
+  // The relay example: pick up A, sow B, C, pick up C, sow D, E, pick up E,
+  // sow F, a, b, c.
+  const s = position(relay, [2, 0, 1, 0, 3, 0], [0, 0, 0, 0, 0, 1]);
+  const before = relay.clone(s);
+  const info = relay.applyMove(s, [0]);
+  const frames = relay.animate(before, [0], info);
+  const changed = frames.map((f) => f.markers.find((m) => m.kind === "square")?.id ?? 0);
+  assert.deepEqual(changed, [0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8]);
+  assert.deepEqual(frames.map((f) => f.state.pits[2]), [1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.ok(frames.every((f) => f.markers[0].kind === "tint" && f.markers[0].id === 0));
+  // A capture shows only with the position after the move: the last frame
+  // still holds the seeds taken.
+  // F (2) sows a, b, which come to 2 and 3.
+  const k = position(abapa, [0, 0, 0, 0, 0, 2], [1, 2, 0, 0, 0, 1]);
+  const kb = abapa.clone(k);
+  const ki = abapa.applyMove(k, [5]);
+  assert.equal(ki.taken, 5);
+  const kf = abapa.animate(kb, [5], ki);
+  assert.deepEqual(kf.map((f) => [...f.state.pits.slice(5, 8)]), [[0, 1, 2], [0, 2, 2], [0, 2, 3]]);
+  assert.deepEqual([...k.pits.slice(5, 8)], [0, 0, 0]);
+});
+
 test("relay sowing that would never end stops after MAX_LAPS", () => {
   // A hook that always relays: the move still ends, with every seed kept.
   const endless = mancalaGame({ id: "endless", title: "Endless", url: import.meta.url, relay: () => true });

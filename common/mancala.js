@@ -150,13 +150,13 @@ export const lastInOwnStore = ({ g, p, last }) => last === g.store[p];
 
 // ---- display ----------------------------------------------------------------------
 
-// One plain scheme: flat gray houses and dark stones, light stones in the
-// dark theme. A game may give its own (pit, seed, seedEdge, count: the
-// number on a stone).
+// One plain scheme: flat gray houses, seeds drawn in the color of the
+// row's owner (lighter in the dark theme). A game may give its own (pit,
+// and ink: a color per player).
 export const SCHEMES = {
   plain: {
-    name: "Plain", pit: "#d5d9df", seed: "#2b2f36", seedEdge: "#2b2f36", count: "#ffffff",
-    dark: { pit: "#3a3f48", seed: "#e9ebee", seedEdge: "#e9ebee", count: "#14161a" },
+    name: "Plain", pit: "#eceef1", ink: { [SOUTH]: "#0072B2", [NORTH]: "#D55E00" },
+    dark: { pit: "#2b2f36", ink: { [SOUTH]: "#8cc8ee", [NORTH]: "#f3a774" } },
   },
 };
 export const PLAYERS = {
@@ -164,19 +164,24 @@ export const PLAYERS = {
   [NORTH]: { name: "North", fill: "#D55E00", mark: "#ffffff" },
 };
 
-// Houses are circles a unit apart, in rows at y = 0 (North) and y = ROW
-// (South), drawn straight on the page, with a band in each player's color
-// along the outside of their row. Captured seeds are not drawn: the turn
-// card shows them.
-const PIT = 0.44;                 // a house's radius
-const ROW = 1.08;
-const BAND = 0.56;                // a band's distance from its row
+// Houses are rounded squares a unit apart, in rows at y = 0 (North) and
+// y = ROW (South), drawn straight on the page without outlines (seamless).
+// Captured seeds are not drawn: the turn card shows them.
+const PIT = 0.45;                 // half a house's side
+const CORNER = 0.1;               // its corners' radius
+const ROW = 1.1;
 
-const circle = (cx, cy, r, k = 40) =>
-  Array.from({ length: k }, (_, i) => {
-    const a = (2 * Math.PI * i) / k;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  });
+function roundedSquare(cx, cy, h, r, k = 6) {
+  const out = [];
+  for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) {
+    const ox = cx + sx * (h - r), oy = cy + sy * (h - r);
+    for (let i = 0; i <= k; i++) {
+      const a = ((a0 + (90 * i) / k) * Math.PI) / 180;
+      out.push([ox + r * Math.cos(a), oy + r * Math.sin(a)]);
+    }
+  }
+  return out;
+}
 
 // Default house names: South's A, B, ... left to right, North's a, b, ...
 // right to left (both in counter-clockwise order).
@@ -191,24 +196,24 @@ function buildBoard(g, names) {
   const cells = [];
   for (let id = 0; id < 2 * n; id++) {
     const x = id < n ? id + 1 : 2 * n - id, y = id < n ? ROW : 0;
-    cells.push({ x, y, poly: circle(x, y, PIT), tags: { name: names[id], owner: g.sideOf(id) } });
+    cells.push({ x, y, poly: roundedSquare(x, y, PIT, CORNER), tags: { name: names[id], owner: g.sideOf(id), seamless: true } });
   }
   const board = makeBoard(cells, { neighbours: cells.map(() => []), pad: 0.08 });
-  return extendView(board, [[0.5, -BAND - 0.05], [n + 0.5, ROW + BAND + 0.05]]);
+  return extendView(board, [[0.5, -0.5], [n + 0.5, ROW + 0.5]]);
 }
 
-// Up to four seeds are drawn as stones, as on a die; more as a stone with
-// the count on it, over four others.
-const STONE = 0.22;
+// Up to four seeds are drawn as square pips, as on a die; more as the
+// count.
+const PIP = 0.18;
+const D = 0.15;
 const PATTERNS = [
   [],
   [[0, 0]],
-  [[-0.13, 0], [0.13, 0]],
-  [[0, -0.13], [-0.13, 0.1], [0.13, 0.1]],
-  [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]],
+  [[-D, -D], [D, D]],
+  [[-0.17, -0.17], [0, 0], [0.17, 0.17]],
+  [[-D, -D], [D, -D], [-D, D], [D, D]],
 ];
-const UNDER = [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]];
-const big = (k) => (k < 10 ? 0.44 : 0.54);   // the numbered stone, wider for two digits
+const COUNT = 0.42;               // the count's size
 
 const seedsText = (k) => `${k} seed${k === 1 ? "" : "s"}`;
 
@@ -238,24 +243,28 @@ export function mancalaGame(spec) {
   const positionKey = (s) => String.fromCharCode(s.turn, ...s.pits);
 
   // Play house `from` for player p on `pits` (changed in place): sow, relay,
-  // capture. Returns what happened.
-  function sow(pits, from, p) {
+  // capture. Returns what happened. `step(pit)`, if given, is called after
+  // each pickup and each seed sown, before any capture.
+  function sow(pits, from, p, step) {
     const next = g.next[p];
     const laps = [from];
     let lapStart = from, pos = from, hand = pits[from];
     pits[from] = 0;
+    if (step) step(from);
     for (;;) {
       while (hand > 0) {
         pos = next[pos];
         if ((skipOrigin === "start" && pos === from) || (skipOrigin === "lap" && pos === lapStart)) continue;
         pits[pos]++;
         hand--;
+        if (step) step(pos);
       }
       if (!relay || laps.length >= MAX_LAPS || !relay({ g, pits, p, from, last: pos, laps })) break;
       laps.push(pos);
       lapStart = pos;
       hand = pits[pos];
       pits[pos] = 0;
+      if (step) step(pos);
     }
     const ctx = { g, pits, p, from, last: pos, laps };
     let caught = capture ? capture(ctx) : [];
@@ -354,28 +363,33 @@ export function mancalaGame(spec) {
     return s;
   }
 
+  // Seeds as pips or a count (bar pieces: level squares, or an empty bar
+  // carrying the label), in the color of the row's owner.
   function piecesOf(s, style, scheme) {
     scheme ??= DEFAULT_SCHEME;
     const out = [];
-    const stone = (id, [dx, dy], size) => ({ id, player: null, fill: scheme.seed, edge: scheme.seedEdge, mark: scheme.count, size, offset: [dx, dy], shadow: false });
     for (let id = 0; id < 2 * n; id++) {
-      const k = s.pits[id];
+      const k = s.pits[id], ink = scheme.ink[g.sideOf(id)];
       if (k < PATTERNS.length) {
-        for (const at of PATTERNS[k]) out.push(stone(id, at, STONE));
+        for (const [x, y] of PATTERNS[k]) {
+          out.push({ id, player: null, fill: ink, edge: "none", bar: { width: PIP, height: PIP, x, y }, shadow: false });
+        }
       } else {
-        for (const at of UNDER) out.push(stone(id, at, STONE));
-        out.push({ ...stone(id, [0, 0], big(k)), edge: scheme.pit, label: String(k) });
+        out.push({ id, player: null, fill: "none", edge: "none", mark: ink, label: String(k), bar: { width: 0, height: 0, labelSize: COUNT }, shadow: false });
       }
     }
     return out;
   }
 
-  function boardDecor() {
-    const band = (y) => [[0.56, y - 0.03], [n + 0.44, y - 0.03], [n + 0.44, y + 0.03], [0.56, y + 0.03]];
-    return [
-      { polygons: [band(ROW + BAND)], fill: players[SOUTH].fill },
-      { polygons: [band(-BAND)], fill: players[NORTH].fill },
-    ];
+  // The sowing a seed at a time: the house emptied, then each seed sown
+  // (and each relay pickup), with the house sown from tinted and the one
+  // just changed outlined. The capture shows with the position after it.
+  function animate(before, move, info) {
+    const pits = before.pits.slice(), frames = [];
+    sow(pits, move[0], before.turn, (id) => {
+      frames.push({ state: { pits: pits.slice() }, markers: [{ id: move[0], kind: "tint" }, ...(id === move[0] ? [] : [{ id, kind: "square" }])] });
+    });
+    return frames;
   }
 
   const cellName = (id) => names[id];
@@ -397,8 +411,8 @@ export function mancalaGame(spec) {
     applyMove,
     outcome: (s) => (s.winner === null ? null : { winner: s.winner }),
 
-    boardDecor,
     piecesOf,
+    animate,
     // The house sown from tinted, relay pickups dotted, captured houses
     // hatched.
     markers(s) {

@@ -629,8 +629,10 @@ player takes the seeds on their side. Hooks get `{ g, pits, p, from,
 last, laps }`. The module supplies the common rules as hooks
 (`relayWhenOccupied`, `captureCounts([2, 3])` with its chain back along
 the opponent's houses, `captureOpposite()`, `lastInOwnStore`), the
-board (the houses only, as circles; up to four seeds drawn as stones,
-more as a stone with the count on it), the log text, the markers and an alpha-beta search on
+board (the houses only, as rounded squares; up to four seeds drawn as
+square pips, as on a die, more as the count, both in the color of the
+row's owner), the sowing animated a seed at a time, the log text, the
+markers and an alpha-beta search on
 the difference in seeds captured. Oware is built this way.
 
 ## Solitaire games
