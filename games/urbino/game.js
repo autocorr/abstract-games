@@ -357,7 +357,7 @@ function playout(s, rng) {
 // Buildings as front-on pictograms a cell wide (100 units), as in the
 // rules: a low house, a palace with a pitched roof, and a tall tower,
 // which rises over the cell above (TOWER_RISE of a cell). Hand slots show
-// each in a square (HAND_IMAGES), the tower scaled to fit.
+// each in a square (HAND_IMAGES), all scaled alike so that the tower fits.
 const INK = { [BLACK]: "#9b9ea6", [WHITE]: "#3a2f2f" };
 const FILL = { [BLACK]: "#2a2c33", [WHITE]: "#fbfbf8" };
 const TOWER_RISE = 0.3;
@@ -380,14 +380,14 @@ const IMAGES = [null], HAND_IMAGES = [null];
 for (const p of [BLACK, WHITE]) {
   for (let t = HOUSE; t <= TOWER; t++) {
     IMAGES[code(p, t)] = buildingSvg(p, t, t === TOWER ? `0 ${-rise} 100 ${100 + 2 * rise}` : "0 0 100 100");
-    HAND_IMAGES[code(p, t)] = buildingSvg(p, t, t === TOWER ? `${-rise / 2} ${-rise} ${100 + rise} ${100 + rise}` : "0 0 100 100");
+    HAND_IMAGES[code(p, t)] = buildingSvg(p, t, `${-rise / 2} ${-rise} ${100 + rise} ${100 + rise}`);
   }
 }
 
-// The architect: a red figure, its top smaller than its base, as in the
-// rules.
+// The architect: a red figure, a short cap over a waist and a taller
+// flared base, as in the rules.
 const ARCHITECT = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-  `<path d="M38 20H62L53 48L70 84H30L47 48Z" fill="#e0201b" stroke="#5a0f0c" stroke-width="4" stroke-linejoin="round"/></svg>`);
+  `<path d="M34 14H66L56 38L74 86H26L44 38Z" fill="#f20d0d" stroke="#46302e" stroke-width="5" stroke-linejoin="round"/></svg>`);
 
 const LOT = "#4a3a3a";
 
