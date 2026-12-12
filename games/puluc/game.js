@@ -31,7 +31,7 @@ const PIECES = 5;
 const TRACK = 9;
 const SIZE = TRACK + 2;
 const TRAY = SIZE;
-const CELL_H = 1.6, TRAY_H = 1.3;
+const CELL_H = 1.6, TRAY_H = 1.1;
 const HOME = { [WHITE]: 0, [BLACK]: SIZE - 1 };
 const DIR = { [WHITE]: 1, [BLACK]: -1 };
 const other = (p) => 3 - p;
@@ -109,16 +109,14 @@ function stackImage(stack) {
   return IMAGES.get(key);
 }
 
-// The four lots as they fell, as an image 5.2 cells by 1 (520 by 100
-// units): a filled disc for a marked side, an empty ring for a blank one,
-// and the number thrown beside them.
-const LOTS_SIZE = [5.2, 1];
-function lotsImage(marked, n) {
+// The four lots as they fell, as an image 4 cells by 1 (400 by 100
+// units), centered on the tray: a filled square for a marked side, an
+// empty one for a blank side.
+const LOTS_SIZE = [4, 1];
+function lotsImage(marked) {
   const lots = marked.map((m, i) =>
-    `<circle cx="${60 + i * 95}" cy="50" r="30" fill="${m ? "#5a4632" : "#f6f1dc"}" stroke="#0e0f13" stroke-width="4"/>`).join("");
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 100">${lots}` +
-    `<text x="460" y="52" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="60" text-anchor="middle" dominant-baseline="central" ` +
-    `fill="#202329" stroke="#f2f2f0" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${n}</text></svg>`);
+    `<rect x="${27.5 + i * 95}" y="20" width="60" height="60" rx="6" fill="${m ? "#5a4632" : "#f6f1dc"}" stroke="#0e0f13" stroke-width="4"/>`).join("");
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100">${lots}</svg>`);
 }
 
 // Which lots show their marked side for a throw of `n`: the n marked
@@ -136,7 +134,7 @@ function lotsFor(n, count) {
 }
 function throwImage(n, count) {
   const key = n + ":" + count % 12;
-  if (!IMAGES.has(key)) IMAGES.set(key, lotsImage(lotsFor(n, count % 12), n));
+  if (!IMAGES.has(key)) IMAGES.set(key, lotsImage(lotsFor(n, count % 12)));
   return IMAGES.get(key);
 }
 
