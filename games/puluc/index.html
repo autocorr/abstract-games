@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puluc</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Puluc</i>, also called <i>Bul</i>, is played by the Kekchi Maya of northern Guatemala.
+    Two armies race towards each other along a track, taking prisoners and freeing their own, until one side has no free pieces left.
+    These are R. C. Bell's rules.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board is a row of eleven spaces: a <i>city</i> at each end, and nine spaces of track between them.
+    Each side has five pieces, which start in its own city.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>throw</i> the four lots, and then <i>move</i> one of your pieces by the number thrown.
+  </p>
+  <p>
+    <b>Throw:</b> Each lot, a stick or a corn kernel, is marked on one side.
+    The number thrown is the number of marked sides showing, or five if none are.
+  </p>
+  <p>
+    <b>Move:</b> Either enter a piece from your city onto the track, counting the first space as one, or move a piece of yours on the track towards the enemy city.
+    You may not land on a space where your own piece is on top.
+  </p>
+  <p>
+    <b>Capture:</b> Landing on a space where an enemy piece is on top captures it, and you place your piece on top of the stack.
+    Your pieces in the stack are freed, and the enemy pieces in it are your captives.
+    The whole stack then moves as one, under the piece on top.
+    <b>An enemy piece landing on your stack captures it all, and frees the captives in it.</b>
+  </p>
+  <p>
+    <b>Going home:</b> A piece that reaches or passes the enemy city ends its journey.
+    Your pieces in its stack return to your city, to enter again later, and the enemy pieces in it are removed from the game.
+    Pieces in a city cannot be captured.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win when every enemy piece has been removed or is your captive.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
