@@ -355,28 +355,39 @@ function playout(s, rng) {
 // ---- drawing ----
 
 // Buildings as front-on pictograms a cell wide (100 units), as in the
-// rules: a low house, a palace with a pitched roof, and a tall tower.
+// rules: a low house, a palace with a pitched roof, and a tall tower,
+// which rises over the cell above (TOWER_RISE of a cell). Hand slots show
+// each in a square (HAND_IMAGES), the tower scaled to fit.
 const INK = { [BLACK]: "#9b9ea6", [WHITE]: "#3a2f2f" };
 const FILL = { [BLACK]: "#2a2c33", [WHITE]: "#fbfbf8" };
-function buildingImage(p, t) {
-  const fill = FILL[p], ink = INK[p];
+const TOWER_RISE = 0.3;
+function buildingSvg(p, t, viewBox) {
   let body;
   if (t === HOUSE) {
     body = `<path d="M12 56H88V82H12Z"/><path d="M16 42H84L88 56H12Z"/>`;
   } else {
-    const top = t === PALACE ? 48 : 32, peak = top - 22;
+    const top = t === PALACE ? 48 : 10, peak = top - 22;
     body = `<path d="M14 ${top}L50 ${peak}L86 ${top}V88H14Z"/>` +
       `<path d="M14 ${top}L50 ${peak}L86 ${top}L84 ${top - 8}L50 ${peak - 9}L16 ${top - 8}Z"/>`;
   }
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<g fill="${fill}" stroke="${ink}" stroke-width="4.5" stroke-linejoin="round">${body}</g></svg>`);
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">` +
+    `<g fill="${FILL[p]}" stroke="${INK[p]}" stroke-width="4.5" stroke-linejoin="round">${body}</g></svg>`);
 }
-const IMAGES = [null];
-for (const p of [BLACK, WHITE]) for (let t = HOUSE; t <= TOWER; t++) IMAGES[code(p, t)] = buildingImage(p, t);
+// On the board a tower's image is centered on its cell, so it reaches as
+// far below the cell as above it.
+const rise = 100 * TOWER_RISE;
+const IMAGES = [null], HAND_IMAGES = [null];
+for (const p of [BLACK, WHITE]) {
+  for (let t = HOUSE; t <= TOWER; t++) {
+    IMAGES[code(p, t)] = buildingSvg(p, t, t === TOWER ? `0 ${-rise} 100 ${100 + 2 * rise}` : "0 0 100 100");
+    HAND_IMAGES[code(p, t)] = buildingSvg(p, t, t === TOWER ? `${-rise / 2} ${-rise} ${100 + rise} ${100 + rise}` : "0 0 100 100");
+  }
+}
 
-// The architect: a red figure, as in the rules.
+// The architect: a red figure, its top smaller than its base, as in the
+// rules.
 const ARCHITECT = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-  `<path d="M34 16H66L56 50L68 84H32L44 50Z" fill="#e0201b" stroke="#5a0f0c" stroke-width="4" stroke-linejoin="round"/></svg>`);
+  `<path d="M38 20H62L53 48L70 84H30L47 48Z" fill="#e0201b" stroke="#5a0f0c" stroke-width="4" stroke-linejoin="round"/></svg>`);
 
 const LOT = "#4a3a3a";
 
@@ -465,10 +476,16 @@ const game = {
     return `${who}: move an architect, or build.`;
   },
 
+  // Top row first, so that a tower is drawn over the cell above it.
   piecesOf(s) {
     const out = [];
-    s.cells.forEach((v, id) => { if (v) out.push({ id, player: ownerOf(v), image: IMAGES[v] }); });
-    for (const id of s.arch) if (id >= 0) out.push({ id, player: null, fill: "none", image: ARCHITECT });
+    for (let row = N - 1; row >= 0; row--) {
+      for (let id = row * N; id < (row + 1) * N; id++) {
+        const v = s.cells[id];
+        if (v) out.push({ id, player: ownerOf(v), image: IMAGES[v], ...(typeOf(v) === TOWER ? { imageSize: [1, 1 + 2 * TOWER_RISE] } : {}) });
+        else if (s.arch.includes(id)) out.push({ id, player: null, fill: "none", image: ARCHITECT });
+      }
+    }
     return out;
   },
 
@@ -488,7 +505,7 @@ const game = {
       player: p,
       side: p === BLACK ? "top" : "bottom",
       slots: [HOUSE, PALACE, TOWER].map((t) => ({
-        id: slot(p, t), image: IMAGES[code(p, t)], name: `${PLAYERS[p].name} ${TYPE_NAMES[t]}`, count: s.supply[p][t],
+        id: slot(p, t), image: HAND_IMAGES[code(p, t)], name: `${PLAYERS[p].name} ${TYPE_NAMES[t]}`, count: s.supply[p][t],
       })),
     }));
   },
