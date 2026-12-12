@@ -328,6 +328,11 @@ export default {
                                     //   cells' centres; id: the first of ids), "corners" (an L
                                     //   at each corner of the cell, default black); style: the
                                     //   pieceStyles key
+  animate(before, move, info),      // -> [{ state, markers? }]: frames the shell shows 0.15 s
+                                    //   apart (pieces by piecesOf, markers as for markers)
+                                    //   before the position after a move just played, e.g.
+                                    //   each seed sown; the board takes no input and the AI
+                                    //   waits meanwhile; none with reduced motion
   positionMarkers(state),           // -> markers that are part of the position, not the last
                                     //   move (e.g. Aperture's portals): the landing-page
                                     //   thumbnail draws these, as does the board before the

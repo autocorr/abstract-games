@@ -22,6 +22,9 @@ import {
 // Pause before a chance ply (a marble draw) is played, so it can be seen.
 const CHANCE_DELAY_MS = 450;
 
+// The time each frame of a move's animation (game.animate) is shown.
+const ANIMATE_MS = 150;
+
 // On one-column layouts the board leaves this much of the viewport below it,
 // so the top of the turn card stays in view.
 const NARROW_RESERVE_PX = 110;
@@ -64,6 +67,7 @@ export function mount(game, { root = document.body } = {}) {
   let aiGeneration = 0;
   let chanceTimer = null;
   let errorText = "";
+  let anim = null;         // a move being animated: { frames, i, timer }
   const ai = new AIPlayer(game);
 
   // ---- DOM ----
@@ -144,7 +148,7 @@ export function mount(game, { root = document.body } = {}) {
   // A decision ply belongs to a player; chance plies are played by the shell.
   const controller = (p) => settings.players[p];
   const isHumanAt = (s) => !game.outcome(s) && game.toMove(s) !== CHANCE && controller(game.toMove(s)) !== "ai";
-  const isHumanTurn = () => !thinking && isHumanAt(state);
+  const isHumanTurn = () => !thinking && !anim && isHumanAt(state);
 
   const played = () => line.moves.slice(0, line.cursor);
 
@@ -226,6 +230,8 @@ export function mount(game, { root = document.body } = {}) {
   function playMove(move) {
     const legal = findLegalMove(game, state, move);
     if (!legal) return;
+    stopAnimation();
+    const before = game.animate ? game.clone(state) : null;
     const { entry, info } = playAndDescribe(game, state, legal, currentScheme());
     const next = play(line, legal);
     if (next.moves !== line.moves) {
@@ -238,8 +244,27 @@ export function mount(game, { root = document.body } = {}) {
     selection = [];
     pending = null;
     writeHash(settings.options, line);
+    if (before) animate(game.animate(before, legal, info));
     render();
     advance();
+  }
+
+  // Show a move's frames one after another before the position after it;
+  // meanwhile the board takes no input and the AI and chance wait.
+  function animate(frames) {
+    if (!frames || !frames.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    anim = { frames, i: 0, timer: setInterval(() => {
+      if (++anim.i < anim.frames.length) { render(); return; }
+      stopAnimation();
+      render();
+      advance();
+    }, ANIMATE_MS) };
+  }
+
+  function stopAnimation() {
+    if (!anim) return;
+    clearInterval(anim.timer);
+    anim = null;
   }
 
   function reset() {
@@ -276,12 +301,13 @@ export function mount(game, { root = document.body } = {}) {
     setThinking(false);
     clearTimeout(chanceTimer);
     chanceTimer = null;
+    stopAnimation();
   }
 
   // Move the game along when no human input is needed: play chance plies
   // after a short pause, and ask the AI for its moves.
   function advance() {
-    if (!isLive(line) || isOver() || thinking || chanceTimer) return;
+    if (!isLive(line) || isOver() || thinking || chanceTimer || anim) return;
     if (game.toMove(state) === CHANCE) {
       chanceTimer = setTimeout(() => {
         chanceTimer = null;
@@ -478,13 +504,14 @@ export function mount(game, { root = document.body } = {}) {
       ? [...new Set(extending.filter((m) => game.strongTarget(state, m)).map((m) => m[selection.length]))]
       : [];
     const lastMove = line.moves[line.cursor - 1];
-    const pieces = piecesOf(game, state, settings.pieceStyle, currentScheme());
+    const frame = anim && anim.frames[anim.i];
+    const pieces = piecesOf(game, frame ? frame.state : state, settings.pieceStyle, currentScheme());
     const showPending = pending !== null && isHumanTurn();
     if (showPending) pieces.push({ id: pending, player: game.toMove(state) });
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
-      markers: [
+      markers: frame ? frame.markers || [] : [
         ...(lastMove === undefined ? (game.positionMarkers ? game.positionMarkers(state) : [])
           : game.markers ? game.markers(state, lastMove, lastInfo, settings.pieceStyle, currentScheme()) : defaultMarkers()),
         ...(game.markerAid && settings.aid === "on" ? game.aidMarkers(state) : []),
