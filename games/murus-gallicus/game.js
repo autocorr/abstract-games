@@ -60,6 +60,11 @@ function coinStack(player, n) {
 }
 const COINS = [null, coinStack(ROMANS, 1), coinStack(ROMANS, 2), coinStack(GAULS, 1), coinStack(GAULS, 2)];
 
+// The dashed outline of one coin, left where a sacrifice removed a wall.
+const REMOVED = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+  `<g fill="none" stroke="#6b6a66" stroke-width="2.5" stroke-dasharray="5 4">` +
+  `<path d="M12 43V57A38 21 0 0 0 88 57V43"/><ellipse cx="50" cy="43" rx="38" ry="21"/></g></svg>`);
+
 // Each side's home and goal rows (board row 0 is row 1, at the bottom).
 const HOME = { [ROMANS]: 0, [GAULS]: ROWS - 1 };
 const GOAL = { [ROMANS]: ROWS - 1, [GAULS]: 0 };
@@ -245,19 +250,21 @@ const game = {
   },
 
   // A wall is one coin and a tower two, stacked, seen from a low angle.
+  // A sacrifice also leaves the dashed outline of the wall it removed.
   piecesOf(s) {
     const out = [];
     s.cells.forEach((v, id) => { if (v) out.push({ id, player: OWNER[v], image: COINS[v] }); });
+    if (s.sacrifice) out.push({ id: s.last[1], player: null, fill: "none", image: REMOVED });
     return out;
   },
 
   // The last move's squares tinted: where the tower stood and where its
-  // stones went, or the sacrificing tower, with a red ring where the enemy
-  // wall was.
+  // stones went, or the sacrificing tower (piecesOf outlines the wall it
+  // removed).
   markers(s) {
     if (!s.last) return [];
     const [from, to] = s.last;
-    if (s.sacrifice) return [{ id: from, kind: "tint" }, { id: to, kind: "ring", color: "#d62828" }];
+    if (s.sacrifice) return [{ id: from, kind: "tint" }];
     return [from, between(from, to), to].map((id) => ({ id, kind: "tint" }));
   },
 
