@@ -136,7 +136,7 @@ test("relay sowing: an occupied house's seeds are sown on, until one lands in an
   assert.deepEqual(pits(s), [0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0]);
   assert.equal(relay.moveText(s, [0], info), "A (3 laps)");
   const markers = relay.markers(s);
-  assert.deepEqual(markers.filter((m) => m.kind === "dot").map((m) => m.id), [2, 4]);
+  assert.deepEqual(markers.filter((m) => m.kind === "square").map((m) => m.id), [2, 4]);
 });
 
 test("the sowing animates a pickup or a seed per frame, before any capture", () => {

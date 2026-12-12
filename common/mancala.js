@@ -479,14 +479,14 @@ export function mancalaGame(spec) {
 
     piecesOf,
     animate,
-    // The house sown from tinted, relay pickups dotted, captured houses
-    // hatched.
+    // The house sown from tinted, relay pickups outlined (a dot would read
+    // as a seed), captured houses hatched.
     markers(s) {
       const l = s.last;
       if (!l) return [];
       return [
         { id: l.from, kind: "tint" },
-        ...l.laps.slice(1).filter((id) => !l.caught.includes(id)).map((id) => ({ id, kind: "dot" })),
+        ...l.laps.slice(1).filter((id) => !l.caught.includes(id)).map((id) => ({ id, kind: "square" })),
         ...l.caught.map((id) => ({ id, kind: "shade" })),
       ];
     },
