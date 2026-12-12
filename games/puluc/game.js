@@ -16,8 +16,8 @@
 // captures it: the moving stack goes on top, so the enemy pieces in it are
 // captives and yours in it are freed, and the whole stack moves as one
 // under its top piece. A stack reaching the enemy city goes home: your
-// pieces in it return to your city and the enemy's are out of the game.
-// You win when every enemy piece is out or captive. Throws are 1-5 and
+// pieces in it return to your city and the enemy's are removed.
+// You win when every enemy piece is removed or captive. Throws are 1-5 and
 // the stack nearest the enemy city can always move, so there is always a
 // move.
 
@@ -31,7 +31,10 @@ const PIECES = 5;
 const TRACK = 9;
 const SIZE = TRACK + 2;
 const TRAY = SIZE;
-const CELL_H = 1.6, TRAY_H = 1.1;
+// A space is as tall as a stack of all ten pieces, with a margin, so every
+// coin is drawn at the same thickness (see coinStack).
+const COIN_H = 14, COIN_RY = 21;
+const CELL_H = 2, TRAY_H = 1.1;
 const HOME = { [WHITE]: 0, [BLACK]: SIZE - 1 };
 const DIR = { [WHITE]: 1, [BLACK]: -1 };
 const other = (p) => 3 - p;
@@ -83,24 +86,23 @@ function buildBoard() {
 }
 
 // A stack of coins as Murus Gallicus draws them, listed bottom to top by
-// player, as an image a cell wide (100 units) and tall (160): each coin a
-// top face over a rim, on a soft shadow; coins thin as the stack grows, to
-// fit the cell.
+// player, as an image a cell wide (100 units) and tall (200): each coin a
+// top face over a rim, on a soft shadow, all of one thickness.
 const COIN_FACE = { [WHITE]: "#f2f2f0", [BLACK]: "#202329" };
 const COIN_RIM = { [WHITE]: "#d9d4c4", [BLACK]: "#5c5a55" };
 function coinStack(stack) {
   const n = stack.length;
-  const rx = 38, ry = 21, h = Math.min(14, 100 / n), base = 80 + (n * h) / 2;
+  const rx = 38, ry = COIN_RY, h = COIN_H, base = 50 * CELL_H + (n * h) / 2;
   let coins = "";
   for (let i = 0; i < n; i++) {
     const y = base - i * h;
     coins += `<path d="M${50 - rx} ${y - h}V${y}A${rx} ${ry} 0 0 0 ${50 + rx} ${y}V${y - h}" fill="${COIN_RIM[stack[i]]}"/>` +
       `<ellipse cx="50" cy="${y - h}" rx="${rx}" ry="${ry}" fill="${COIN_FACE[stack[i]]}"/>`;
   }
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160">` +
+  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${100 * CELL_H}">` +
     `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
     `<ellipse cx="53" cy="${base + 4}" rx="${rx}" ry="${ry}" fill="#000" opacity="0.3" filter="url(#b)"/>` +
-    `<g stroke="#0e0f13" stroke-width="${n > 7 ? 2 : 3}" stroke-linejoin="round">${coins}</g></svg>`);
+    `<g stroke="#0e0f13" stroke-width="3" stroke-linejoin="round">${coins}</g></svg>`);
 }
 const IMAGES = new Map();
 function stackImage(stack) {
@@ -187,12 +189,12 @@ function countOnTrack(s, p, free) {
 function play(s, move) {
   const p = s.turn, [from, to] = move;
   const stacks = s.stacks;
-  const info = { enter: from === HOME[p], capture: 0, home: 0, out: 0 };
+  const info = { enter: from === HOME[p], capture: 0, home: 0, removed: 0 };
   const moving = from === HOME[p] ? [stacks[from].pop()] : stacks[from];
   if (from !== HOME[p]) stacks[from] = [];
   if (to === HOME[other(p)]) {
     for (const q of moving) {
-      if (q === p) { stacks[HOME[p]].push(p); info.home++; } else { s.out[q]++; info.out++; }
+      if (q === p) { stacks[HOME[p]].push(p); info.home++; } else { s.removed[q]++; info.removed++; }
     }
   } else {
     const target = stacks[to];
@@ -234,14 +236,14 @@ const game = {
       moves: [],          // the legal moves for that throw
       lastThrow: 0,       // the last throw, shown on the tray
       throws: 0,          // throws so far, to vary how the lots fall
-      out: { [WHITE]: 0, [BLACK]: 0 },
+      removed: { [WHITE]: 0, [BLACK]: 0 },
       last: null,         // the last move
       winner: null,
     };
   },
 
   clone(s) {
-    return { ...s, stacks: s.stacks.map((st) => st.slice()), out: { ...s.out } };
+    return { ...s, stacks: s.stacks.map((st) => st.slice()), removed: { ...s.removed } };
   },
 
   toMove(s) {
@@ -290,12 +292,12 @@ const game = {
   },
 
   // "threw 3"; "in–3" from the city, "3–5", "3×5" capturing, and "7–home"
-  // reaching the enemy city, with the enemy pieces it put out.
+  // reaching the enemy city, with the enemy pieces it removed.
   moveText(s, move, info) {
     if (isThrow(move)) return `threw ${move.slice(THROW.length)}`;
     const [from, to] = move;
     const name = (id) => s.board.cells[id].tags.name;
-    if (to === HOME[other(s.turn)]) return `${name(from)}–home` + (info.out ? ` (${info.out} out)` : "");
+    if (to === HOME[other(s.turn)]) return `${name(from)}–home` + (info.removed ? ` (${info.removed} removed)` : "");
     return (info.enter ? "in" : name(from)) + (info.capture ? "×" : "–") + name(to);
   },
 
@@ -331,13 +333,13 @@ const game = {
   },
 
   scoreSummary(s, p) {
-    const free = freePieces(s, p), captive = countOnTrack(s, p, false), out = s.out[p];
-    return { main: free, sub: "free", title: `${free} free, ${captive} captive, ${out} out` };
+    const free = freePieces(s, p), captive = countOnTrack(s, p, false), removed = s.removed[p];
+    return { main: free, sub: "free", title: `${free} free, ${captive} captive, ${removed} removed` };
   },
 
   outcomeLines(s) {
     const loser = PLAYERS[other(s.winner)].name;
-    return [`Every ${loser} piece is out of the game or captive.`];
+    return [`Every ${loser} piece is removed or captive.`];
   },
 };
 
