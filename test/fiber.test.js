@@ -135,3 +135,13 @@ test("the AI returns a legal move", () => {
   const move = mcts(fiber, s, { iterations: 300, rng: seededRng(3) });
   assert.ok(fiber.legalMoves(s).some((m) => String(m) === String(move)));
 });
+
+test("owned cells: a cell closed to one player is tinted in the other's color", () => {
+  const s = fiber.clone(s48);
+  s.chosen = true;
+  const n3 = neighbours[deg3];
+  s.cells[n3[0]] = 1; s.cells[n3[1]] = 1;
+  s.empty -= 2;
+  const scheme = fiber.colorSchemes.sand;
+  assert.deepEqual(fiber.aidMarkers(s, scheme), [{ id: deg3, kind: "tint", color: scheme.ownTint[2] }]);
+});

@@ -138,9 +138,17 @@ const base = {
   url: import.meta.url,
   players: PLAYERS,
   options: filament.options,
-  // Filament's sand, and terracotta (as in Murus Gallicus) with the dark theme.
+  // Filament's sand, and terracotta (as in Murus Gallicus) with the dark
+  // theme. ownTint: per player, the tint of the cells only they may take.
   colorSchemes: {
-    sand: { name: "Sand", cellFill: () => "#ffd890", dark: { cellFill: () => "#976b57" } },
+    sand: {
+      name: "Sand", cellFill: () => "#ffd890",
+      ownTint: { [BLACK]: "rgba(32, 35, 41, 0.2)", [WHITE]: "rgba(255, 255, 255, 0.6)" },
+      dark: {
+        cellFill: () => "#976b57",
+        ownTint: { [BLACK]: "rgba(32, 35, 41, 0.3)", [WHITE]: "rgba(255, 255, 255, 0.3)" },
+      },
+    },
   },
   pieceLabels: "Group sizes",   // Setup can show the group size on each stone
   pieceLabelsDefault: "off",
@@ -202,6 +210,22 @@ const base = {
   amaf: {
     index: (move) => (Array.isArray(move) ? move[0] : -1),
     owners: (s) => s.cells,
+  },
+
+  // The aid tints each empty cell closed to one player in the other's
+  // color: only they may place there.
+  markerAid: "Owned cells",
+  aidMarkers(s, scheme) {
+    const tint = (scheme || base.colorSchemes.sand).ownTint;
+    const { cells } = s, { neighbours } = s.board;
+    const out = [];
+    for (let id = 0; id < cells.length; id++) {
+      if (cells[id]) continue;
+      for (const p of [BLACK, WHITE]) {
+        if (!canPlace(cells, neighbours, id, p)) out.push({ id, kind: "tint", color: tint[other(p)] });
+      }
+    }
+    return out;
   },
 
   markers(s, move) {
