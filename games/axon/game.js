@@ -1,4 +1,4 @@
-// Fiber: rules engine (pure, no DOM). See index.html for the rules text.
+// Axon: rules engine (pure, no DOM). See index.html for the rules text.
 //
 // Players alternately place stones on empty cells of a Cairo pentagonal
 // patch (Filament's boards), Black first. A stone may go only on a cell
@@ -133,8 +133,8 @@ const opening = (s) => !s.chosen;
 const choosing = (s) => !s.chosen && placed(s) === 2;
 
 const base = {
-  id: "fiber",
-  title: "Fiber",
+  id: "axon",
+  title: "Axon",
   url: import.meta.url,
   players: PLAYERS,
   options: filament.options,
