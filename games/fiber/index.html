@@ -22,16 +22,15 @@
     Two cells are neighbors only if they share an edge; cells that touch only at a corner are not neighbors.
     The board begins empty.
     Decide who will move first.
-    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    The first player places one black stone and one white stone.
+    The second player then chooses a color, and the first player takes the other.
+    The player with the black stones is “Black” and the other player is “White”.
   </p>
   <h3>The Play</h3>
   <p>
-    Alternate taking turns.
+    Alternate taking turns, with Black going first.
     On your turn, place a stone of your color on an empty cell, provided that <b>most of its neighbors do not hold your stones</b>.
-    Empty neighbors and neighbors with your opponent's stones count toward that majority.
-    So at most two of five neighbors may be yours for inner cells, or one of three for edge cells.
-  </p>
-  <p>
+    So at most two of five neighbors may be yours, or one of three.
     If you cannot place a stone, you must pass.
     Play stops when the board is full.
   </p>
@@ -41,14 +40,9 @@
     Two of your stones are in the same <i>group</i> if you can trace a path between them that steps only from neighbor to neighbor through your own stones.
   </p>
   <p>
-    If the largest groups are the same size, each player lists their group sizes from largest to smallest.
-    Compare the two lists one position at a time: first the largest groups, then the second largest, and so on.
-    At the first position where the sizes differ, you win if your group is larger.
-    If every size matches, you win if the first stone placed is now your color.
-  </p>
-  <h3>Swap Rule</h3>
-  <p>
-    After Black places the first stone, White may swap instead of placing a stone: Black's stone becomes a white stone, and Black moves next.
+    If the largest groups tie, compare the second largest, then the third largest, and so on.
+    At the first difference, the player with the larger group wins.
+    If every size matches, Black wins.
   </p>
 </template>
 

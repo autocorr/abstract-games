@@ -30,6 +30,7 @@ test("placement: at most two of five, or one of three, neighbors may be your own
 test("a player with no legal placement must pass", () => {
   const s = fiber.clone(s48);
   s.swapClosed = true;
+  s.chosen = true;
   // Fill all but one 3-neighbor cell, then give Black two of its neighbors.
   const n3 = neighbours[deg3];
   for (let id = 0; id < 48; id++) if (id !== deg3) s.cells[id] = 2;
@@ -93,18 +94,38 @@ function mirrorGame(s, mirror, rng) {
   return fiber.outcome(s).winner;
 }
 
+test("opening: Black places a black and a white stone, then White keeps or swaps", () => {
+  const s = fresh();
+  fiber.applyMove(s, [0]);
+  assert.equal(fiber.toMove(s), 1);
+  fiber.applyMove(s, [5]);
+  assert.deepEqual([s.cells[0], s.cells[5]], [1, 2]);
+  assert.equal(fiber.toMove(s), 2);
+  assert.deepEqual(fiber.legalMoves(s), ["keep", "swap"]);
+  const kept = fiber.clone(s);
+  fiber.applyMove(kept, "keep");
+  assert.equal(fiber.toMove(kept), 1);
+  fiber.applyMove(s, "swap");
+  assert.deepEqual([s.cells[0], s.cells[5]], [2, 1]);
+  assert.equal(fiber.toMove(s), 2, "White, now owning the first stone, places next");
+  assert.ok(!fiber.legalMoves(s).includes("swap"));
+});
+
 test("mirror play: the reflected reply is always legal, and the mirroring player loses", () => {
   for (const size of [48, 160]) {
     const mirror = reflection(fresh(size).board);
     mirror.forEach((j, i) => { assert.ok(j >= 0 && j !== i && mirror[j] === i); });
     for (let seed = 1; seed <= 20; seed++) {
-      assert.equal(mirrorGame(fresh(size), mirror, seededRng(seed)), 1, "White mirrors Black");
-      // White swaps; Black mirrors the swapped stone and everything after.
-      const s = fresh(size);
-      fiber.applyMove(s, [seed]);
-      fiber.applyMove(s, "swap");
-      fiber.applyMove(s, [mirror[seed]]);
-      assert.equal(mirrorGame(s, mirror, seededRng(seed)), 2, "Black mirrors after a swap");
+      // Opening stones on a reflected pair; the side placing second after
+      // the opening mirrors.
+      for (const [choice, mover] of [["keep", 1], ["swap", 2]]) {
+        const s = fresh(size);
+        fiber.applyMove(s, [seed]);
+        fiber.applyMove(s, [mirror[seed]]);
+        fiber.applyMove(s, choice);
+        assert.equal(fiber.toMove(s), mover);
+        assert.equal(mirrorGame(s, mirror, seededRng(seed)), mover, `${choice}: the mirroring player loses`);
+      }
     }
   }
 });

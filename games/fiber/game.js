@@ -13,9 +13,12 @@
 // with the larger largest group wins, ties going to the next largest, and
 // so on. Identical lists go to the owner of the first stone (`first`).
 //
-// Swap (pie rule, common/swap.js): after Black's first stone, White may
-// take it over instead of placing; the first stone, and the tie, are then
-// White's.
+// Opening (two-stone swap, common/swap.js): Black's first turn places a
+// black stone and then a white one. White then chooses a side: "keep"
+// stays White, and Black places next; "swap" exchanges the two stones'
+// colours, and White, now owning the first stone, places next. Either way
+// the owner of the first stone places next and wins ties: the side the rules
+// text calls Black, as players there trade colours instead.
 //
 // Mirror play: both boards have 180° rotational symmetry with no cell at
 // the centre. The second player can answer every placement with its point
@@ -23,8 +26,9 @@
 // the original had of the opponent's before that stone, so the reply is
 // always legal, and the final position is its own colour-swapped mirror
 // image, with identical lists. Were that a draw, the second player could
-// always force one; giving it to the first stone's owner makes mirroring
-// lose instead, whether or not White swapped.
+// force one whenever the opening stones are a reflected pair; giving it to
+// the first stone's owner, who places first after the opening, makes
+// mirroring lose instead.
 //
 // AI: MCTS with RAVE over the cells; playouts place at random among each
 // player's legal cells, tracking per-cell neighbour counts.
@@ -40,6 +44,7 @@ import filament from "../filament/game.js";
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const PASS = "pass";
+const KEEP = "keep";
 const other = (p) => 3 - p;
 
 // Whether `player` may place on empty cell `id`: fewer than half of its
@@ -70,6 +75,11 @@ export function decideWinner(s) {
 // each player keeps a swap-remove list of the empty cells open to them; a
 // cell leaves a player's list when it is filled or closes to them.
 function playout(s, rng) {
+  // Finish the opening at random, keeping the colours.
+  while (opening(s)) {
+    const moves = base.legalMoves(s);
+    base.applyMove(s, moves[Math.floor(rng() * moves.length)]);
+  }
   const { cells } = s, { neighbours } = s.board;
   const n = cells.length;
   const own = new Uint8Array(3 * n);
@@ -116,7 +126,13 @@ function playout(s, rng) {
 const hooks = largestGroupsHooks(PLAYERS);
 const name = (p) => PLAYERS[p].name;
 
-export default withSwap({
+// Stones placed so far, and whether the opening (two stones and the
+// choice of side) is still under way.
+const placed = (s) => s.cells.length - s.empty;
+const opening = (s) => !s.chosen;
+const choosing = (s) => !s.chosen && placed(s) === 2;
+
+const base = {
   id: "fiber",
   title: "Fiber",
   url: import.meta.url,
@@ -124,16 +140,16 @@ export default withSwap({
   options: filament.options,
   // Filament's sand, and terracotta (as in Murus Gallicus) with the dark theme.
   colorSchemes: {
-    sand: { name: "Sand", cellFill: () => "#ffd890", dark: { cellFill: () => "#7a5848" } },
+    sand: { name: "Sand", cellFill: () => "#ffd890", dark: { cellFill: () => "#976b57" } },
   },
   pieceLabels: "Group sizes",   // Setup can show the group size on each stone
   pieceLabelsDefault: "off",
-  moveLabels: { [PASS]: "Pass" },
+  moveLabels: { [PASS]: "Pass", [KEEP]: "Keep" },
 
   createBoard: cachedBoards((o) => o.size, ({ size }) => cairoBoard(BOARDS[size], { rotate: ROTATION[size] || 0 })),
 
   initialState(board) {
-    return { board, cells: new Int8Array(board.size), turn: BLACK, empty: board.size, last: -1, first: -1 };
+    return { board, cells: new Int8Array(board.size), turn: BLACK, empty: board.size, last: -1, first: -1, chosen: false };
   },
   clone(s) {
     return { ...s, cells: s.cells.slice() };
@@ -142,10 +158,26 @@ export default withSwap({
 
   legalMoves(s) {
     if (!s.empty) return [];
+    if (choosing(s)) return [KEEP];   // withSwap adds the swap
+    if (opening(s)) return placeable(s, BLACK).map((id) => [id]);
     const ids = placeable(s, s.turn);
     return ids.length ? ids.map((id) => [id]) : [PASS];
   },
   applyMove(s, move) {
+    if (opening(s)) {
+      if (move === KEEP) {
+        s.chosen = true;
+        s.turn = BLACK;
+      } else {
+        // Black's first turn: a black stone, then a white one.
+        s.cells[move[0]] = placed(s) ? WHITE : BLACK;
+        s.empty--;
+        s.last = move[0];
+        if (s.first < 0) s.first = move[0];
+        if (placed(s) === 2) s.turn = WHITE;
+      }
+      return null;
+    }
     if (move === PASS) {
       s.last = -1;
     } else {
@@ -158,7 +190,13 @@ export default withSwap({
     return null;
   },
   outcome: (s) => (s.empty ? null : { winner: decideWinner(s) }),
-  swapColours: swapStones,
+  // The swap: the two stones exchange colours, and White, now owning the
+  // first stone, places next.
+  swapColours(s) {
+    swapStones(s);
+    s.chosen = true;
+    s.turn = WHITE;
+  },
 
   playout,
   amaf: {
@@ -171,13 +209,21 @@ export default withSwap({
   },
   turnHint(s) {
     if (!s.empty) return "";
+    if (choosing(s)) {
+      return `${name(WHITE)}: keep, and ${name(BLACK)} places next; or swap: the two stones exchange colors, and ${name(WHITE)} places next.`;
+    }
+    if (opening(s)) return `${name(BLACK)}: place a ${placed(s) ? "white" : "black"} stone.`;
     if (!placeable(s, s.turn).length) return `${name(s.turn)} cannot place a stone and must pass.`;
     return `${name(s.turn)} to place a stone.`;
   },
   ...hooks,
   outcomeLines(s) {
     const lines = hooks.outcomeLines(s);
-    if (!lines[0] && s.first >= 0) lines[0] = `Every group size matches; ${name(s.cells[s.first])} has the first stone.`;
+    if (!lines[0] && s.first >= 0) lines[0] = `Every group size matches; ${name(s.cells[s.first])} placed first after the opening and wins.`;
     return lines.filter(Boolean);
   },
-});
+};
+
+const game = withSwap(base, { offer: choosing });
+game.turnHint = base.turnHint;
+export default game;
