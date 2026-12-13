@@ -122,7 +122,12 @@ export default withSwap({
   url: import.meta.url,
   players: PLAYERS,
   options: filament.options,
-  colorSchemes: filament.colorSchemes,
+  // Filament's sand, and terracotta (as in Murus Gallicus) with the dark theme.
+  colorSchemes: {
+    sand: { name: "Sand", cellFill: () => "#ffd890", dark: { cellFill: () => "#7a5848" } },
+  },
+  pieceLabels: "Group sizes",   // Setup can show the group size on each stone
+  pieceLabelsDefault: "off",
   moveLabels: { [PASS]: "Pass" },
 
   createBoard: cachedBoards((o) => o.size, ({ size }) => cairoBoard(BOARDS[size], { rotate: ROTATION[size] || 0 })),
