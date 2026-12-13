@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Axon</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Axon</i>, you may never place a stone where most of its neighbors are already your own, so groups grow as long, thin strands.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a patch of the Cairo pentagonal tiling where every cell has either three or five neighbors.
+    Two cells are neighbors only if they share an edge; cells that touch only at a corner are not neighbors.
+    The board begins empty.
+    Decide who will move first.
+    The first player places one black stone and one white stone.
+    The second player then chooses a color, and the first player takes the other.
+    The player with the black stones is “Black” and the other player is “White”.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns, with Black going first.
+    On your turn, place a stone of your color on an empty cell, provided that <b>most of its neighbors do not hold your stones</b>.
+    So at most two of five neighbors may be yours, or one of three.
+    If you cannot place a stone, you must pass.
+    Play stops when the board is full.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you have the largest group.
+    Two of your stones are in the same <i>group</i> if you can trace a path between them that steps only from neighbor to neighbor through your own stones.
+  </p>
+  <p>
+    If the largest groups tie, compare the second largest, then the third largest, and so on.
+    At the first difference, the player with the larger group wins.
+    If every size matches, Black wins.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
