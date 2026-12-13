@@ -273,7 +273,8 @@ export default {
                                     //   no new game; Hide by default) for optional decor
   markerAid,                        // e.g. "Capturable pieces": Setup offers Off / On (saved,
                                     //   no new game; off by default) for aidMarkers
-  aidMarkers(s),                    // -> markers (as for markers) drawn while markerAid is on
+  aidMarkers(s, scheme),            // -> markers (as for markers) drawn while markerAid is on;
+                                    //   scheme: the colour scheme shown (themed), or null
   pieceStyles,                      // e.g. { bars: { name: "Bars" }, discs: { name: "Discs" } }:
                                     //   Setup offers them as "Pieces" (saved, no new game; the
                                     //   first is the default) and piecesOf and markers get the key
