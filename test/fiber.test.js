@@ -57,37 +57,54 @@ test("games always fill the board, and playouts agree with the rules", () => {
   }
 });
 
-test("largest groups cascading, with a draw on identical lists", () => {
+test("largest groups cascading; identical lists go to the first stone's owner", () => {
   const s = fiber.clone(s48);
   s.cells.fill(0);
   assert.equal(decideWinner(s), 0);
   s.cells[deg5] = 1;
   assert.equal(decideWinner(s), 1);
+  const [a, b] = [neighbours[deg3][0], deg3];
+  s.cells.fill(0);
+  s.cells[a] = 2; s.cells[deg5] = 1;
+  s.first = a;
+  assert.equal(decideWinner(s), 2, "1 vs 1: the first stone is White's");
+  s.first = deg5;
+  assert.equal(decideWinner(s), 1);
 });
 
 // Point reflection through the board's center: a fixed-point-free
-// involution on both boards, which gives White a mirror strategy.
+// involution on both boards, which gives the second player a mirror strategy.
 function reflection(board) {
   return board.cells.map(({ x, y }) => board.cells.findIndex((c) => Math.hypot(c.x + x, c.y + y) < 1e-3));
 }
 
-test("mirror play: White can always reflect Black's move, and it draws", () => {
+// Plays random moves for the player to move and the mirror reply for the
+// other, from `s`, to the end; returns the winner.
+function mirrorGame(s, mirror, rng) {
+  while (!fiber.outcome(s)) {
+    const moves = fiber.legalMoves(s).filter((m) => m !== "swap");
+    const m = moves[Math.floor(rng() * moves.length)];
+    fiber.applyMove(s, m);
+    if (fiber.outcome(s)) break;
+    const reply = m === "pass" ? "pass" : [mirror[m[0]]];
+    assert.ok(fiber.legalMoves(s).some((x) => String(x) === String(reply)), "mirror reply is legal");
+    fiber.applyMove(s, reply);
+  }
+  return fiber.outcome(s).winner;
+}
+
+test("mirror play: the reflected reply is always legal, and the mirroring player loses", () => {
   for (const size of [48, 160]) {
     const mirror = reflection(fresh(size).board);
     mirror.forEach((j, i) => { assert.ok(j >= 0 && j !== i && mirror[j] === i); });
     for (let seed = 1; seed <= 20; seed++) {
-      const rng = seededRng(seed);
+      assert.equal(mirrorGame(fresh(size), mirror, seededRng(seed)), 1, "White mirrors Black");
+      // White swaps; Black mirrors the swapped stone and everything after.
       const s = fresh(size);
-      while (!fiber.outcome(s)) {
-        const moves = fiber.legalMoves(s).filter((m) => m !== "swap");
-        const m = moves[Math.floor(rng() * moves.length)];
-        fiber.applyMove(s, m);
-        if (fiber.outcome(s)) break;
-        const reply = m === "pass" ? "pass" : [mirror[m[0]]];
-        assert.ok(fiber.legalMoves(s).some((x) => String(x) === String(reply)), "mirror reply is legal");
-        fiber.applyMove(s, reply);
-      }
-      assert.equal(fiber.outcome(s).winner, 0);
+      fiber.applyMove(s, [seed]);
+      fiber.applyMove(s, "swap");
+      fiber.applyMove(s, [mirror[seed]]);
+      assert.equal(mirrorGame(s, mirror, seededRng(seed)), 2, "Black mirrors after a swap");
     }
   }
 });

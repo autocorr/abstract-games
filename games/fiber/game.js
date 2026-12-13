@@ -11,16 +11,20 @@
 //
 // Largest groups cascading decides (common/largest-groups.js): the player
 // with the larger largest group wins, ties going to the next largest, and
-// so on; identical lists draw.
+// so on. Identical lists go to the owner of the first stone (`first`).
 //
 // Swap (pie rule, common/swap.js): after Black's first stone, White may
-// take it over instead of placing.
+// take it over instead of placing; the first stone, and the tie, are then
+// White's.
 //
 // Mirror play: both boards have 180° rotational symmetry with no cell at
-// the centre. White can answer every placement with its point reflection:
-// the reflected cell has as many White neighbours as the original had Black
-// ones before Black's stone, so the reply is always legal, and the final
-// position is its own colour-swapped mirror image, a draw.
+// the centre. The second player can answer every placement with its point
+// reflection: the reflected cell has as many of their stones around it as
+// the original had of the opponent's before that stone, so the reply is
+// always legal, and the final position is its own colour-swapped mirror
+// image, with identical lists. Were that a draw, the second player could
+// always force one; giving it to the first stone's owner makes mirroring
+// lose instead, whether or not White swapped.
 //
 // AI: MCTS with RAVE over the cells; playouts place at random among each
 // player's legal cells, tracking per-cell neighbour counts.
@@ -56,8 +60,10 @@ function placeable(s, player) {
   return out;
 }
 
+// Largest groups cascading; identical lists go to the first stone's owner.
 export function decideWinner(s) {
-  return cascadeWinner(analyzeGroups(s.board, s.cells));
+  const winner = cascadeWinner(analyzeGroups(s.board, s.cells));
+  return winner || (s.first >= 0 ? s.cells[s.first] : 0);
 }
 
 // Random playout. own[p * n + id] counts p's stones around cell id, and
@@ -122,7 +128,7 @@ export default withSwap({
   createBoard: cachedBoards((o) => o.size, ({ size }) => cairoBoard(BOARDS[size], { rotate: ROTATION[size] || 0 })),
 
   initialState(board) {
-    return { board, cells: new Int8Array(board.size), turn: BLACK, empty: board.size, last: -1 };
+    return { board, cells: new Int8Array(board.size), turn: BLACK, empty: board.size, last: -1, first: -1 };
   },
   clone(s) {
     return { ...s, cells: s.cells.slice() };
@@ -141,6 +147,7 @@ export default withSwap({
       s.cells[move[0]] = s.turn;
       s.empty--;
       s.last = move[0];
+      if (s.first < 0) s.first = move[0];
     }
     s.turn = other(s.turn);
     return null;
@@ -163,4 +170,9 @@ export default withSwap({
     return `${name(s.turn)} to place a stone.`;
   },
   ...hooks,
+  outcomeLines(s) {
+    const lines = hooks.outcomeLines(s);
+    if (!lines[0] && s.first >= 0) lines[0] = `Every group size matches; ${name(s.cells[s.first])} has the first stone.`;
+    return lines.filter(Boolean);
+  },
 });
