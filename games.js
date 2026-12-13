@@ -24,6 +24,14 @@ export const games = [
     module: "games/filament/game.js",
   },
   {
+    id: "fiber",
+    title: "Fiber",
+    board: "Cairo pentagonal tiling",
+    blurb: "Place a stone only where most of the cell's neighbors are not yours, so groups grow as thin strands. When the board is full, you win if you have the largest group.",
+    path: "games/fiber/",
+    module: "games/fiber/game.js",
+  },
+  {
     id: "depletion",
     title: "Depletion",
     board: "Hex rhombus in colored regions",
