@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Decagon</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/sandbox/sandbox.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Decagon</i> is a sandbox for trying out placement games on a decagon tiled by rhombi.
+    It has no goal: you place and remove black and white stones as you like.
+  </p>
+  <h3>The Board</h3>
+  <p>
+    Play on a regular decagon tiled by <i>thick</i> rhombi (72° corners) and <i>thin</i> rhombi (36° corners), half of each, with 40, 90 or 160 cells.
+    Every board looks the same after a turn of a fifth of the way around.
+    A board's symmetry follows its number: <i>D10</i> and <i>D5</i> boards are also mirror symmetric, <i>C5</i> boards are not.
+    The board begins empty.
+  </p>
+</template>
+
+<script type="module">
+  import { mountSandbox } from "../../common/sandbox/page.js";
+  import { sandbox } from "./game.js";
+  window.app = mountSandbox(sandbox);
+</script>
+</body>
+</html>
