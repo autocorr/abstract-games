@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Standard</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/sandbox/sandbox.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Standard</i> is a sandbox for trying out placement games on the usual boards.
+    It has no goal: you place and remove black and white stones as you like.
+  </p>
+  <h3>The Board</h3>
+  <p>
+    Choose a board and its size in Setup:
+    a <b>Square</b> grid, from 5 × 5 to 19 × 19;
+    a <b>Hex-hex</b> board, a hexagon of hexagons with 3 to 10 cells along each side;
+    a <b>Rhombus</b> of hexagons, as in Hex, from 5 × 5 to 19 × 19;
+    a <b>Triangle</b> of hexagons, as in Y, with 5 to 19 cells along each side;
+    or a square patch of the <b>Cairo</b> tiling of pentagons, with 24 to 220 cells.
+    The board begins empty.
+  </p>
+</template>
+
+<script type="module">
+  import { mountSandbox } from "../../common/sandbox/page.js";
+  import { sandbox } from "./game.js";
+  window.app = mountSandbox(sandbox);
+</script>
+</body>
+</html>

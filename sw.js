@@ -235,6 +235,8 @@ const FILES = [
   "games/spider/rules.js",
   "games/squava/game.js",
   "games/squava/index.html",
+  "games/standard/game.js",
+  "games/standard/index.html",
   "games/storisende/game.js",
   "games/storisende/index.html",
   "games/storisende/opening.js",
