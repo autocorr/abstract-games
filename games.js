@@ -682,6 +682,15 @@ export const games = [
     path: "games/decagon/",
     module: "games/decagon/game.js",
   },
+  {
+    id: "standard",
+    title: "Standard",
+    board: "Square, hex-hex, rhombus, triangle or Cairo",
+    blurb: "A sandbox for placement games: fill cells in black and white on square grids, hexagons in a hexagon, rhombus or triangle, or Cairo pentagons, in a range of sizes.",
+    sandbox: true,
+    path: "games/standard/",
+    module: "games/standard/game.js",
+  },
 ];
 
 // Whether a registry entry has its own page code instead of a Game.
