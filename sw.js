@@ -59,6 +59,7 @@ const FILES = [
   "common/players.js",
   "common/render.js",
   "common/rng.js",
+  "common/sandbox/options.js",
   "common/sandbox/page.js",
   "common/sandbox/position.js",
   "common/sandbox/sandbox.css",

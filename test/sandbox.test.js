@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { games } from "../games.js";
+import { defaultOf } from "../common/sandbox/options.js";
 import { newPosition, nextStone, act, clear, undo, count, lastCell, BLACK, WHITE } from "../common/sandbox/position.js";
 
 test("alternate and 1-2-2 modes", () => {
@@ -49,8 +50,9 @@ for (const entry of games.filter((g) => g.sandbox)) {
     for (const v of choices(first, {})) {
       const values = { [first]: v };
       for (const key of rest) {
-        assert.ok(choices(key, values).includes(spec.options[key].default));
-        values[key] = spec.options[key].default;
+        const d = defaultOf(spec.options[key], values);
+        assert.ok(choices(key, values).includes(d), `${key} default ${d} offered`);
+        values[key] = d;
       }
       const board = spec.createBoard(values);
       assert.equal(board.cells.length, board.size);

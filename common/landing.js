@@ -137,9 +137,10 @@ const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solita
 // The landing-page section of a registry entry.
 const section = (entry) => entry.sandbox ? "sandbox" : entry.solitaire ? "solitaire" : entry.other ? "other" : "original";
 // The line under a card's title: the game's designer, or where it is
-// traditional.
+// traditional; blank for a sandbox.
 const byline = (entry) =>
-  entry.traditional ? `Traditional ${entry.traditional} game`
+  entry.sandbox ? ""
+  : entry.traditional ? `Traditional ${entry.traditional} game`
   : `by ${entry.by ?? (entry.other ? "unknown" : "Brian Svoboda")}`;
 
 // Games sort by title, leaving out a leading "The".

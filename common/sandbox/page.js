@@ -10,7 +10,9 @@
 //                            order; choices may be a function of the other
 //                            values (e.g. the boards of the size chosen),
 //                            and a value it no longer offers falls back to
-//                            the default
+//                            the default, which may be a function of them
+//                            too; changing an option sets those after it to
+//                            their defaults
 //   createBoard(values)      -> a Board from makeBoard() (cells with poly, x,
 //                            y, tags; size; viewBox)
 //   cellFill(cell, dark)     the fill of an empty cell, in the light or dark
@@ -25,6 +27,7 @@ import { choiceRow, segmented } from "../ui/setup.js";
 import { gamePage } from "../ui/page.js";
 import { isDark, onThemeChange } from "../theme.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../players.js";
+import { choicesOf, resolve } from "./options.js";
 import { BLACK, WHITE, MODES, newPosition, nextStone, canAct, act, clear, undo, lastCell, count } from "./position.js";
 
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
@@ -38,23 +41,6 @@ const PLACING_RULES = `
     The alternating modes count the stones placed since the last Clear, whichever mode placed them.
     Undo takes back the last action, including a Clear.
   </p>`;
-
-const choicesOf = (spec, key, values) => {
-  const c = spec.options[key].choices;
-  return typeof c === "function" ? c(values) : c;
-};
-const valueOf = (c) => (typeof c === "object" ? c.value : c);
-
-// The option values: the stored ones where still offered, else the defaults.
-function resolve(spec, stored = {}) {
-  const values = {};
-  for (const [key, opt] of Object.entries(spec.options)) {
-    const offered = choicesOf(spec, key, values).map(valueOf);
-    const want = stored[key] ?? opt.default;
-    values[key] = offered.find((v) => String(v) === String(want)) ?? opt.default;
-  }
-  return values;
-}
 
 export function mountSandbox(spec, root = document.body) {
   const storageKey = `sandbox-${spec.id}`;
@@ -92,11 +78,14 @@ export function mountSandbox(spec, root = document.body) {
   ui.optionRows = Object.keys(spec.options).map(optionRow);
   const frame = gamePage({ id: spec.id, title: spec.title, root, board: ui.boardWrap, turnCard: ui.turnCard, setupRows: ui.optionRows });
 
-  // One Setup row per option. A change may change what the others offer, so
-  // every row is rebuilt, each in place (keeping the rows' spacing).
+  // One Setup row per option. A change sets the options after it to their
+  // defaults and may change what they offer, so every row is rebuilt, each in
+  // place (keeping the rows' spacing).
   function optionRow(key) {
     return choiceRow(spec.options[key].label, choicesOf(spec, key, values), values[key], (v) => {
-      values = resolve(spec, { ...values, [key]: v });
+      const keys = Object.keys(spec.options);
+      const kept = Object.fromEntries(keys.slice(0, keys.indexOf(key)).map((k) => [k, values[k]]));
+      values = resolve(spec, { ...kept, [key]: v });
       ui.optionRows = ui.optionRows.map((row, i) => {
         const fresh = optionRow(Object.keys(spec.options)[i]);
         row.replaceWith(fresh);
