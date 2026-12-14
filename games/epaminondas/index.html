@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Epaminondas</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Robert Abbott designed <i>Epaminondas</i> in 1975, naming it after the Theban general known for his use of the phalanx.
+    It grew out of his earlier game <i>Crossings</i>, played on a checkerboard.
+    Lines of pieces move together, and the longer line wins every clash.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 14×12 board, or on an 8×8 board for a quicker game.
+    Each side fills its two nearest rows: white pieces on rows 1 and 2, black pieces on the last two rows.
+    Your first row is your <i>home row</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move either a single piece or a <i>phalanx</i>: an unbroken line of two or more of your pieces, orthogonal or diagonal.
+    You may not pass.
+  </p>
+  <p>
+    <b>Move:</b> A single piece moves one square in any direction to an empty square.
+    A phalanx moves along its own line, forward or back, by up to as many squares as it has pieces.
+    You may move just part of a phalanx, the pieces from any one of them to its front end, which then counts as a phalanx of that many pieces.
+    A phalanx may not pass over any piece, nor move off the board.
+  </p>
+  <p>
+    <b>Capture:</b> A phalanx may finish its move with its front piece on an enemy piece, provided the enemy pieces in an unbroken line from there, in the direction of the move, are fewer than the moving pieces.
+    All of those enemy pieces are captured.
+    A single piece cannot capture, and you never have to capture.
+  </p>
+  <p>
+    <b>Symmetry:</b> You may not move a piece onto your opponent's home row if the board would then be its own mirror image between the two home rows, with the colors exchanged.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if, <b>at the start of your turn</b>, you have more pieces on your opponent's home row than they have on yours.
+    You also win if your opponent cannot move.
+    The game is a draw if the same position, with the same player to move, comes up a third time.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
