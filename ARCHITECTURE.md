@@ -9,12 +9,14 @@ log, tests) comes from `common/`.
 
 ```
 index.html                  landing page: one card per game, in sections Favorites (once a
-                            game is starred), Original games, Other games, and Solitaire
-                            and puzzle games
+                            game is starred), Original games, Other games, Solitaire
+                            and puzzle games, and Sandbox (once there is one)
 games.js                    registry of games: { id, title, blurb, path, module }; other: true
                             marks a traditional game or one by another designer, solitaire:
                             true a game with its own page code (see "Solitaire games"),
-                            listed under Solitaire and puzzle games
+                            listed under Solitaire and puzzle games, sandbox: true such a
+                            board to try out play on (see "Sandboxes"), listed under
+                            Sandbox; ownPage(entry) is true for either
 sw.js                       service worker: stores every site file for offline play (see "Offline")
 common/
   base.css                  tokens (light/dark colours, radii, spacing), controls, game page
@@ -50,6 +52,11 @@ common/
   mancala.js                mancalaGame(spec): sowing games on two rows of houses,
                             from a rules spec (relay sowing, capture and extra-turn hooks);
                             see "Mancala games" (Oware)
+  sandbox/                  sandboxes (see "Sandboxes")
+    position.js             stones, placing modes, Undo and Clear
+    page.js                 mountSandbox(spec): the page every sandbox shares
+    thumbnail.js            sandboxThumbnail(spec): a landing-page thumbnail
+    sandbox.css             its styles, linked by each sandbox's page
   cards/                    playing cards for the card solitaires
     faces.js                card faces and backs as SVG, in three styles (FreeCell, Spider,
                             Golf, TriPeaks)
@@ -653,6 +660,35 @@ instead of calling `mount()`. It still uses the game page's frame,
 board, turn card and Setup rows, and sizes its board from `room()`. Its module exports `thumbnail(svg)`, which the landing
 page calls instead of playing seeded moves, and the conformance tests skip
 it; its own tests cover the rules.
+
+`ownPage(entry)` in `games.js` is true for these and for sandboxes.
+
+## Sandboxes
+
+A sandbox (`sandbox: true`) is a board to try out play on, with no rules to
+enforce, listed in the landing page's Sandbox section (hidden while there is
+none). Every sandbox shares one page, `mountSandbox(spec)` in
+`common/sandbox/page.js`: black and white stones placed with a tap, in a
+mode (Alternate, Black, White, 1-2-2 or Remove; `position.js`), with Undo and
+Clear, the position kept across visits. The spec gives the board:
+
+```js
+export const sandbox = {
+  id: "decagon", title: "Decagon",
+  options: {                        // Setup rows; choices may be a function of
+    size: { label: "Board size", choices: [40, 90, 160], default: 90 },
+    board: { label: "Board", choices: (values) => [...], default: 1 },
+  },                                // the other values (e.g. a size's boards)
+  createBoard(values),              // -> a Board from makeBoard()
+  cellFill(cell, dark),             // an empty cell's fill
+};
+export const thumbnail = sandboxThumbnail(sandbox);   // common/sandbox/thumbnail.js
+```
+
+Any board generator serves (squares, hexes, Cairo pentagons, ...). The page
+links `common/sandbox/sandbox.css` after `base.css`, and its `<template
+id="rules">` describes the board; the page adds the placing rules after it.
+`test/sandbox.test.js` builds each registered sandbox's boards.
 
 Golf and TriPeaks share one page (`common/cards/waste-page.js`): each game is
 a spec for `common/cards/waste.js` (the layout as slots with the slots that
