@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twin Flames</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Twin Flames</i> is Nick Bentley and João Pedro Neto's 2026 redesign of Bentley's <i>Product</i>, a staple of the Portuguese Tournament of Mathematical Games.
+    You grow two large groups of your color, while your opponent tries to join them into one.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons.
+    Before play, put purple <i>blockers</i> on random interior cells, no two of them adjacent.
+    No one may play on a blocker.
+    One player is Black, the other White.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Black begins by placing one black stone on an empty cell.
+    Then, starting with White, alternate taking turns.
+    On your turn, place two stones on empty cells.
+    <b>Each stone may be either color</b>: yours, your opponent's, or one of each.
+    If only one empty cell is left, place one stone.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Play ends when the board is full.
+    <b>Groups:</b> A group is a set of connected stones of one color.
+    Your score is the size of your largest group times the size of your second largest.
+    If you have only one group, your score is its size.
+    The higher score wins, and White wins ties.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
