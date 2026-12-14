@@ -54,6 +54,7 @@ common/
                             see "Mancala games" (Oware)
   sandbox/                  sandboxes (see "Sandboxes")
     position.js             stones, placing modes, Undo and Clear
+    options.js              a spec's options: the choices offered, the values chosen
     page.js                 mountSandbox(spec): the page every sandbox shares
     thumbnail.js            sandboxThumbnail(spec): a landing-page thumbnail
     sandbox.css             its styles, linked by each sandbox's page
@@ -74,7 +75,7 @@ common/
     square.js               square grids: chess/draughts boards and Go-style points boards
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
                             rhombusFrame for goal edges, hexHexFrame for side bands
-    cairo.js                Cairo pentagonal tiling patches
+    cairo.js                Cairo pentagonal tiling patches; cairoCentres(r) to cut them
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")
     movement.js             movement atoms (leap, ride, cannon), standard movements, compiled tables
@@ -670,7 +671,8 @@ enforce, listed in the landing page's Sandbox section (hidden while there is
 none). Every sandbox shares one page, `mountSandbox(spec)` in
 `common/sandbox/page.js`: black and white stones placed with a tap, in a
 mode (Alternate, Black, White, 1-2-2 or Remove; `position.js`), with Undo and
-Clear, the position kept across visits. The spec gives the board:
+Clear, the position kept across visits. Its card has no byline. The spec
+gives the board:
 
 ```js
 export const sandbox = {
@@ -678,13 +680,15 @@ export const sandbox = {
   options: {                        // Setup rows; choices may be a function of
     size: { label: "Board size", choices: [40, 90, 160], default: 90 },
     board: { label: "Board", choices: (values) => [...], default: 1 },
-  },                                // the other values (e.g. a size's boards)
+  },                                // the values before them (e.g. a size's
+                                    // boards), and so may a default
   createBoard(values),              // -> a Board from makeBoard()
   cellFill(cell, dark),             // an empty cell's fill
 };
 export const thumbnail = sandboxThumbnail(sandbox);   // common/sandbox/thumbnail.js
 ```
 
+Changing an option sets those after it to their defaults (`options.js`).
 Any board generator serves (squares, hexes, Cairo pentagons, ...). The page
 links `common/sandbox/sandbox.css` after `base.css`, and its `<template
 id="rules">` describes the board; the page adds the placing rules after it.

@@ -68,6 +68,7 @@ function snubSquareVertices(radius) {
       return hits[0];
     },
     neighbours: (p) => near(p, unitApart),
+    points: () => points.values(),
   };
 }
 
@@ -103,6 +104,13 @@ function toneOf(poly) {
   let a = (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI;
   a = ((a % 180) + 180) % 180;
   return a >= 45 && a < 135 ? 1 : 0;
+}
+
+// The pentagon centres (snub-square vertices) within `radius` of a square's
+// centre at the origin, as [x, y] for cairoBoard: patches cut from the
+// tiling by distance or by any other test.
+export function cairoCentres(radius) {
+  return [...snubSquareVertices(radius).points()].filter(([x, y]) => Math.hypot(x, y) <= radius + EPS);
 }
 
 // Build a Board from pentagon centres.
