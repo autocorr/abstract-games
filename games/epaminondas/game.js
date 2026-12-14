@@ -226,7 +226,7 @@ const game = {
   url: import.meta.url,
   players: PLAYERS,
   options: {
-    size: { label: "Board", choices: [{ value: 14, label: "14×12" }, { value: 8, label: "8×8" }], default: 14 },
+    size: { label: "Board", choices: [{ value: 8, label: "8×8" }, { value: 14, label: "14×12" }], default: 14 },
   },
   colorSchemes: {
     brown: { name: "Brown", cellFill: (cell) => (cell.tags.dark ? "#b58863" : "#f0d9b5") },
