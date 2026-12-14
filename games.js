@@ -531,6 +531,16 @@ export const games = [
     path: "games/puluc/",
     module: "games/puluc/game.js",
   },
+  {
+    id: "epaminondas",
+    other: true,
+    title: "Epaminondas",
+    by: "Robert Abbott",
+    board: "14×12 square grid",
+    blurb: "Move a line of your pieces along itself as far as its length, and capture an enemy line in its path if yours is longer. You win if, at the start of your turn, you have more pieces on your opponent's home row than they have on yours.",
+    path: "games/epaminondas/",
+    module: "games/epaminondas/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
