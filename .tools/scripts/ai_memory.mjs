@@ -18,8 +18,8 @@ if (!id) {
 
 if (!process.env.AI_MEMORY_CHILD) {
   // The parent: run each game in its own heap-limited process.
-  const { games } = await import(new URL("../../games.js", import.meta.url));
-  const ids = id === "all" ? games.filter((g) => !g.solitaire).map((g) => g.id) : [id];
+  const { games, ownPage } = await import(new URL("../../games.js", import.meta.url));
+  const ids = id === "all" ? games.filter((g) => !ownPage(g)).map((g) => g.id) : [id];
   let failed = 0;
   for (const g of ids) {
     const run = spawnSync(process.execPath, [`--max-old-space-size=${HEAP_MB}`, fileURLToPath(import.meta.url), g, seconds], {

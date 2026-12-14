@@ -1,10 +1,11 @@
 // The landing page (index.html): a card per game in the registry, each with
-// a thumbnail and a favorite star, in four collapsible sections: Favorites
+// a thumbnail and a favorite star, in five collapsible sections: Favorites
 // (the starred games' titles as a compact list of links, shown once there is
-// one), Original games, Other games (other: true) and Solitaire and puzzle
-// games (solitaire: true), each listed by title whatever the registry's
-// order. A starred card stays in its section. A search dialog lists every
-// game by title, with its star. mountLanding() also adds the Theme control and the Cache link of
+// one), Original games, Other games (other: true), Solitaire and puzzle
+// games (solitaire: true) and Sandbox (sandbox: true, shown once there is
+// one), each listed by title whatever the registry's order. A starred card
+// stays in its section. A search dialog lists every game by title, with its
+// star. mountLanding() also adds the Theme control and the Cache link of
 // the footer.
 
 import { createRenderer } from "./render.js";
@@ -14,18 +15,19 @@ import { segmented } from "./ui/setup.js";
 import { THEMES, loadTheme, setTheme, onThemeChange, themedScheme } from "./theme.js";
 import { h, svgEl, rememberOpen } from "./ui/dom.js";
 import { cacheSite, cacheStatus } from "./offline.js";
+import { ownPage } from "../games.js";
 
 // Registry paths are relative to the site root, the parent of common/.
 const SITE_ROOT = new URL("../", import.meta.url);
 
 // A thumbnail of a game: its default board after a few seeded random moves,
 // drawn with the same renderer the game page uses.
-// A solitaire game draws its own (its module's thumbnail(svg)).
+// A solitaire game or sandbox draws its own (its module's thumbnail(svg)).
 const redrawn = new Set();   // thumbnails that follow the theme
 
 async function thumbnail(entry, svg) {
   const module = await import(new URL(entry.module, SITE_ROOT).href);
-  if (entry.solitaire) return module.thumbnail(svg);
+  if (ownPage(entry)) return module.thumbnail(svg);
   const game = module.default;
   const state = newGame(game);
   const rng = seededRng(7);
@@ -74,8 +76,8 @@ export function mountLanding(registry) {
     rememberOpen(details, `landing-${details.id}`);
   }
   const list = (id) => document.getElementById(id).querySelector(".game-list");
-  const lists = { original: list("original"), other: list("other"), solitaire: list("solitaire") };
-  const section = (entry) => entry.solitaire ? "solitaire" : entry.other ? "other" : "original";
+  const lists = { original: list("original"), other: list("other"), solitaire: list("solitaire"), sandbox: list("sandbox") };
+  document.getElementById("sandbox").hidden = !games.some((entry) => entry.sandbox);
   const favoritesSection = document.getElementById("favorites");
   const favoritesList = favoritesSection.querySelector(".favorite-list");
   const favorites = loadFavorites();
@@ -131,7 +133,9 @@ export function mountLanding(registry) {
 // board and star; typing filters the list by title, board and section, and
 // Enter (or a click) opens the first (or clicked) game. "/" opens it too.
 
-const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle" };
+const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle", sandbox: "Sandbox" };
+// The landing-page section of a registry entry.
+const section = (entry) => entry.sandbox ? "sandbox" : entry.solitaire ? "solitaire" : entry.other ? "other" : "original";
 // The line under a card's title: the game's designer, or where it is
 // traditional.
 const byline = (entry) =>
@@ -150,7 +154,7 @@ function mountSearch(games, href, starButton) {
   button.append(searchIcon());
 
   const rows = games.map((entry) => {
-    const kind = SECTION_NAMES[entry.solitaire ? "solitaire" : entry.other ? "other" : "original"];
+    const kind = SECTION_NAMES[section(entry)];
     const link = h("a", { href: href(entry) },
       h("span", { class: "search-title" }, entry.title),
       h("span", { class: "search-kind" }, entry.board));

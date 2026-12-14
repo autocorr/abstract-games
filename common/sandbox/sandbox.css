@@ -1,0 +1,5 @@
+/* A sandbox's page (common/sandbox/page.js), linked after base.css. */
+
+/* The placing modes: one tight row of five that fits a portrait phone. */
+.sandbox-modes { display: grid; grid-template-columns: repeat(5, auto); gap: 1px; max-width: 100%; }
+.sandbox-modes .seg { padding: 5px 4px; white-space: nowrap; }

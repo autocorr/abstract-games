@@ -1,7 +1,8 @@
 // Registry of games, listed on the landing page (index.html) and checked by
 // the conformance tests: the original games, then (other: true) versions of
 // traditional games and games by other designers, then the solitaire and
-// puzzle games, each listed in a section of its own on the landing page.
+// puzzle games, then the sandboxes, each listed in a section of its own on
+// the landing page.
 // Paths are relative to the site root.
 // by (other games): the designer, shown on the landing page as "by <by>";
 // traditional instead names where a traditional game is from ("Traditional
@@ -13,6 +14,9 @@
 // the Game contract (see "Solitaire games" in ARCHITECTURE.md), listed under
 // Solitaire and puzzle games whatever its other flag; its module
 // exports thumbnail(svg), and the conformance tests skip it.
+// sandbox (optional): a board to try out play on, with no rules, listed
+// under Sandbox: its page is common/sandbox/page.js, and its module exports
+// the spec (sandbox) and thumbnail(svg) (see "Sandboxes" in ARCHITECTURE.md).
 
 export const games = [
   {
@@ -670,3 +674,6 @@ export const games = [
     solitaire: true,
   },
 ];
+
+// Whether a registry entry has its own page code instead of a Game.
+export const ownPage = (entry) => !!(entry.solitaire || entry.sandbox);
