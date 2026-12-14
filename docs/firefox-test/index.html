@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<p>Firefox on Android: which boards (1–7) are missing pieces? Then press Redraw all and check again.</p>
+<p>Firefox on Android: which boards (1–9) are missing pieces? Then press Redraw all and check again.</p>
 <button id="redraw">Redraw all</button>
 <div id="tests"></div>
 <script type="module">
@@ -40,7 +40,15 @@ const tests = [
   { name: "5. Murus Gallicus, every image its own URL (#n)", game: mg, unique: true },
   { name: "6. Puluc, drawn once", game: puluc },
   { name: "7. Puluc, blob: URLs instead of data:", game: puluc, blob: true },
+  { name: "8. Murus Gallicus, images given width and height", game: mg, sized: true },
+  { name: "9. Puluc, images given width and height", game: puluc, sized: true },
 ];
+// Give an SVG data URL's root the width and height of its viewBox.
+const sized = (href) => {
+  const svg = decodeURIComponent(href.slice(href.indexOf(",") + 1));
+  const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/);
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", `<svg width="${w}" height="${h}" `));
+};
 
 const holder = document.getElementById("tests");
 const runs = tests.map((t) => {
@@ -60,7 +68,7 @@ const runs = tests.map((t) => {
     let n = 0;
     const pieces = t.game.piecesOf(state).map((p) => {
       if (!p.image) return p;
-      let image = t.blob ? blobUrl(p.image) : p.image;
+      let image = t.blob ? blobUrl(p.image) : t.sized ? sized(p.image) : p.image;
       if (t.unique) image += `#n${n++}`;
       return { ...p, image };
     });
