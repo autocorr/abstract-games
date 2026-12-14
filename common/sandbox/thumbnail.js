@@ -21,7 +21,7 @@ export function sandboxThumbnail(spec, { filled = 0.2 } = {}) {
       svg.append(svgEl("polygon", {
         points: c.poly.map((p) => p.join(",")).join(" "),
         fill: color.get(c.id) ?? spec.cellFill(c, false),
-        stroke: CELL_STROKE, "stroke-width": 0.06 * board.unit, "stroke-linejoin": "round",
+        stroke: CELL_STROKE, "stroke-width": 0.04 * board.unit, "stroke-linejoin": "round",
       }));
     }
   };

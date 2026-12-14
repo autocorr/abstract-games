@@ -127,7 +127,7 @@ export function mountSandbox(spec, root = document.body) {
   function drawBoard() {
     ui.board.setAttribute("viewBox", board.viewBox);
     ui.board.replaceChildren();
-    const width = 0.05 * board.unit;
+    const width = 0.03 * board.unit;
     polys = board.cells.map((c) => {
       const node = svgEl("polygon", {
         class: "cell", "data-id": c.id, points: c.poly.map((p) => p.join(",")).join(" "),
@@ -136,7 +136,7 @@ export function mountSandbox(spec, root = document.body) {
       ui.board.append(node);
       return node;
     });
-    marker = svgEl("circle", { r: 0.15 * board.unit, "pointer-events": "none" });
+    marker = svgEl("circle", { r: 0.12 * board.unit, "pointer-events": "none" });
     ui.board.append(marker);
   }
 
