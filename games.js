@@ -673,6 +673,15 @@ export const games = [
     module: "games/word-chains/game.js",
     solitaire: true,
   },
+  {
+    id: "decagon",
+    title: "Decagon",
+    board: "Decagon of thick and thin rhombi",
+    blurb: "A sandbox for placement games: fill cells in black and white on 5-fold symmetric rhombus tilings of a decagon, with 40, 90 or 160 cells.",
+    sandbox: true,
+    path: "games/decagon/",
+    module: "games/decagon/game.js",
+  },
 ];
 
 // Whether a registry entry has its own page code instead of a Game.
