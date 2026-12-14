@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board image test</title>
+<link rel="stylesheet" href="../../common/base.css">
+<style>
+  body { padding: 12px; }
+  .t { margin: 0 0 18px; }
+  .t h4 { margin: 0 0 4px; font-size: 15px; }
+  .t svg.board { max-width: 360px; }
+  button { font-size: 16px; padding: 6px 12px; margin: 0 6px 12px 0; }
+</style>
+</head>
+<body>
+<p>Firefox on Android: which boards (1–7) are missing pieces? Then press Redraw all and check again.</p>
+<button id="redraw">Redraw all</button>
+<div id="tests"></div>
+<script type="module">
+import { createRenderer } from "../../common/render.js";
+import mg from "../../games/murus-gallicus/game.js";
+import puluc from "../../games/puluc/game.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const toBlob = new Map();
+const blobUrl = (href) => {
+  if (!toBlob.has(href)) {
+    const svg = decodeURIComponent(href.slice(href.indexOf(",") + 1));
+    toBlob.set(href, URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })));
+  }
+  return toBlob.get(href);
+};
+
+const tests = [
+  { name: "1. Murus Gallicus, drawn once", game: mg },
+  { name: "2. Murus Gallicus, drawn 3 times in a row", game: mg, times: 3 },
+  { name: "3. Murus Gallicus, blob: URLs instead of data:", game: mg, blob: true },
+  { name: "4. Murus Gallicus, no shadow filter on the pieces layer", game: mg, noLayerFilter: true },
+  { name: "5. Murus Gallicus, every image its own URL (#n)", game: mg, unique: true },
+  { name: "6. Puluc, drawn once", game: puluc },
+  { name: "7. Puluc, blob: URLs instead of data:", game: puluc, blob: true },
+];
+
+const holder = document.getElementById("tests");
+const runs = tests.map((t) => {
+  const div = document.createElement("div");
+  div.className = "t";
+  div.innerHTML = `<h4>${t.name}</h4>`;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "board");
+  div.appendChild(svg);
+  holder.appendChild(div);
+  const r = createRenderer(svg);
+  const board = t.game.createBoard({});
+  const state = t.game.initialState(board);
+  r.setBoard(board, null, t.game.boardDecor ? t.game.boardDecor(board) : []);
+  if (t.noLayerFilter) for (const g of svg.querySelectorAll("g[filter]")) g.removeAttribute("filter");
+  const draw = () => {
+    let n = 0;
+    const pieces = t.game.piecesOf(state).map((p) => {
+      if (!p.image) return p;
+      let image = t.blob ? blobUrl(p.image) : p.image;
+      if (t.unique) image += `#n${n++}`;
+      return { ...p, image };
+    });
+    for (let i = 0; i < (t.times || 1); i++) r.draw({ pieces });
+  };
+  draw();
+  return draw;
+});
+document.getElementById("redraw").onclick = () => runs.forEach((d) => d());
+</script>
+</body>
+</html>
