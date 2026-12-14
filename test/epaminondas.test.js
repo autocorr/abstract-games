@@ -22,7 +22,7 @@ function position({ white = [], black = [], turn = WHITE }) {
   for (const n of white) s.cells[sq(s, n)] = WHITE;
   for (const n of black) s.cells[sq(s, n)] = BLACK;
   s.turn = turn;
-  s.moves = legal(s.cells, turn);
+  s.moves = legal(s.g, s.cells, turn);
   s.seen = [positionKey(s)];
   return s;
 }
@@ -40,6 +40,24 @@ test("14x12 board, 28 pieces a side on two rows each; White moves first", () => 
   assert.deepEqual(targets(s, "b1"), ["b3", "b4", "d3", "e4"]);
   assert.deepEqual(targets(s, "c2"), ["b3", "c3", "d3"]);
   assert.equal(s.moves.length, 114);
+});
+
+test("the 8x8 board: 16 pieces a side on two rows each, goals on rows 1 and 8", () => {
+  const s = newGame(game, { size: 8 });
+  assert.equal(s.board.cells.length, 64);
+  for (const f of "abcdefgh") {
+    for (const r of [1, 2]) assert.equal(s.cells[sq(s, f + r)], WHITE);
+    for (const r of [7, 8]) assert.equal(s.cells[sq(s, f + r)], BLACK);
+  }
+  assert.deepEqual(targets(s, "a1"), ["a3", "a4", "c3", "d4"]);
+  // White reaches row 8 and wins when Black cannot answer.
+  s.cells.fill(0);
+  for (const n of ["a6", "a7"]) s.cells[sq(s, n)] = WHITE;
+  for (const n of ["h3"]) s.cells[sq(s, n)] = BLACK;
+  s.moves = legal(s.g, s.cells, WHITE);
+  game.applyMove(s, move(s, "a6", "a8"));
+  game.applyMove(s, move(s, "h3", "h4"));
+  assert.deepEqual(game.outcome(s), { winner: WHITE });
 });
 
 test("a line moves along itself by up to its length, from any piece to its front", () => {
@@ -93,7 +111,7 @@ test("you win at the start of your turn with more pieces on the far home row", (
   const s = position({ white: ["a11", "a10", "h5"], black: ["n2", "n3"] });
   game.applyMove(s, move(s, "a10", "a12"));
   assert.equal(game.outcome(s), null, "Black still has a turn");
-  assert.equal(onGoal(s.cells, WHITE), 1);
+  assert.equal(onGoal(s.g, s.cells, WHITE), 1);
   game.applyMove(s, move(s, "n3", "n4"));
   assert.deepEqual(game.outcome(s), { winner: WHITE });
 });
