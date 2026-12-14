@@ -1,8 +1,9 @@
 // Twin Flames (Nick Bentley and João Pedro Neto, 2026): multiply the sizes
 // of your two largest groups. Pure: no DOM.
 //
-// A redesign of Product (Bentley, 2008), which Neto made a staple of the
-// Portuguese Tournament of Mathematical Games. Rules as in Bentley's
+// A redesign of Produto, which grew from Bentley's 2008 idea (refined with
+// Bill Taylor and Neto) and which Neto made a staple of the Portuguese
+// Tournament of Mathematical Games. Rules as in Bentley's
 // "TWIN FLAMES" post (May 2026) and the AbstractPlay implementation.
 //
 // Board: a hexagon of hexagons whose sides alternate between n and n - 1
@@ -75,8 +76,8 @@ const arc = (cx, cy, a0, a1, steps = 5) => Array.from({ length: steps + 1 }, (_,
 // pockets below the bottom row. board.playing is the number of playing
 // cells (the pockets are ids playing and playing + 1). Interior cells (all
 // six neighbours on the board) are tagged `interior`.
-function buildBoard(n) {
-  const base = hexHexBoard(n);
+function buildBoard(n, rotate = 0) {
+  const base = hexHexBoard(n, { rotate });
   const inRow = ({ q, r }) => {
     if (Math.abs(r) > n - 2) return false;
     const first = r >= 0 ? -(n - 1) : -(n - 1) - r;
@@ -115,6 +116,12 @@ function buildBoard(n) {
     (c) => (Array.isArray(c) ? c.join(",") : `${c.q},${c.r}`),
     (c, [dq, dr]) => [c.q + dq, c.r + dr]);
 }
+
+const upright = new Map();
+const uprightBoard = (n) => {
+  if (!upright.has(n)) upright.set(n, buildBoard(n, 90));
+  return upright.get(n);
+};
 
 const pocketOf = (board, color) => board.playing + color - 1;
 const colorOf = (board, pocket) => pocket - board.playing + 1;
@@ -207,8 +214,12 @@ export default {
   },
 
   pieceLabels: "Group sizes",
+  pieceLabelsDefault: "off",
 
   createBoard: cachedBoards((o) => String(o.size), (o) => buildBoard(o.size)),
+  // The board as built, or turned 90 degrees (flat-topped, taller than wide)
+  // for portrait screens, the pockets still below it.
+  layouts: (board) => [board, uprightBoard(board.n)],
   initialState(board, opts) {
     const blockers = opts.blockers === "standard" ? STANDARD_BLOCKERS[board.n] : opts.blockers;
     return {
