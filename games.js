@@ -472,6 +472,16 @@ export const games = [
     module: "games/odd/game.js",
   },
   {
+    id: "twin-flames",
+    other: true,
+    title: "Twin Flames",
+    by: "Nick Bentley and João Pedro Neto",
+    board: "Hexagon of hexagons",
+    blurb: "Place two stones a turn, each of either color. When the board is full, your score is the product of the sizes of your two largest groups.",
+    path: "games/twin-flames/",
+    module: "games/twin-flames/game.js",
+  },
+  {
     id: "volo",
     other: true,
     title: "Volo",
