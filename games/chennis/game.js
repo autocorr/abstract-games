@@ -31,10 +31,10 @@
 // other face behind them), with that indicator recolored for each color
 // scheme; see pieces/README.md. The board is pychess-variants' court
 // redrawn as vector decor: a chessboard, white sidelines and a netted rank
-// 4, in pale grass (the default), pychess's grass or chalk.
+// 4, on pychess's grass (the default), dry grass or chalk.
 
 import { chennisPiece } from "./pieces.js";
-import { chessGame, chessEvaluation, PROMOTE } from "../../common/chess/game.js";
+import { chessGame, PROMOTE } from "../../common/chess/game.js";
 import { squareBoard } from "../../common/board/square.js";
 import { leap, ride, cannon, KNIGHT, ROOK, BISHOP } from "../../common/chess/movement.js";
 import {
@@ -43,15 +43,16 @@ import {
 } from "../../common/chess/rules.js";
 
 // The two-faced pieces: [key, name, value, moves] for the face the pair
-// is held in hand as, then the other face.
+// is held in hand as, then the other face. Values are the pair's, on the
+// board: about 2 for the Mayor / Knight and 1 for the others.
 const PAIRS = [
-  [["P", "Pawn", 1.5, [
+  [["P", "Pawn", 1, [
     leap(0, 1, { dirs: [[0, 1]], relative: true, mode: "m" }),
     leap(1, 1, { dirs: [[-1, 1], [1, 1]], relative: true, mode: "c" }),
-  ]], ["R", "Rook", 3.5, ROOK]],
-  [["S", "Soldier", 2, [leap(0, 1, { dirs: [[0, 1], [-1, 0], [1, 0]], relative: true })]], ["B", "Bishop", 3.5, BISHOP]],
-  [["M", "Mayor", 4.5, [leap(1, 0), leap(1, 1)]], ["N", "Knight", 4, KNIGHT]],
-  [["F", "Ferz", 1.5, [leap(1, 1)]], ["C", "Cannon", 3, [ride(1, 0, { mode: "m" }), cannon(1, 0, { mode: "c" })]]],
+  ]], ["R", "Rook", 1, ROOK]],
+  [["S", "Soldier", 1, [leap(0, 1, { dirs: [[0, 1], [-1, 0], [1, 0]], relative: true })]], ["B", "Bishop", 1, BISHOP]],
+  [["M", "Mayor", 2, [leap(1, 0), leap(1, 1)]], ["N", "Knight", 2, KNIGHT]],
+  [["F", "Ferz", 1, [leap(1, 1)]], ["C", "Cannon", 1, [ride(1, 0, { mode: "m" }), cannon(1, 0, { mode: "c" })]]],
 ];
 const HELD = PAIRS.map(([[key]]) => key);
 
@@ -69,9 +70,6 @@ const RULES = {
   stalemate: "loss",
   drops: HELD,
 };
-
-// A hand's piece is worth its better face.
-const HAND_VALUE = Object.fromEntries(PAIRS.map(([a, b]) => [a[0], Math.max(a[2], b[2])]));
 
 // ---- the court ----
 
@@ -173,12 +171,98 @@ function play(s, move) {
   return info;
 }
 
-// Centipawns of `player`'s hand.
-function handValue(s, player) {
-  const r = s.board.chess;
-  let v = 0;
-  for (const t of r.drops) v += HAND_VALUE[r.types[t].key] * handCount(s, player, t);
-  return 100 * v;
+// ---- the AI's evaluation ----
+
+// Centipawns for `player`. A pair on the board is worth its value (1, or 2
+// for the Mayor / Knight) times PIECE, a little more on its Rook, Bishop or
+// Cannon face, and a little more toward the centre. A piece in hand is
+// worth HAND times as much, as it can be dropped anywhere with either face
+// up. The move is worth TEMPO.
+//
+// A King is safest away from its court's edges: next to a sideline or the
+// net, or on the net, a lone dropped piece can threaten it from squares
+// the King cannot enter. Those squares cost more for each piece in the
+// opponent's hand, and each square of the King's court next to it that
+// the opponent attacks costs KING_ATTACKED.
+//
+// Tuned by matches between versions (alpha-beta at 100 to 500 ms a move):
+// this evaluation scored about 75% against chess's evaluation with the
+// earlier piece values.
+const PIECE = 150;
+const HAND = 2.3;
+const TEMPO = 50;
+const STRONG = 8;
+const CENTRE = 5;           // per step in from the nearer edge, along each axis
+// White's King by rank (1 to 4) and file (b to f); Black's mirrors it.
+const KING_SQUARES = [
+  [-30, 5, 10, 5, -30],
+  [-30, 25, 30, 25, -30],
+  [-45, -10, -5, -10, -45],
+  [-90, -70, -70, -70, -90],
+];
+const KING_DANGER = 0.8;    // extra weight on a weak King square per piece in the opponent's hand
+const KING_ATTACKED = 15;
+
+function evalTables(r) {
+  if (r.eval) return r.eval;
+  const piece = r.types.map((t) => (t && !t.royal ? PIECE * t.value + (["R", "B", "C"].includes(t.key) ? STRONG : 0) : 0));
+  const hand = r.types.map((t) => (t && !t.royal ? Math.round(PIECE * HAND * t.value) : 0));
+  const centre = r.col.map((c, sq) => CENTRE * (Math.min(c, r.cols - 1 - c) + Math.min(r.row[sq], r.rows - 1 - r.row[sq])));
+  const king = { [WHITE]: new Int16Array(r.col.length), [BLACK]: new Int16Array(r.col.length) };
+  for (let sq = 0; sq < r.col.length; sq++) {
+    const col = r.col[sq], row = r.row[sq];
+    if (col < 1 || col > 5) continue;
+    if (row <= 3) king[WHITE][sq] = KING_SQUARES[row][col - 1];
+    if (row >= 3) king[BLACK][sq] = KING_SQUARES[r.rows - 1 - row][col - 1];
+  }
+  return (r.eval = { piece, hand, king, centre });
+}
+
+// The King's term for `player`, whose opponent holds enemyHand pieces.
+function kingSafety(s, e, player, enemyHand) {
+  const k = s.royal[player];
+  if (k < 0) return 0;
+  let v = e.king[player][k];
+  if (v < 0) v *= 1 + KING_DANGER * enemyHand;
+  const r = s.board.chess, court = s.board.court[player], enemy = other(player);
+  for (const [dc, dr] of KING_STEPS) {
+    const to = s.board.at(r.col[k] + dc, r.row[k] + dr);
+    if (to >= 0 && court[to] && attackedBy(s, to, enemy)) v -= KING_ATTACKED;
+  }
+  return v;
+}
+
+export function evaluate(s, player) {
+  const r = s.board.chess, e = evalTables(r), cells = s.cells;
+  let w = 0, b = 0;
+  for (let sq = 0; sq < cells.length; sq++) {
+    const x = cells[sq];
+    if (!x) continue;
+    const v = e.piece[typeOf(x)] + e.centre[sq];
+    if (ownerOf(x) === WHITE) w += v; else b += v;
+  }
+  let wHand = 0, bHand = 0;
+  for (const t of r.drops) {
+    const nw = handCount(s, WHITE, t), nb = handCount(s, BLACK, t);
+    w += nw * e.hand[t];
+    b += nb * e.hand[t];
+    wHand += nw;
+    bHand += nb;
+  }
+  w += kingSafety(s, e, WHITE, bHand);
+  b += kingSafety(s, e, BLACK, wHand);
+  const score = player === WHITE ? w - b : b - w;
+  return score + (s.turn === player ? TEMPO : -TEMPO);
+}
+
+// Whether `player` has a legal move, more cheaply than listing them: out
+// of check, any drop is legal.
+function anyMove(s, player) {
+  if (s.hand && !inCheck(s, player)) {
+    const r = s.board.chess;
+    for (const t of r.drops) if (handCount(s, player, t)) return true;
+  }
+  return chennisMoves(s, player).length > 0;
 }
 
 // ---- colors and images ----
@@ -189,8 +273,8 @@ function handValue(s, player) {
 // its white sidelines in a darker shade. The first is the default.
 const EDGE = "rgba(0, 0, 0, 0.3)";
 const COURTS = {
-  pale: ["Pale grass", "#c7d3c2", "#a9b8a3", "#d55e00", "#0072b2", EDGE],   // Okabe-Ito vermilion and blue
-  grass: ["Grass", "#648361", "#4a6948", "#ffc04d", "#a9dcff", null],       // pychess-variants' court
+  grass: ["Grass", "#648361", "#4a6948", "#ffc04d", "#a9dcff", null],   // pychess-variants' court
+  dry: ["Dry", "#c7d3c2", "#a9b8a3", "#d55e00", "#0072b2", EDGE],       // Okabe-Ito vermilion and blue
   chalk: ["Chalk", "#d9d9d9", "#bdbdbd", "#e66100", "#2457c5", EDGE],
 };
 
@@ -246,9 +330,8 @@ const base = chessGame({
   reasons: {
     fifty: () => "50 moves each without a capture or drop.",
   },
-  alphaBeta: {
-    evaluate: (s, player) => handValue(s, player) - handValue(s, other(player)),
-  },
+  anyMove,
+  alphaBeta: true,
 });
 
 // ---- the court as decor ----
@@ -287,6 +370,9 @@ const faceOf = (s, move) => s.board.chess.types[s.board.chess.byKey[move.slice(P
 
 const game = {
   ...base,
+
+  // The AI's own evaluation in place of the chess one (see above).
+  alphaBeta: { ...base.alphaBeta, evaluate },
 
   boardDecor: (board, scheme) => courtDecor(board, scheme),
 

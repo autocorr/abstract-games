@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game from "../games/chennis/game.js";
+import game, { evaluate } from "../games/chennis/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, typeOf, ownerOf, findRoyals, handCount, dropSlot, WHITE, BLACK } from "../common/chess/rules.js";
 import { PROMOTE } from "../common/chess/game.js";
@@ -146,4 +146,14 @@ test("50 moves each without a capture or drop draw; a drop resets the count", ()
   play(s, "c2-c3");
   assert.equal(game.outcome(s).winner, 0);
   assert.equal(s.reason, "fifty");
+});
+
+test("the AI's evaluation: a King by the sideline or net is weaker, more so against a full hand", () => {
+  const ev = (pieces, hand = {}) => evaluate(position(pieces, { hand }), WHITE);
+  const safe = ev({ d2: "wK", d6: "bK" }), side = ev({ b2: "wK", d6: "bK" }), net = ev({ d4: "wK", d6: "bK" });
+  assert.ok(safe > side && safe > net);
+  const handB = { b: { M: 2 } };
+  assert.ok(ev({ d2: "wK", d6: "bK" }, handB) - ev({ b2: "wK", d6: "bK" }, handB) > safe - side);
+  // A piece in hand is worth more than the same piece on the board.
+  assert.ok(ev({ d2: "wK", d6: "bK" }, { w: { P: 1 } }) > ev({ d2: "wK", d6: "bK", a1: "wP" }));
 });
