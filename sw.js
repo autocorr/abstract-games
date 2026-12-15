@@ -234,6 +234,8 @@ const FILES = [
   "games/raining-fish/index.html",
   "games/roost/game.js",
   "games/roost/index.html",
+  "games/scaffold/game.js",
+  "games/scaffold/index.html",
   "games/scoundrel/cards.js",
   "games/scoundrel/game.js",
   "games/scoundrel/index.html",

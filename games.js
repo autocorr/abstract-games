@@ -569,6 +569,16 @@ export const games = [
     path: "games/epaminondas/",
     module: "games/epaminondas/game.js",
   },
+  {
+    id: "scaffold",
+    other: true,
+    title: "Scaffold",
+    by: "Andrew Lannan",
+    board: "Square grid of points",
+    blurb: "Connect your edges with orthogonal chains of stones. After you place a stone, you keep filling every point next to two of your groups until none is left.",
+    path: "games/scaffold/",
+    module: "games/scaffold/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
