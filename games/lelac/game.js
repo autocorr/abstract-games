@@ -18,7 +18,7 @@
 import { makeBoard, extendView } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, isRollMove, dicePanel } from "../../common/dice.js";
-import { PLAYERS, defaultNames } from "../../common/mancala.js";
+import { PLAYERS, SCHEMES, defaultNames, seedPieces } from "../../common/mancala.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
 
 const SOUTH = 1, NORTH = 2;
@@ -77,55 +77,23 @@ function buildBoard() {
 
 // ---- colors -----------------------------------------------------------------------
 
-// Clay, after the handmade board: cream slabs, pits ringed in mauve, pink
-// seeds; each half faintly in its owner's color.
+// Clay, after the handmade board: cream slabs and pits ringed in mauve,
+// each half faintly in its owner's color; seeds in the color of the pit's
+// owner, as the mancala games draw them (Oware).
 const colorSchemes = {
   clay: {
     name: "Clay",
     slab: { [SOUTH]: "#e9eef2", [NORTH]: "#f5ebe1" },
-    pit: "#fbf8f3", ring: "#9b6a73", seed: "#cf9ea4",
+    pit: "#fbf8f3", ring: "#9b6a73", ink: SCHEMES.plain.ink,
     cellFill: (c) => (c.tags.die ? "none" : "#fbf8f3"),
     dark: {
       slab: { [SOUTH]: "#2c3540", [NORTH]: "#3b322b" },
-      pit: "#22262c", ring: "#b98d95", seed: "#d4a7ad",
+      pit: "#22262c", ring: "#b98d95", ink: SCHEMES.plain.dark.ink,
       cellFill: (c) => (c.tags.die ? "none" : "#22262c"),
     },
   },
 };
 const DEFAULT_SCHEME = colorSchemes.clay;
-
-// A pit's seeds as one image (a cell across, 100 units), arranged by
-// how many share the pit (up to all ten): pebbles with a thin rim and a
-// highlight.
-const SEED_R = 11;
-const ring = (k, r, a0 = -90) =>
-  Array.from({ length: k }, (_, i) => {
-    const a = ((a0 + (360 * i) / k) * Math.PI) / 180;
-    return [r * Math.cos(a), r * Math.sin(a)];
-  });
-const LAYOUTS = [
-  [],
-  [[0, 0]],
-  [[-12.5, 0], [12.5, 0]],
-  ring(3, 15),
-  ring(4, 16, -45),
-  ring(5, 19),
-  [[0, 0], ...ring(5, 23.5)],
-  [[0, 0], ...ring(6, 24)],
-  [[0, 0], ...ring(7, 25.5)],
-  [[0, 0], ...ring(8, 27.5)],
-  [[-11.5, 0], [11.5, 0], ...ring(8, 31, -67.5)],
-];
-const SEED_IMAGES = new Map();
-function seedsImage(k, fill) {
-  const key = k + fill;
-  if (!SEED_IMAGES.has(key)) {
-    const seeds = LAYOUTS[k].map(([x, y]) => `<circle cx="${50 + x}" cy="${50 + y}" r="${SEED_R}" fill="${fill}" stroke="#3b262a" stroke-width="1.6"/>` +
-      `<circle cx="${50 + x - 3}" cy="${50 + y - 3}" r="${SEED_R * 0.35}" fill="#fff" opacity="0.35"/>`).join("");
-    SEED_IMAGES.set(key, svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${seeds}</svg>`));
-  }
-  return SEED_IMAGES.get(key);
-}
 
 // The die's face as an image: a rounded square with its pips.
 const PIPS = {
@@ -266,7 +234,7 @@ const game = {
     const c = scheme ?? DEFAULT_SCHEME;
     const out = [];
     for (let id = 0; id < PITS; id++) {
-      if (s.pits[id]) out.push({ id, player: null, fill: c.seed, image: seedsImage(s.pits[id], c.seed) });
+      out.push(...seedPieces(id, s.pits[id], c.ink[sideOf(id)]));
     }
     if (s.shown) {
       out.push({
