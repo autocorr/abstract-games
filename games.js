@@ -240,6 +240,14 @@ export const games = [
     module: "games/melting-king-chess/game.js",
   },
   {
+    id: "swap-chess",
+    title: "Swap Chess",
+    board: "Chessboard",
+    blurb: "Chess in which the piece you move must then swap squares with another of your pieces of a different type, the King included. There is no castling, and stalemate loses.",
+    path: "games/swap-chess/",
+    module: "games/swap-chess/game.js",
+  },
+  {
     id: "bogey-hex",
     title: "Bogey Hex",
     board: "Hex rhombus",
