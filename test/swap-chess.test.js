@@ -87,7 +87,7 @@ test("a Pawn swapped onto the last rank promotes; one swapped off it does not", 
   assert.equal(pieceAt(t, "h2"), "wP");
 });
 
-test("a double step swapped away leaves no en passant", () => {
+test("a double step leaves no en passant", () => {
   const s = newGame(game, {});
   play(s, "e2-e4-g1");
   assert.equal(s.ep, -1);

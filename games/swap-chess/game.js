@@ -13,14 +13,14 @@
 // King is stalemated.
 //
 // After the swap: a Pawn standing on its last rank promotes (whether it
-// moved or was swapped there; at most one can); a double step leaves an en
-// passant square only while a Pawn of the mover's still stands where the
-// double step landed; the fifty-move clock restarts when either piece is a
-// Pawn.
+// moved or was swapped there; at most one can), and the fifty-move clock
+// restarts when either piece is a Pawn. There is no en passant: a Pawn's
+// double step is always followed by a swap with another type, so no Pawn is
+// left where it landed.
 
 import { chessGame } from "../../common/chess/game.js";
 import {
-  attacked, pseudoMoves, isEnPassant, playMove, notation, ownerOf, typeOf, other,
+  attacked, pseudoMoves, playMove, notation, ownerOf, typeOf, other,
   WHITE, standardTypes, STANDARD_SETUP,
 } from "../../common/chess/rules.js";
 
@@ -34,19 +34,11 @@ const RULES = {
 function trial(s, from, to, fn) {
   const cells = s.cells;
   const moving = cells[from], captured = cells[to];
-  let epSq = -1, epPiece = 0;
-  if (isEnPassant(s, [from, to])) {
-    const r = s.board.chess;
-    epSq = s.epPawn >= 0 ? s.epPawn : s.board.at(r.col[to], r.row[from]);
-    epPiece = cells[epSq];
-    cells[epSq] = 0;
-  }
   cells[to] = moving;
   cells[from] = 0;
   fn();
   cells[from] = moving;
   cells[to] = captured;
-  if (epSq >= 0) cells[epSq] = epPiece;
 }
 
 // The legal moves of `player`: every chess move (ignoring check) with every
@@ -82,10 +74,8 @@ function play(s, move) {
   cells[q] = a;
   if (s.royal[player] === info.landing) s.royal[player] = q;
   else if (s.royal[player] === q) s.royal[player] = info.landing;
-  if (s.epPawn >= 0 && !r.types[typeOf(cells[s.epPawn])].pawn) {
-    s.ep = -1;
-    s.epPawn = -1;
-  }
+  s.ep = -1;
+  s.epPawn = -1;
   if (r.types[typeOf(b)].pawn) s.clock = 0;
   s.last = [...s.last, q];
   const lastRow = player === WHITE ? r.rows - 1 : 0;
