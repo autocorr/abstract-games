@@ -346,7 +346,7 @@ export function mount(game, { root = document.body } = {}) {
   function onCellClick(id) {
     if (!isHumanTurn()) return;
     // Confirm moves: a tap only chooses the cell; Place plays it.
-    if (confirming() && placeable().has(id)) {
+    if (confirming() && !selection.length && placeable().has(id)) {
       pending = id;
       render();
       return;
@@ -384,18 +384,31 @@ export function mount(game, { root = document.body } = {}) {
   // ---- Confirm moves (game.placementAid) ----
   // A tap or a drag chooses the cell for a stone, shown there until Place
   // plays it or Cancel drops it. A drag moves the stone with the pointer; on
-  // touch, a magnifier above the finger shows the board under it.
+  // touch, a magnifier above the finger shows the board under it. The cell
+  // is a move's first: if more moves start there (stones that follow it, as
+  // in Scaffold), Place selects it and the rest are chosen as usual.
 
   const confirming = () => !!game.placementAid && settings.confirm === "on";
-  // Cells a single-cell move may go to.
-  const placeable = () => new Set(isHumanTurn() ? game.legalMoves(state).filter((m) => Array.isArray(m) && m.length === 1).map((m) => m[0]) : []);
+  // Cells a move may start at.
+  const placeable = () => new Set(isHumanTurn() ? pendingMoves(null).map((m) => m[0]) : []);
+  // The cell moves starting at `id` (any, for null).
+  const pendingMoves = (id) => game.legalMoves(state).filter((m) => Array.isArray(m) && (id === null || m[0] === id));
+
+  // Place: play the pending move, or select its cell when several start there.
+  function placePending() {
+    const moves = pendingMoves(pending);
+    if (moves.length === 1) { playMove(moves[0]); return; }
+    selection = [pending];
+    pending = null;
+    render();
+  }
 
   ui.loupe = h("div", { class: "loupe", hidden: true, "aria-hidden": "true" });
   document.body.append(ui.loupe);
   let loupeStale = true;   // the board has been redrawn since the loupe copied it
 
   ui.board.addEventListener("pointerdown", (e) => {
-    if (!confirming() || e.button > 0) return;
+    if (!confirming() || e.button > 0 || selection.length) return;
     const cells = placeable();
     if (!cells.size) return;
     drag = { pointerId: e.pointerId, cells, touch: e.pointerType !== "mouse" };
@@ -507,7 +520,11 @@ export function mount(game, { root = document.body } = {}) {
     const frame = anim && anim.frames[anim.i];
     const pieces = piecesOf(game, frame ? frame.state : state, settings.pieceStyle, currentScheme());
     const showPending = pending !== null && isHumanTurn();
-    if (showPending) pieces.push({ id: pending, player: game.toMove(state) });
+    if (showPending) {
+      // The whole move when only one starts at the cell, else that stone.
+      const moves = legal.filter((m) => Array.isArray(m) && m[0] === pending);
+      for (const id of moves.length === 1 ? moves[0] : [pending]) pieces.push({ id, player: game.toMove(state) });
+    }
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
       players: playersNow(),
@@ -529,7 +546,7 @@ export function mount(game, { root = document.body } = {}) {
     ui.actions.replaceChildren();
     if (showPending) {
       ui.actions.append(
-        h("button", { class: "btn primary", onclick: () => playMove([pending]) }, "Place"),
+        h("button", { class: "btn primary", onclick: placePending }, "Place"),
         h("button", { class: "btn", onclick: () => { pending = null; render(); } }, "Cancel"));
     }
     if (isHumanTurn()) {

@@ -291,9 +291,11 @@ export default {
                                     //   offers Show / Hide for them (saved, no new game)
   pieceLabelsDefault,               // "off": the labels start hidden (default "on")
   placementAid,                     // true: Setup offers Confirm moves (Off / On, saved, off by
-                                    //   default): a single-cell move is chosen by a tap or by
+                                    //   default): a move's first cell is chosen by a tap or by
                                     //   dragging a stone (with a magnifier above a finger), and
-                                    //   played with Place
+                                    //   played with Place, which shows the whole move's stones
+                                    //   if only one starts there; if several do, Place selects
+                                    //   the cell and the rest are chosen by taps (Scaffold)
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
   layouts(board),                   // -> [board, ...]: arrangements of the same cells (same
