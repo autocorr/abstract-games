@@ -162,6 +162,13 @@ function aiMove(s, { timeMs, iterations, rng }) {
 // A stack as atariBot draws it: a hexagon nearly filling the cell in its
 // color, with its height, outlined in the color of a player who could take
 // it (without being outsighted), or else in black if it was placed last.
+// The digit is centered by the font's metrics rather than by
+// dominant-baseline, which browsers place differently: the baseline sits
+// half a cap height below the center, and a "1", whose ink lies left of
+// the middle of its advance in Arial (and Helvetica and Liberation Sans,
+// which share its metrics), moves right by the difference.
+const FONT_SIZE = 1.05, CAP_HEIGHT = 0.716;
+const digitX = (n) => (n === 1 ? 0.04 * FONT_SIZE : 0);
 const images = new Map();
 function stackImage(color, height, outline) {
   const key = `${color}-${height}-${outline}`;
@@ -175,8 +182,8 @@ function stackImage(color, height, outline) {
     images.set(key, svgImage(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.866 -1 1.732 2">` +
       `<polygon points="${pts.join(" ")}" fill="${c.fill}" stroke="${outline || c.stroke}" stroke-width="0.12" stroke-linejoin="round"/>` +
-      `<text x="0" y="0.04" font-family="Inter, Arial, Helvetica, sans-serif" font-weight="700" font-size="1.05" ` +
-      `text-anchor="middle" dominant-baseline="central" fill="${c.text}">${height}</text></svg>`));
+      `<text x="${digitX(height).toFixed(4)}" y="${(CAP_HEIGHT * FONT_SIZE / 2).toFixed(4)}" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" ` +
+      `font-weight="700" font-size="${FONT_SIZE}" text-anchor="middle" fill="${c.text}">${height}</text></svg>`));
   }
   return images.get(key);
 }
