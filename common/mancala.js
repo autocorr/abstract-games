@@ -269,6 +269,16 @@ const PATTERNS = [
 ];
 const COUNT = 0.42;               // the count's size
 
+// The pieces drawing k seeds in house `id`, in the color `ink`: square
+// pips (bar pieces) up to four, else an empty bar carrying the count.
+// Also used by games with their own boards (Lelac).
+export function seedPieces(id, k, ink) {
+  if (k < PATTERNS.length) {
+    return PATTERNS[k].map(([x, y]) => ({ id, player: null, fill: ink, edge: "none", bar: { width: PIP, height: PIP, x, y }, shadow: false }));
+  }
+  return [{ id, player: null, fill: "none", edge: "none", mark: ink, label: String(k), bar: { width: 0, height: 0, labelSize: COUNT }, shadow: false }];
+}
+
 const seedsText = (k) => `${k} seed${k === 1 ? "" : "s"}`;
 
 // ---- the game -----------------------------------------------------------------------
@@ -436,13 +446,7 @@ export function mancalaGame(spec) {
     const out = [];
     for (let id = 0; id < 2 * n; id++) {
       const k = s.pits[id], ink = scheme.ink[g.sideOf(id)];
-      if (k < PATTERNS.length) {
-        for (const [x, y] of PATTERNS[k]) {
-          out.push({ id, player: null, fill: ink, edge: "none", bar: { width: PIP, height: PIP, x, y }, shadow: false });
-        }
-      } else {
-        out.push({ id, player: null, fill: "none", edge: "none", mark: ink, label: String(k), bar: { width: 0, height: 0, labelSize: COUNT }, shadow: false });
-      }
+      out.push(...seedPieces(id, k, ink));
     }
     return out;
   }
