@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chennis</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Couch Tomato designed <i>Chennis</i> in 2021 as a more balanced and more chess-like <i>Kyoto Shogi</i>.
+    Every piece but the King has two faces and turns over each time it moves, and captured pieces come back into play as drops, as in <i>Shogi</i>.
+    The Kings are confined to their own courts on a board marked like a tennis court.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board has 7×7 squares.
+    The netted middle rank is the <i>net</i>, and the files outside the white lines (a and g) are the <i>sidelines</i>.
+    White sets up a Mayor on d1, King on e1, Ferz on f1, Soldier on d2 and Pawn on f2.
+    Black sets up the same pieces turned half round: Ferz on b7, King on c7, Mayor on d7, Pawn on b6 and Soldier on d6.
+    White moves first.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either move a piece or drop one from your hand.
+  </p>
+  <p>
+    <b>Two faces:</b> Each piece but the King pairs two faces: Pawn and Rook, Soldier and Bishop, Mayor and Knight, or Ferz and Cannon.
+    After every move or capture, the piece turns over to its other face.
+    Each piece shows its other face behind it, in red for White and blue for Black.
+  </p>
+  <p>
+    <b>Faces:</b> The Rook, Bishop and Knight move as in <i>Chess</i>.
+    The Pawn moves one square straight forward and captures one square diagonally forward; it has no double step and never promotes.
+    The Soldier moves or captures one square forward or sideways.
+    The Mayor moves one square in any direction.
+    The Ferz moves one square diagonally.
+    The Cannon moves like a Rook, but to capture it must jump exactly one piece of either color along the line, taking the first piece beyond it.
+  </p>
+  <p>
+    <b>Drops:</b> A piece you capture goes into your hand.
+    Instead of moving, you may drop a piece from your hand onto any empty square, with either face up.
+    A drop may give check or checkmate.
+  </p>
+  <p>
+    <b>The King:</b> The King moves one square in any direction, but <b>only within its own court</b>: files b to f, on ranks 1 to 4 for White and ranks 4 to 7 for Black.
+    Both Kings may enter the net, and neither may enter the sidelines.
+    A King attacks only the squares of its own court.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by checkmating the opposing King.
+    If you have no legal move and are not in check, you are stalemated and lose.
+    The game is a draw after 50 moves each without a capture or drop, or when the same position occurs three times (the same player to move, with the same pieces in hand).
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
