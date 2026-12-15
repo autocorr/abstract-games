@@ -34,6 +34,13 @@ The chess piece images are by Colin M.L. Burnett ("Cburnett") from Wikimedia
 Commons, used under the BSD license (some games recolor them); see
 [common/pieces/cburnett/README.md](common/pieces/cburnett/README.md).
 
+Chennis's two-faced pieces are the default Chennis set of
+[pychess-variants](https://github.com/gbtami/pychess-variants) (GNU AGPL
+v3), drawn by Daniel Lee (Couch Tomato) from the Cburnett pieces, with
+the other face's indicator recolored; see
+[games/chennis/pieces/README.md](games/chennis/pieces/README.md). Its board
+redraws pychess-variants' Chennis court as vector graphics.
+
 The Inter font is by Rasmus Andersson and the Inter Project Authors, used
 under the SIL Open Font License; see
 [common/fonts/LICENSE.txt](common/fonts/LICENSE.txt).

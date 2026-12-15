@@ -401,6 +401,16 @@ export const games = [
     module: "games/avalanche-chess/game.js",
   },
   {
+    id: "chennis",
+    other: true,
+    title: "Chennis",
+    by: "Daniel Lee",
+    board: "7×7 chessboard",
+    blurb: "Every piece but the King turns over each time it moves, between two faces such as Pawn and Rook. Pieces you capture go to your hand, to drop later with either face up. Each King stays in its own court, and the two courts share the net.",
+    path: "games/chennis/",
+    module: "games/chennis/game.js",
+  },
+  {
     id: "ataxx",
     other: true,
     title: "Ataxx",
