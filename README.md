@@ -36,7 +36,7 @@ Commons, used under the BSD license (some games recolor them); see
 
 Chennis's two-faced pieces are the default Chennis set of
 [pychess-variants](https://github.com/gbtami/pychess-variants) (GNU AGPL
-v3), drawn by Couch Tomato from the Cburnett pieces; see
+v3), drawn by Daniel Lee (Couch Tomato) from the Cburnett pieces; see
 [games/chennis/pieces/README.md](games/chennis/pieces/README.md). Its board
 redraws pychess-variants' Chennis court as vector graphics.
 

@@ -1,4 +1,4 @@
-// Chennis (Couch Tomato, 2021): a drop game on a 7x7 tennis court. Every
+// Chennis (Daniel Lee, "Couch Tomato", 2021): a drop game on a 7x7 tennis court. Every
 // piece but the King has two faces and turns over each time it moves:
 // Pawn / Rook, Soldier / Bishop, Mayor / Knight and Ferz / Cannon. A
 // captured piece goes to the capturer's hand, and a piece in hand may be

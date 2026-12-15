@@ -2,8 +2,8 @@
 
 The two-faced Chennis pieces from
 [pychess-variants](https://github.com/gbtami/pychess-variants)
-(`static/images/pieces/chennis/`), its default Chennis set, drawn by Couch
-Tomato from the Cburnett chess pieces (see
+(`static/images/pieces/chennis/`), its default Chennis set, drawn by Daniel Lee
+(Couch Tomato) from the Cburnett chess pieces (see
 `common/pieces/cburnett/README.md`). Each shows the piece's other face
 behind it, in red for White and blue for Black.
 
