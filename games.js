@@ -560,6 +560,16 @@ export const games = [
     module: "games/puluc/game.js",
   },
   {
+    id: "lelac",
+    other: true,
+    title: "Lelac",
+    by: "Mike Zapawa",
+    board: "Ring of ten pits",
+    blurb: "Roll a die and choose one of your pits, then move its seeds counter-clockwise one at a time, rolling again for each. You win if all ten seeds are on your half at the end of your turn.",
+    path: "games/lelac/",
+    module: "games/lelac/game.js",
+  },
+  {
     id: "epaminondas",
     other: true,
     title: "Epaminondas",

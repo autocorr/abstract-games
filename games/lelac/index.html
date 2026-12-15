@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lelac</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+<body>
+
+<template id="rules">
+  <p>
+    Mike Zapawa's <i>Lelac</i> (2020) is a relative of the <i>mancala</i> games, played with ten seeds and a die.
+    Seeds travel round a ring of pits, and you win by gathering them all on your side.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board is a ring of ten round <i>pits</i>, and each pit begins with one seed.
+    Decide who will move first.
+    The first player (“South”) owns the five pits of the bottom half, and the second player (“North”) owns the five of the top half.
+    South's pits are A to E and North's are a to e, both counter-clockwise.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, roll the die, choose one of your pits with seeds, and then <i>sow</i> it seed by seed.
+  </p>
+  <p>
+    <b>Sow:</b> Take one seed from the chosen pit and move it counter-clockwise as many pits as the die shows.
+    Then roll again for the next seed in the pit, and move it the same way.
+    <b>Your turn ends only when the chosen pit is empty</b>, so a pit of four seeds takes four rolls in all.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if all ten seeds are in your pits at the end of your turn.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
