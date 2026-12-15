@@ -40,7 +40,7 @@
 import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
 import { makeBoard, attachGrid, extendView, offsetOutline } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
-import { svgImage } from "../../common/pieces/svg-image.js";
+import { coinStack } from "../../common/pieces/coins.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2;
@@ -385,7 +385,6 @@ const positionKey = (s) => String.fromCharCode(s.turn, s.actor, s.stage, ...s.re
 const DOT_FILL = "#16181c";
 const REMOVED = "#e0362c";
 const ROW_COLORS = ["#e8178a", "#ff8c00", "#7b2ff7", "#00a86b", "#1e88e5", "#d62828"];
-const PIECE_SIZE = 0.8, STACK = 0.07;
 
 const circle = (x, y, r, n = 24) => Array.from({ length: n }, (_, k) => [x + r * Math.cos((2 * Math.PI * k) / n), y + r * Math.sin((2 * Math.PI * k) / n)]);
 
@@ -394,14 +393,14 @@ const colorSchemes = {
   wood: { name: "Wood", cellFill: () => "transparent", apron: "#e2c28f", rim: "#c99f62", field: "#f3dfb8", line: "#3b2a17" },
 };
 
-// A hand slot's image: a disc, or two stacked for a GIPF piece.
-function pieceSvg(p, gipf) {
-  const { fill } = PLAYERS[p];
-  const stroke = "#3a3d44";
-  const disc = (cy) => `<circle cx="50" cy="${cy}" r="38" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${gipf ? disc(56) + disc(44) : disc(50)}</svg>`);
+// Pieces as coins seen from a low angle: one, or two stacked for a GIPF
+// piece (as in Murus Gallicus and Puluc). IMAGES[v] for a cell's value v.
+const COLOR = { [WHITE]: "white", [BLACK]: "black" };
+const IMAGES = [];
+for (const p of [WHITE, BLACK]) {
+  IMAGES[p] = coinStack([COLOR[p]]);
+  IMAGES[p | GIPF] = coinStack([COLOR[p], COLOR[p]]);
 }
-const HAND_IMAGES = { [WHITE]: [pieceSvg(WHITE, false), pieceSvg(WHITE, true)], [BLACK]: [pieceSvg(BLACK, false), pieceSvg(BLACK, true)] };
 
 function runsText(ids) {
   // Removed points as runs along their line: "c3–c6", or one name.
@@ -488,18 +487,9 @@ const game = {
     ];
   },
 
-  // A GIPF piece is two discs, one a little above the other.
   piecesOf(s) {
     const out = [];
-    for (let id = 0; id < SIZE; id++) {
-      const v = s.cells[id];
-      if (!v) continue;
-      const player = ownerOf(v);
-      if (v & GIPF) {
-        out.push({ id, player, size: PIECE_SIZE, offset: [0, STACK] });
-        out.push({ id, player, size: PIECE_SIZE, offset: [0, -STACK] });
-      } else out.push({ id, player, size: PIECE_SIZE });
-    }
+    for (let id = 0; id < SIZE; id++) if (s.cells[id]) out.push({ id, player: ownerOf(s.cells[id]), image: IMAGES[s.cells[id]] });
     return out;
   },
 
@@ -510,7 +500,7 @@ const game = {
       side: p === BLACK ? "top" : "bottom",
       slots: [false, true].map((gipf) => ({
         id: slot(p, gipf),
-        image: HAND_IMAGES[p][gipf ? 1 : 0],
+        image: IMAGES[p | (gipf ? GIPF : 0)],
         name: `${PLAYERS[p].name} ${gipf ? "GIPF piece" : "single"}`,
         count: gipf ? (s.locked[p] ? 0 : Math.floor(s.reserve[p] / 2)) : s.reserve[p],
       })),
@@ -536,12 +526,12 @@ const game = {
         for (const id of row.cells) {
           if (seen.has(id)) continue;
           seen.add(id);
-          out.push({ id, kind: "ring", size: 0.6, color: ROW_COLORS[i % ROW_COLORS.length] });
+          out.push({ id, kind: "ring", size: 0.5, color: ROW_COLORS[i % ROW_COLORS.length] });
         }
       });
     } else if (s.phase === "gipf") {
-      for (const id of s.row) if (s.cells[id] && id !== s.gipfs[0]) out.push({ id, kind: "ring", size: 0.6, color: ROW_COLORS[0] });
-      out.push({ id: s.gipfs[0], kind: "ring", size: 0.98, color: ROW_COLORS[1] });
+      for (const id of s.row) if (s.cells[id] && id !== s.gipfs[0]) out.push({ id, kind: "ring", size: 0.5, color: ROW_COLORS[0] });
+      out.push({ id: s.gipfs[0], kind: "ring", size: 0.8, color: ROW_COLORS[1] });
     }
     return out;
   },
@@ -554,7 +544,7 @@ const game = {
       const mine = ownerOf(s.cells[s.gipfs[0]]) === s.actor;
       return `${nm}: take ${mine ? "your" : `${PLAYERS[other(s.actor)].name}'s`} ringed GIPF piece (click it), or leave it.`;
     }
-    if (s.rules === "tournament" && !s.started[s.turn]) return `${nm}: bring a GIPF piece into play (choose it below the board, then a dot and a spot).`;
+    if (s.rules === "tournament" && !s.started[s.turn]) return `${nm}: bring a GIPF piece into play (choose it beside the board, then a dot and a spot).`;
     return `${nm}: click a dot, then the spot to push onto.`;
   },
 
