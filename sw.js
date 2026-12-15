@@ -54,6 +54,7 @@ const FILES = [
   "common/pieces/cburnett/wP.svg",
   "common/pieces/cburnett/wQ.svg",
   "common/pieces/cburnett/wR.svg",
+  "common/pieces/coins.js",
   "common/pieces/svg-image.js",
   "common/pieces/triangles.js",
   "common/players.js",

@@ -25,6 +25,7 @@ import { makeBoard } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
+import { coinStack } from "../../common/pieces/coins.js";
 
 const WHITE = 1, BLACK = 2;
 const PIECES = 5;
@@ -32,8 +33,7 @@ const TRACK = 9;
 const SIZE = TRACK + 2;
 const TRAY = SIZE;
 // A space is as tall as a stack of all ten pieces, with a margin, so every
-// coin is drawn at the same thickness (see coinStack).
-const COIN_H = 14, COIN_RY = 21;
+// coin is drawn at the same thickness (see coinStack in common/pieces/coins.js).
 const CELL_H = 2, TRAY_H = 1.1;
 const HOME = { [WHITE]: 0, [BLACK]: SIZE - 1 };
 const DIR = { [WHITE]: 1, [BLACK]: -1 };
@@ -85,29 +85,13 @@ function buildBoard() {
   return makeBoard(cells);
 }
 
-// A stack of coins as Murus Gallicus draws them, listed bottom to top by
-// player, as an image a cell wide (100 units) and tall (200): each coin a
-// top face over a rim, on a soft shadow, all of one thickness.
-const COIN_FACE = { [WHITE]: "#f2f2f0", [BLACK]: "#202329" };
-const COIN_RIM = { [WHITE]: "#d9d4c4", [BLACK]: "#5c5a55" };
-function coinStack(stack) {
-  const n = stack.length;
-  const rx = 38, ry = COIN_RY, h = COIN_H, base = 50 * CELL_H + (n * h) / 2;
-  let coins = "";
-  for (let i = 0; i < n; i++) {
-    const y = base - i * h;
-    coins += `<path d="M${50 - rx} ${y - h}V${y}A${rx} ${ry} 0 0 0 ${50 + rx} ${y}V${y - h}" fill="${COIN_RIM[stack[i]]}"/>` +
-      `<ellipse cx="50" cy="${y - h}" rx="${rx}" ry="${ry}" fill="${COIN_FACE[stack[i]]}"/>`;
-  }
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${100 * CELL_H}">` +
-    `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
-    `<ellipse cx="53" cy="${base + 4}" rx="${rx}" ry="${ry}" fill="#000" opacity="0.3" filter="url(#b)"/>` +
-    `<g stroke="#0e0f13" stroke-width="3" stroke-linejoin="round">${coins}</g></svg>`);
-}
+// A stack of coins (common/pieces/coins.js), as an image a cell wide and
+// CELL_H tall.
+const COLOR = { [WHITE]: "white", [BLACK]: "black" };
 const IMAGES = new Map();
 function stackImage(stack) {
   const key = stack.join("");
-  if (!IMAGES.has(key)) IMAGES.set(key, coinStack(stack));
+  if (!IMAGES.has(key)) IMAGES.set(key, coinStack(stack.map((p) => COLOR[p]), { height: CELL_H }));
   return IMAGES.get(key);
 }
 
