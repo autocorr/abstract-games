@@ -28,10 +28,12 @@
 // on the third occurrence of a position (Fairy-Stockfish's defaults).
 //
 // Pieces are pychess-variants' Chennis set (Cburnett pieces showing their
-// other face in red or blue); see pieces/README.md. The board is
-// pychess-variants' court redrawn as vector decor: a green chessboard, white
-// sidelines and a netted rank 4, or the same court in medium gray.
+// other face behind them), with that indicator recolored for each color
+// scheme; see pieces/README.md. The board is pychess-variants' court
+// redrawn as vector decor: a chessboard, white sidelines and a netted rank
+// 4, in pale grass (the default), pychess's grass or chalk.
 
+import { chennisPiece } from "./pieces.js";
 import { chessGame, chessEvaluation, PROMOTE } from "../../common/chess/game.js";
 import { squareBoard } from "../../common/board/square.js";
 import { leap, ride, cannon, KNIGHT, ROOK, BISHOP } from "../../common/chess/movement.js";
@@ -179,6 +181,40 @@ function handValue(s, player) {
   return 100 * v;
 }
 
+// ---- colors and images ----
+
+// Courts, each with the colors of the indicators (each piece's other face
+// behind it: White's, Black's). Each indicator differs from both squares in
+// lightness, so it shows under color blindness too. A light court edges
+// its white sidelines in a darker shade. The first is the default.
+const EDGE = "rgba(0, 0, 0, 0.3)";
+const COURTS = {
+  pale: ["Pale grass", "#c7d3c2", "#a9b8a3", "#d55e00", "#0072b2", EDGE],   // Okabe-Ito vermilion and blue
+  grass: ["Grass", "#648361", "#4a6948", "#ffc04d", "#a9dcff", null],       // pychess-variants' court
+  chalk: ["Chalk", "#d9d9d9", "#bdbdbd", "#e66100", "#2457c5", EDGE],
+};
+
+// Each face's image: its key, then its other face's ("PR").
+const FACE_FILES = Object.fromEntries(PAIRS.flatMap(([a, b]) => [[a[0], a[0] + b[0]], [b[0], b[0] + a[0]]]));
+const KINGS = {
+  [WHITE]: new URL("../../common/pieces/cburnett/wK.svg", import.meta.url).href,
+  [BLACK]: new URL("../../common/pieces/cburnett/bK.svg", import.meta.url).href,
+};
+
+export const COLOR_SCHEMES = Object.fromEntries(Object.entries(COURTS).map(([key, [name, light, dark, w, b, edge]]) => {
+  const indicators = [w, b];
+  const images = Object.fromEntries([WHITE, BLACK].map((p, i) => {
+    const c = p === WHITE ? "w" : "b";
+    const urls = { K: KINGS[p] };
+    for (const [face, file] of Object.entries(FACE_FILES)) urls[face] = chennisPiece(c + file, indicators[i]);
+    return [p, urls];
+  }));
+  return [key, { name, images, edge, cellFill: (cell) => (cell.tags.dark ? dark : light) }];
+}));
+const DEFAULT_SCHEME = Object.values(COLOR_SCHEMES)[0];
+
+const imagesOf = (scheme) => (scheme && scheme.images) || DEFAULT_SCHEME.images;
+
 const FIFTY = 100;   // plies without a capture or drop
 
 const base = chessGame({
@@ -186,10 +222,7 @@ const base = chessGame({
   title: "Chennis",
   url: import.meta.url,
   board: () => addCourt(squareBoard({ cols: 7, look: "lichess" })),
-  colorSchemes: {
-    court: { name: "Grass", cellFill: (cell) => (cell.tags.dark ? "#4a6948" : "#648361") },
-    gray: { name: "Gray", cellFill: (cell) => (cell.tags.dark ? "#7f7f7f" : "#9b9b9b") },
-  },
+  colorSchemes: COLOR_SCHEMES,
   rules: () => RULES,
   setup: () => [
     [null, null, null, "M", "K", "F", null],
@@ -218,25 +251,13 @@ const base = chessGame({
   },
 });
 
-// ---- images ----
-
-// Each face's image: pychess-variants' name for it, its key then its
-// other face's.
-const FACE_FILES = Object.fromEntries(PAIRS.flatMap(([a, b]) => [[a[0], a[0] + b[0]], [b[0], b[0] + a[0]]]));
-const IMAGES = Object.fromEntries([WHITE, BLACK].map((p) => {
-  const c = p === WHITE ? "w" : "b";
-  const urls = { K: new URL(`../../common/pieces/cburnett/${c}K.svg`, import.meta.url).href };
-  for (const [key, file] of Object.entries(FACE_FILES)) urls[key] = new URL(`pieces/${c}${file}.svg`, import.meta.url).href;
-  return [p, urls];
-}));
-const imageOf = (s, x) => IMAGES[ownerOf(x)][s.board.chess.types[typeOf(x)].key];
-
 // ---- the court as decor ----
 
 const SIDELINE = "#ffffff";
 const NET = "#000000";
 
-function courtDecor(board) {
+function courtDecor(board, scheme) {
+  const edge = (scheme || DEFAULT_SCHEME).edge;
   const at = (col, row) => board.cells[board.at(col, row)];
   const { minY, maxY } = board.bounds;
   const lineX = (col) => (at(col - 1, 0).x + at(col, 0).x) / 2;
@@ -255,7 +276,7 @@ function courtDecor(board) {
   }
   return [
     { segments: mesh, stroke: NET, width: 0.012 },
-    { segments: sidelines, stroke: SIDELINE, width: 0.04 },
+    { segments: sidelines, stroke: SIDELINE, width: 0.04, ...(edge ? { halo: edge } : {}) },
   ];
 }
 
@@ -267,26 +288,26 @@ const faceOf = (s, move) => s.board.chess.types[s.board.chess.byKey[move.slice(P
 const game = {
   ...base,
 
-  boardDecor: (board) => courtDecor(board),
+  boardDecor: (board, scheme) => courtDecor(board, scheme),
 
-  piecesOf(s) {
-    const out = [];
+  piecesOf(s, style, scheme) {
+    const images = imagesOf(scheme), types = s.board.chess.types, out = [];
     for (let id = 0; id < s.cells.length; id++) {
       const x = s.cells[id];
-      if (x) out.push({ id, player: ownerOf(x), image: imageOf(s, x) });
+      if (x) out.push({ id, player: ownerOf(x), image: images[ownerOf(x)][types[typeOf(x)].key] });
     }
     return out;
   },
 
   // Hands show each pair by the face it is held as.
-  hands(s) {
-    const r = s.board.chess;
+  hands(s, scheme) {
+    const r = s.board.chess, images = imagesOf(scheme);
     return [BLACK, WHITE].map((player) => ({
       player,
       side: player === BLACK ? "top" : "bottom",
       slots: r.drops.map((t) => ({
         id: dropSlot(s, player, t),
-        image: IMAGES[player][r.types[t].key],
+        image: images[player][r.types[t].key],
         name: PAIRS.find(([a]) => a[0] === r.types[t].key).map(([, n]) => n).join(" / "),
         count: handCount(s, player, t),
       })),

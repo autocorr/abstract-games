@@ -118,6 +118,7 @@ const FILES = [
   "games/buoyancy-draw/index.html",
   "games/chennis/game.js",
   "games/chennis/index.html",
+  "games/chennis/pieces.js",
   "games/chennis/pieces/bBS.svg",
   "games/chennis/pieces/bCF.svg",
   "games/chennis/pieces/bFC.svg",
