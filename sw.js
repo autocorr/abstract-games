@@ -226,6 +226,8 @@ const FILES = [
   "games/odd/index.html",
   "games/oware/game.js",
   "games/oware/index.html",
+  "games/pair-switch/game.js",
+  "games/pair-switch/index.html",
   "games/projection/game.js",
   "games/projection/index.html",
   "games/puluc/game.js",
