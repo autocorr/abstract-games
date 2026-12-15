@@ -93,8 +93,9 @@ common/
   chance-view.js            bag and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
-  pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle
-                            (Murus Gallicus, Puluc)
+  pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle,
+                            centred or standing on one level, optionally haloed (Murus
+                            Gallicus, Puluc)
   pieces/svg-image.js       svgImage(): an SVG document as a data: URL, for a piece's image
   pieces/triangles.js       triangle pieces pointing each side's way (Wavefunction Collapse,
                             Transmission)
