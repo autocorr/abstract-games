@@ -590,6 +590,17 @@ export const games = [
     module: "games/scaffold/game.js",
   },
 
+  {
+    id: "gipf",
+    other: true,
+    title: "GIPF",
+    by: "Kris Burm",
+    board: "Hexagon of points with dots round the edge",
+    blurb: "Push a piece onto the board from a dot on its edge, shoving the pieces in its way along the line. Four or more of a color in a row are taken with the pieces extending them: yours return to your reserve, your opponent's are lost. You win when your opponent has no piece left to play.",
+    path: "games/gipf/",
+    module: "games/gipf/game.js",
+  },
+
   // Solitaire and puzzle games: one-player games with their own page code.
   {
     id: "freecell",

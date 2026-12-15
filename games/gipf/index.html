@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GIPF</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Kris Burm designed <i>GIPF</i> in 1996 as the first game of his GIPF project.
+    You push pieces onto the board from its edge, shoving whatever is in the way along the line.
+    Line up four of your color and you take them back, and any enemy pieces extending your row are captured.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points where the lines meet.
+    The 37 points inside the board are <i>spots</i>, and the 24 black dots round the edge are where pieces come in.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+    Each player has 18 pieces.
+    Stack two pieces to make a <i>GIPF piece</i>, three times, and place these on the spots inward from the six corner dots, colors alternating.
+    Your other 12 pieces are your <i>reserve</i>, kept in plain sight.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>push</i> a piece from your reserve into play, and then take any <i>rows</i> on the board.
+  </p>
+  <p>
+    <b>Push:</b> Put a piece on a dot and push it along one of the dot's lines onto the first spot.
+    If that spot is taken, the pieces in the way each move one spot along the line, as far as the first empty spot.
+    You cannot push along a line with no empty spot, so a piece never leaves the board.
+    Click a dot, then the spot to push onto.
+  </p>
+  <p>
+    <b>Rows:</b> Four or more pieces of one color side by side on a line form a row, which its owner must take from the board, <b>together with every piece extending it at either end</b>, of either color, up to an empty spot.
+    Your own pieces go back to your reserve, a GIPF piece as two single pieces.
+    Your opponent's pieces are captured and out of the game.
+    If a push makes rows of both colors, the player who pushed takes theirs first.
+    If two of your rows share a piece, choose one of them to take.
+  </p>
+  <p>
+    <b>GIPF pieces:</b> A GIPF piece counts as one piece of its color in a row.
+    You may leave any GIPF piece in a row you take on the board.
+    If you leave one where two of your rows cross, you must take the other row too.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your opponent (<b>1</b>) has no piece left in reserve to play on their turn, or (<b>2</b>) has no GIPF piece left on the board.
+    There are no draws.
+  </p>
+  <h3>Variants</h3>
+  <p>
+    <b>Basic:</b> Play without GIPF pieces: start with single pieces on the six spots and 12 in reserve each, and win only by emptying your opponent's reserve.
+  </p>
+  <p>
+    <b>Tournament:</b> The board begins empty, with all 18 pieces in each reserve.
+    Your first piece must be a GIPF piece, and you may keep bringing in GIPF pieces until you first play a single piece.
+    Choose the GIPF piece from your pieces beside the board, then the dot and spot.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

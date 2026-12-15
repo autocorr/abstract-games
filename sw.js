@@ -168,6 +168,8 @@ const FILES = [
   "games/freecell/index.html",
   "games/freecell/page.js",
   "games/freecell/rules.js",
+  "games/gipf/game.js",
+  "games/gipf/index.html",
   "games/golf/game.js",
   "games/golf/index.html",
   "games/golf/rules.js",
