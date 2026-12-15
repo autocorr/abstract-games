@@ -296,6 +296,9 @@ export default {
                                     //   played with Place, which shows the whole move's stones
                                     //   if only one starts there; if several do, Place selects
                                     //   the cell and the rest are chosen by taps (Scaffold)
+  stoneSequences,                   // true: a move is stones placed in order (Scaffold): the
+                                    //   selected cells show the mover's stones, and a selection
+                                    //   only one move extends plays that move at once
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
   layouts(board),                   // -> [board, ...]: arrangements of the same cells (same

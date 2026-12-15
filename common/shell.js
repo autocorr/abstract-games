@@ -373,7 +373,7 @@ export function mount(game, { root = document.body } = {}) {
       render();
       return;
     }
-    if (matching.length === 1 && matching[0].length === candidate.length) {
+    if (matching.length === 1 && (matching[0].length === candidate.length || game.stoneSequences)) {
       playMove(matching[0]);
       return;
     }
@@ -524,6 +524,8 @@ export function mount(game, { root = document.body } = {}) {
       // The whole move when only one starts at the cell, else that stone.
       const moves = legal.filter((m) => Array.isArray(m) && m[0] === pending);
       for (const id of moves.length === 1 ? moves[0] : [pending]) pieces.push({ id, player: game.toMove(state) });
+    } else if (game.stoneSequences && isHumanTurn()) {
+      for (const id of selection) pieces.push({ id, player: game.toMove(state) });
     }
     renderer.draw({
       pieces: settings.labels === "off" ? pieces.map(({ label, ...p }) => p) : pieces,
