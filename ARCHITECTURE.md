@@ -351,10 +351,11 @@ export default {
   strongTarget(state, move),        // -> true to draw the move's target in a darker green
                                     //   when a partial move is selected (Lichess boards),
                                     //   e.g. moves a piece has only for the moment
-  hands(state),                     // -> [{ player, side: "top" | "bottom", slots: [{ id, image,
+  hands(state, scheme),             // -> [{ player, side: "top" | "bottom", slots: [{ id, image,
                                     //   name, count }] }]: pieces held off the board, shown
                                     //   above and below it; slot ids come after the cells
-                                    //   (id >= board.size) and start drop moves (see "Moves")
+                                    //   (id >= board.size) and start drop moves (see "Moves");
+                                    //   scheme: the colour scheme shown, or null
   scoreSummary(state, player, scheme), // -> { main, sub, title } for the turn panel
   outcomeLines(state, outcome, scheme), // -> HTML lines shown under the game-over verdict
   playout(state, rng),              // faster rollout for MCTS; returns a winner

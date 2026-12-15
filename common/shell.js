@@ -556,7 +556,7 @@ export function mount(game, { root = document.body } = {}) {
   // with a count badge when some are; droppable slots are buttons.
   function renderHands(legal) {
     if (!ui.hands) return;
-    const panels = game.hands(state) || [];
+    const panels = game.hands(state, currentScheme()) || [];
     const human = isHumanTurn();
     const droppable = new Set(human ? legal.filter(Array.isArray).map((m) => m[0]) : []);
     for (const side of ["top", "bottom"]) {
