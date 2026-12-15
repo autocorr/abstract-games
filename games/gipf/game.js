@@ -384,7 +384,8 @@ const positionKey = (s) => String.fromCharCode(s.turn, s.actor, s.stage, ...s.re
 
 const DOT_FILL = "#16181c";
 const REMOVED = "#e0362c";
-const ROW_COLORS = ["#e8178a", "#ff8c00", "#7b2ff7", "#00a86b", "#1e88e5", "#d62828"];
+const ROW_COLORS = ["#e8178a", "#7b2ff7", "#00a86b", "#1e88e5"];   // rows: magenta first
+const DECIDE = "#ff8c00";               // the GIPF piece being decided
 
 const circle = (x, y, r, n = 24) => Array.from({ length: n }, (_, k) => [x + r * Math.cos((2 * Math.PI * k) / n), y + r * Math.sin((2 * Math.PI * k) / n)]);
 
@@ -393,13 +394,42 @@ const colorSchemes = {
   wood: { name: "Wood", cellFill: () => "transparent", apron: "#e2c28f", rim: "#c99f62", field: "#f3dfb8", line: "#3b2a17" },
 };
 
-// Pieces as coins seen from a low angle: one, or two stacked for a GIPF
-// piece (as in Murus Gallicus and Puluc). IMAGES[v] for a cell's value v.
+// Pieces as coins seen from a low angle, one or two stacked for a GIPF
+// piece (as in Murus Gallicus and Puluc), all standing on one level. A
+// marked piece has a halo round its stack: the last piece pushed in, the
+// rows to choose from or being taken, and the GIPF piece being decided.
 const COLOR = { [WHITE]: "white", [BLACK]: "black" };
-const IMAGES = [];
-for (const p of [WHITE, BLACK]) {
-  IMAGES[p] = coinStack([COLOR[p]]);
-  IMAGES[p | GIPF] = coinStack([COLOR[p], COLOR[p]]);
+const LAST = "#ffd54f";                 // as the push's line
+const IMAGES = new Map();
+function pieceImage(v, halo = null, haloWidth = 6) {
+  const key = `${v}|${halo}|${haloWidth}`;
+  if (!IMAGES.has(key)) {
+    const colors = Array(v & GIPF ? 2 : 1).fill(COLOR[ownerOf(v)]);
+    IMAGES.set(key, coinStack(colors, { grounded: true, halo, haloWidth }));
+  }
+  return IMAGES.get(key);
+}
+
+// The halos on `s`: id -> [color, width].
+function halos(s) {
+  const out = new Map();
+  if (s.last && s.cells[s.last.path[1]]) out.set(s.last.path[1], [LAST, 6]);
+  if (s.winner !== null) return out;
+  if (s.phase === "choose") {
+    // A shared piece takes the color of the first row through it.
+    const seen = new Set();
+    s.candidates.forEach((row, i) => {
+      for (const id of row.cells) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.set(id, [ROW_COLORS[i % ROW_COLORS.length], 6]);
+      }
+    });
+  } else if (s.phase === "gipf") {
+    for (const id of s.row) if (s.cells[id]) out.set(id, [ROW_COLORS[0], 6]);
+    out.set(s.gipfs[0], [DECIDE, 9]);
+  }
+  return out;
 }
 
 function runsText(ids) {
@@ -489,7 +519,11 @@ const game = {
 
   piecesOf(s) {
     const out = [];
-    for (let id = 0; id < SIZE; id++) if (s.cells[id]) out.push({ id, player: ownerOf(s.cells[id]), image: IMAGES[s.cells[id]] });
+    const marked = halos(s);
+    for (let id = 0; id < SIZE; id++) {
+      const v = s.cells[id];
+      if (v) out.push({ id, player: ownerOf(v), image: pieceImage(v, ...(marked.get(id) || [])) });
+    }
     return out;
   },
 
@@ -500,39 +534,21 @@ const game = {
       side: p === BLACK ? "top" : "bottom",
       slots: [false, true].map((gipf) => ({
         id: slot(p, gipf),
-        image: IMAGES[p | (gipf ? GIPF : 0)],
+        image: pieceImage(p | (gipf ? GIPF : 0)),
         name: `${PLAYERS[p].name} ${gipf ? "GIPF piece" : "single"}`,
         count: gipf ? (s.locked[p] ? 0 : Math.floor(s.reserve[p] / 2)) : s.reserve[p],
       })),
     }));
   },
 
-  // The last push (a line from its dot to the last piece moved, a ring on
-  // the piece pushed in), dots where pieces were taken; while choosing, each
-  // row in a color; while deciding, the row and a ring on the GIPF piece.
+  // The last push as a line from its dot to the last piece moved, and dots
+  // where pieces were taken (piecesOf draws the halos).
   markers(s) {
     const out = [];
     const l = s.last;
-    if (l) {
-      if (l.path.length > 2) out.push({ id: l.path[0], kind: "path", ids: l.path, width: 0.05 });
-      if (s.cells[l.path[1]]) out.push({ id: l.path[1], kind: "ring" });
-      for (const id of l.removed) if (!s.cells[id]) out.push({ id, kind: "dot", color: REMOVED });
-    }
-    if (s.winner !== null) return out;
-    if (s.phase === "choose") {
-      // A shared piece gets the ring of the first row through it.
-      const seen = new Set();
-      s.candidates.forEach((row, i) => {
-        for (const id of row.cells) {
-          if (seen.has(id)) continue;
-          seen.add(id);
-          out.push({ id, kind: "ring", size: 0.5, color: ROW_COLORS[i % ROW_COLORS.length] });
-        }
-      });
-    } else if (s.phase === "gipf") {
-      for (const id of s.row) if (s.cells[id] && id !== s.gipfs[0]) out.push({ id, kind: "ring", size: 0.5, color: ROW_COLORS[0] });
-      out.push({ id: s.gipfs[0], kind: "ring", size: 0.8, color: ROW_COLORS[1] });
-    }
+    if (!l) return out;
+    if (l.path.length > 2) out.push({ id: l.path[0], kind: "path", ids: l.path, width: 0.05, color: LAST });
+    for (const id of l.removed) if (!s.cells[id]) out.push({ id, kind: "dot", color: REMOVED });
     return out;
   },
 
@@ -542,7 +558,7 @@ const game = {
     if (s.phase === "choose") return `${nm}: rows of yours cross. Choose one to take (click a piece in it).`;
     if (s.phase === "gipf") {
       const mine = ownerOf(s.cells[s.gipfs[0]]) === s.actor;
-      return `${nm}: take ${mine ? "your" : `${PLAYERS[other(s.actor)].name}'s`} ringed GIPF piece (click it), or leave it.`;
+      return `${nm}: take ${mine ? "your" : `${PLAYERS[other(s.actor)].name}'s`} GIPF piece outlined in orange (click it), or leave it.`;
     }
     if (s.rules === "tournament" && !s.started[s.turn]) return `${nm}: bring a GIPF piece into play (choose it beside the board, then a dot and a spot).`;
     return `${nm}: click a dot, then the spot to push onto.`;
