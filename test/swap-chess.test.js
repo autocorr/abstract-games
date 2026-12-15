@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game from "../games/pair-switch/game.js";
+import game from "../games/swap-chess/game.js";
 import { newGame } from "../common/engine.js";
 import { pieceCode, ownerOf, typeOf, findRoyals, WHITE, BLACK } from "../common/chess/rules.js";
 

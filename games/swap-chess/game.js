@@ -1,4 +1,4 @@
-// Pair Switch: chess in which every move ends with a swap. After you move a
+// Swap Chess: chess in which every move ends with a swap. After you move a
 // piece, it trades squares with another of your pieces of a different type
 // (the King included). There is no castling, and stalemate loses. Pure: no
 // DOM; the chess comes from common/chess.
@@ -118,8 +118,8 @@ function plainPartner(s, from) {
 }
 
 const base = chessGame({
-  id: "pair-switch",
-  title: "Pair Switch",
+  id: "swap-chess",
+  title: "Swap Chess",
   url: import.meta.url,
   rules: () => RULES,
   setup: () => STANDARD_SETUP,
