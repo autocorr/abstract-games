@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tumbleweed</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Mike Zapawa designed <i>Tumbleweed</i> in 2020.
+    Every stack you place is as tall as the number of your stacks in sight of its cell, and taller stacks replace shorter ones, so control of the board keeps shifting.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagonal cells, with a neutral gray stack of height 2 on the center cell.
+    Decide who will move first.
+    The first player takes the red stacks (“Red”) and the second player takes the white stacks (“White”).
+    Red places one red and one white stack, each of height 1, on two empty cells.
+    White then keeps or swaps the colors, as described under Swap Rule.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns, with Red moving first after the opening.
+    On your turn, either <i>place</i> a stack or <i>pass</i>.
+  </p>
+  <p>
+    <b>Sight:</b> A cell <i>sees</i> the first stack along each of the six straight lines from it, of any color.
+    A stack blocks the line beyond it.
+  </p>
+  <p>
+    <b>Place:</b> Choose a cell that sees at least one of your stacks.
+    Place a stack of your color there, as tall as the number of your stacks the cell sees.
+    The cell may be empty or hold a stack of any color, <b>provided the new stack is taller than the stack it replaces</b>.
+    Placing on your own stack <i>reinforces</i> it, and placing on any other stack <i>captures</i> it.
+    A stack outlined in the opponent's color can be captured by them.
+  </p>
+  <p>
+    <b>Game end:</b> The game ends when both players pass in a row.
+    It also ends as soon as every cell is <i>settled</i> for one player.
+    To test whether cells are settled for you, imagine that your opponent places wherever they can, again and again while you pass, then reinforces each of their stacks once.
+    Then you place wherever you can, again and again.
+    In this test, nobody places where the cell sees more of the other player's stacks.
+    The cells you then hold are settled for you.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your score is the number of your stacks, plus the number of empty cells that see more of your stacks than of your opponent's.
+    If every cell is settled, your score is instead the number of cells settled for you.
+    You win if you have the higher score.
+    If the scores are equal, the game is a draw.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    After Red's two opening stacks, White either keeps the colors, and Red moves next, or swaps: the two stacks change colors, and White moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

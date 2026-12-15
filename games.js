@@ -600,6 +600,16 @@ export const games = [
     path: "games/gipf/",
     module: "games/gipf/game.js",
   },
+  {
+    id: "tumbleweed",
+    other: true,
+    title: "Tumbleweed",
+    by: "Mike Zapawa",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stack as tall as the number of your stacks its cell can see along the six lines, replacing any shorter stack there. You win by holding more cells, counting empty cells that see more of your stacks.",
+    path: "games/tumbleweed/",
+    module: "games/tumbleweed/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
