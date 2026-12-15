@@ -166,9 +166,10 @@ function aiMove(s, { timeMs, iterations, rng }) {
 // dominant-baseline, which browsers place differently: the baseline sits
 // half a cap height below the center, and a "1", whose ink lies left of
 // the middle of its advance in Arial (and Helvetica and Liberation Sans,
-// which share its metrics), moves right by the difference.
+// which share its metrics), moves right about half the difference, so its
+// stem and flag look centered.
 const FONT_SIZE = 1.05, CAP_HEIGHT = 0.716;
-const digitX = (n) => (n === 1 ? 0.04 * FONT_SIZE : 0);
+const digitX = (n) => (n === 1 ? 0.02 * FONT_SIZE : 0);
 const images = new Map();
 function stackImage(color, height, outline) {
   const key = `${color}-${height}-${outline}`;
@@ -209,7 +210,7 @@ const base = {
   options: {
     size: { label: "Board size", choices: SIZES, default: 6 },
     outsighted: {
-      label: "Outsighted placements",
+      label: "Outsighted",
       choices: [{ value: "allowed", label: "Allowed" }, { value: "forbidden", label: "Forbidden" }],
       default: "allowed",
     },
