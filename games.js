@@ -243,7 +243,7 @@ export const games = [
     id: "pair-switch",
     title: "Pair Switch",
     board: "Chessboard",
-    blurb: "Chess in which the piece you move then swaps squares with another of your pieces, the King included. Your King may not end the swap in check.",
+    blurb: "Chess in which the piece you move must then swap squares with another of your pieces of a different type, the King included. There is no castling, and stalemate loses.",
     path: "games/pair-switch/",
     module: "games/pair-switch/game.js",
   },

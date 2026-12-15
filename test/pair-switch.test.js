@@ -31,20 +31,27 @@ function position(pieces, { turn = WHITE, castling = 0 } = {}) {
   return game.refresh(s);
 }
 
-test("every opening move swaps with one of the other fifteen pieces", () => {
+test("every opening move swaps with a piece of another type", () => {
   const s = newGame(game, {});
-  assert.equal(game.legalMoves(s).length, 20 * 15);
+  // 16 Pawn moves with 8 partners, 4 Knight moves with 14.
+  assert.equal(game.legalMoves(s).length, 16 * 8 + 4 * 14);
+  assert.ok(!has(s, "g1-f3-b1"), "not Knight with Knight");
+  assert.ok(!has(s, "e2-e4-d2"), "not Pawn with Pawn");
   play(s, "g1-f3-e1");
   assert.equal(pieceAt(s, "f3"), "wK");
   assert.equal(pieceAt(s, "e1"), "wN");
   assert.equal(name(s.board, s.royal[WHITE]), "f3");
-  assert.equal(s.castling & 3, 0, "the King was swapped: White may not castle");
+});
+
+test("there is no castling", () => {
+  const s = position({ e1: "wK", h1: "wR", a2: "wP", e8: "bK" }, { castling: 1 });
+  assert.ok(!named(s).some((m) => m.startsWith("e1-g1")));
 });
 
 test("the log names the move, then the piece swapped with", () => {
   const s = newGame(game, {});
   assert.equal(game.moveText(s, toMove(s, "g1-f3-e1")), "Nf3/Ke1");
-  assert.equal(game.moveText(s, toMove(s, "e2-e4-d2")), "e4/Pd2");
+  assert.equal(game.moveText(s, toMove(s, "e2-e4-e1")), "e4/Ke1");
 });
 
 test("the King may not be swapped into check", () => {
@@ -80,24 +87,20 @@ test("a Pawn swapped onto the last rank promotes; one swapped off it does not", 
   assert.equal(pieceAt(t, "h2"), "wP");
 });
 
-test("en passant needs a Pawn still on the double step's square", () => {
+test("a double step swapped away leaves no en passant", () => {
   const s = newGame(game, {});
   play(s, "e2-e4-g1");
   assert.equal(s.ep, -1);
-  const t = newGame(game, {});
-  play(t, "e2-e4-d2");
-  assert.equal(name(t.board, t.ep), "e3");
 });
 
-test("a lone King moves without a swap", () => {
+test("a bare King cannot swap, so it is stalemated and loses", () => {
   const s = position({ e1: "wK", e8: "bK", a8: "bR" });
-  assert.deepEqual(named(s).sort(), ["e1-d1", "e1-d2", "e1-e2", "e1-f1", "e1-f2"]);
+  assert.deepEqual(game.legalMoves(s), []);
+  assert.deepEqual(game.outcome(s), { winner: BLACK });
+  assert.equal(s.reason, "stalemate");
 });
 
-test("castling, then the King swaps", () => {
-  const s = position({ e1: "wK", h1: "wR", a2: "wP", e8: "bK" }, { castling: 1 });
-  play(s, "e1-g1-a2");
-  assert.equal(pieceAt(s, "f1"), "wR");
-  assert.equal(pieceAt(s, "g1"), "wP");
-  assert.equal(pieceAt(s, "a2"), "wK");
+test("a King with only Pawns must swap with a Pawn", () => {
+  const s = position({ e1: "wK", a2: "wP", e8: "bK" });
+  assert.deepEqual(named(s).sort(), ["a2-a3-e1", "a2-a4-e1", "e1-d1-a2", "e1-d2-a2", "e1-e2-a2", "e1-f1-a2", "e1-f2-a2"]);
 });

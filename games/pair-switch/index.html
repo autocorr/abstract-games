@@ -26,18 +26,17 @@
   <h3>The Play</h3>
   <p>
     Alternate taking turns.
-    On your turn, make a <i>Chess</i> move, and then <b>swap the piece you moved with another of your pieces</b>: the two pieces trade squares.
-    The swap is not optional, and any of your pieces may take part, including the King.
-    If you have no other piece, you move without a swap.
+    On your turn, make a <i>Chess</i> move, and then <b>swap the piece you moved with another of your pieces of a different type</b>: the two pieces trade squares.
+    For example, a Knight may swap with a Pawn or the King, but not with the other Knight.
+    The swap is compulsory, and the King may take part.
+    A move you cannot follow with a swap is not allowed.
   </p>
   <p>
     <b>Check:</b> Your King must not be in check once the swap is made.
     So you may not swap your King into check, but you may escape check by swapping it out.
   </p>
   <p>
-    <b>Castling:</b> You may castle as in <i>Chess</i>, but not out of or through check.
-    The King is the piece that moved, so it makes the swap.
-    A King or Rook that is swapped loses its right to castle, as if it had moved.
+    <b>No castling:</b> There is no castling.
   </p>
   <p>
     <b>Pawns:</b> A Pawn swapped onto your first rank moves forward one square at a time.
@@ -50,7 +49,8 @@
   <h3>Winning</h3>
   <p>
     You win by checkmating your opponent's King.
-    If you have no legal move and are not in check, the game is a draw by stalemate.
+    If you have no legal move and are not in check, you are stalemated and lose.
+    So a bare King, which has nothing to swap with, loses.
     The game is also a draw after 50 moves each without a capture or Pawn move, or when the same position occurs three times.
   </p>
 </template>
