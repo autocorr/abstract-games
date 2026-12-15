@@ -21,6 +21,7 @@ import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
+import { coinStack } from "../../common/pieces/coins.js";
 
 const ROMANS = 1, GAULS = 2;
 const COLS = 8, ROWS = 7;
@@ -46,24 +47,9 @@ const TOWER = { [ROMANS]: 2, [GAULS]: 4 };
 const OWNER = [0, ROMANS, ROMANS, GAULS, GAULS];
 const HEIGHT = [0, 1, 2, 1, 2];
 
-// A stack of `n` coins of `player`, as an image a cell wide (100 units):
-// each coin a light top face over a rim, on a soft shadow.
-const COIN_FACE = { [ROMANS]: "#f2f2f0", [GAULS]: "#202329" };
-const COIN_RIM = { [ROMANS]: "#d9d4c4", [GAULS]: "#5c5a55" };
-function coinStack(player, n) {
-  const rx = 38, ry = 21, h = 14, base = 50 + (n * h) / 2;
-  let coins = "";
-  for (let i = 0; i < n; i++) {
-    const y = base - i * h;
-    coins += `<path d="M${50 - rx} ${y - h}V${y}A${rx} ${ry} 0 0 0 ${50 + rx} ${y}V${y - h}" fill="${COIN_RIM[player]}"/>` +
-      `<ellipse cx="50" cy="${y - h}" rx="${rx}" ry="${ry}" fill="${COIN_FACE[player]}"/>`;
-  }
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
-    `<ellipse cx="53" cy="${base + 4}" rx="${rx}" ry="${ry}" fill="#000" opacity="0.3" filter="url(#b)"/>` +
-    `<g stroke="#0e0f13" stroke-width="3" stroke-linejoin="round">${coins}</g></svg>`);
-}
-const COINS = [null, coinStack(ROMANS, 1), coinStack(ROMANS, 2), coinStack(GAULS, 1), coinStack(GAULS, 2)];
+// A wall is one coin and a tower two, Romans white and Gauls black.
+const coins = (player, n) => coinStack(Array(n).fill(player === ROMANS ? "white" : "black"));
+const COINS = [null, coins(ROMANS, 1), coins(ROMANS, 2), coins(GAULS, 1), coins(GAULS, 2)];
 
 // The dashed outline of one coin, in `color`, left where a sacrifice
 // removed a wall.
