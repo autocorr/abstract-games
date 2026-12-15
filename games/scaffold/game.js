@@ -130,6 +130,8 @@ const game = {
   options: {
     size: { label: "Board size", choices: SIZES, default: 19, testDefault: true },
   },
+  placementAid: true,   // Setup offers Confirm moves (off by default)
+  stoneSequences: true, // a fill choice plays the rest of a forced move at once
 
   createBoard: cachedBoards((o) => o.size, ({ size }) => buildBoard(size)),
   initialState(board) {
