@@ -30,7 +30,7 @@
 // Pieces are pychess-variants' Chennis set (Cburnett pieces showing their
 // other face in red or blue); see pieces/README.md. The board is
 // pychess-variants' court redrawn as vector decor: a green chessboard, white
-// sidelines and a netted rank 4.
+// sidelines and a netted rank 4, or the same court in medium gray.
 
 import { chessGame, chessEvaluation, PROMOTE } from "../../common/chess/game.js";
 import { squareBoard } from "../../common/board/square.js";
@@ -187,7 +187,8 @@ const base = chessGame({
   url: import.meta.url,
   board: () => addCourt(squareBoard({ cols: 7, look: "lichess" })),
   colorSchemes: {
-    court: { name: "Court", cellFill: (cell) => (cell.tags.dark ? "#4a6948" : "#648361") },
+    court: { name: "Grass", cellFill: (cell) => (cell.tags.dark ? "#4a6948" : "#648361") },
+    gray: { name: "Gray", cellFill: (cell) => (cell.tags.dark ? "#7f7f7f" : "#9b9b9b") },
   },
   rules: () => RULES,
   setup: () => [
