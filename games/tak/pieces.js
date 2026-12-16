@@ -43,13 +43,17 @@ function slab(g, t, c) {
     `<rect x="${x0}" y="${g - t - d}" width="${S}" height="${2 * d}" rx="3" fill="${c.face}"/></g>`;
 }
 
-// A standing stone: a WALL_L x WALL_T footprint turned 45 degrees,
-// WALL_L tall. Its two faces toward the viewer and its top.
-function wall(g, c) {
+// A standing stone's footprint, WALL_L x WALL_T turned 45 degrees: plan
+// corners (x right, z away), counter-clockwise from the front.
+const WALL_PLAN = (() => {
   const r = Math.SQRT1_2;
   const u = [r * WALL_L / 2, r * WALL_L / 2], v = [-r * WALL_T / 2, r * WALL_T / 2];
-  // Plan corners (x right, z away), counter-clockwise from the front.
-  const plan = [[-u[0] - v[0], -u[1] - v[1]], [u[0] - v[0], u[1] - v[1]], [u[0] + v[0], u[1] + v[1]], [-u[0] + v[0], -u[1] + v[1]]];
+  return [[-u[0] - v[0], -u[1] - v[1]], [u[0] - v[0], u[1] - v[1]], [u[0] + v[0], u[1] + v[1]], [-u[0] + v[0], -u[1] + v[1]]];
+})();
+
+// A standing stone, WALL_L tall: its two faces toward the viewer and its top.
+function wall(g, c) {
+  const plan = WALL_PLAN;
   const at = ([x, z], h) => [50 + x, g - z * K - h];
   const faces = [];
   for (let i = 0; i < 4; i++) {
@@ -79,6 +83,16 @@ const RISE = {
   cap: () => CAP_H + CAP_R * K,
 };
 
+// The soft shadow of a piece of kind `kind` standing on the ground at
+// screen y `g`: its footprint, cast toward the viewer and to the right.
+function shadow(kind, g, opacity) {
+  const dx = 5, dy = 10, attrs = `fill="#000" opacity="${opacity}" filter="url(#b)"`;
+  if (kind === "cap") return `<ellipse cx="${50 + dx}" cy="${g + dy}" rx="${CAP_R + 1}" ry="${CAP_R * K + 1}" ${attrs}/>`;
+  if (kind === "wall") return `<polygon points="${pts(WALL_PLAN.map(([x, z]) => [50 + dx + x * 1.08, g + dy - z * K * 1.08]))}" ${attrs}/>`;
+  const d = (S * K) / 2;
+  return `<rect x="${50 - S / 2 + dx}" y="${g - d + dy}" width="${S}" height="${2 * d}" rx="5" ${attrs}/>`;
+}
+
 function stackSvg(owners, top, height, { lift = 0, halo = null } = {}) {
   const n = owners.length;
   const mid = 50 * height;
@@ -99,10 +113,11 @@ function stackSvg(owners, top, height, { lift = 0, halo = null } = {}) {
     const w = 7, highest = g - RISE[top]();
     outline = `<rect x="${50 - S / 2 - w}" y="${highest - w}" width="${S + 2 * w}" height="${g0 + d - highest + 2 * w}" rx="${8 + w}" fill="${halo}"/>`;
   }
-  const shadow = `<ellipse cx="53" cy="${mid + T / 2 + d + 2}" rx="${S / 2 + 2}" ry="${d * 0.7}" fill="#000" opacity="${lift ? 0.18 : 0.3}" filter="url(#b)"/>`;
+  // The shadow of the bottom piece, on the ground under any lift.
+  const cast = shadow(n === 1 ? top : "flat", mid + T / 2, lift ? 0.18 : 0.3);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${100 * height}">` +
     `<filter id="b" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>` +
-    shadow + outline +
+    cast + outline +
     `<g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round">${body}</g></svg>`;
 }
 
