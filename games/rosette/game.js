@@ -32,7 +32,8 @@ const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const PASS = "pass";
 const SIDES = [4, 5, 6];
 const KOMIS = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5];
-const FRAME_MARGIN = 0.6;   // the board's surface beyond the outer points, in edge lengths
+const FRAME_MARGIN = 0.6;       // the board's surface beyond the outer points, in edge lengths
+const BOARD_FILL = "#ffd890";   // as Projection, and the renderer's default cells
 const STONE_SIZE = 0.78;
 const ROSETTE_SIZE = 0.34;  // the disc at the centre of a rosette
 const TERRITORY_SIZE = 0.26;
@@ -279,11 +280,7 @@ const game = {
     komi: { label: "Komi", choices: KOMIS, default: 5.5, testDefault: true },
   },
   moveLabels: { [PASS]: "Pass" },
-  colorSchemes: {
-    wood: { name: "Wood", cellFill: () => "transparent", surface: "#e2bd7d", dark: { surface: "#c9a468" } },
-    sage: { name: "Sage", cellFill: () => "transparent", surface: "#cfd6a4", dark: { surface: "#b3ba8c" } },
-  },
-  schemesInText: true,
+  colorSchemes: { sand: { name: "Sand", cellFill: () => "transparent" } },
 
   createBoard: cachedBoards((o) => o.side, ({ side }) => buildBoard(side)),
   initialState(board, { komi }) {
@@ -320,8 +317,8 @@ const game = {
     owners: (s) => s.amafOwners || s.cells,
   },
 
-  boardDecor(board, scheme) {
-    return [{ polygons: [board.frame], fill: (scheme && scheme.surface) || "#e2bd7d" }];
+  boardDecor(board) {
+    return [{ polygons: [board.frame], fill: BOARD_FILL }];
   },
   // Stones; a small disc of the owner's colour in each rosette; once the
   // game is over, small squares on the points each player surrounds.
