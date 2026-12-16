@@ -9,8 +9,14 @@
 // square (not onto a stone or the other knight), leaving a neutral stone
 // on the square it left. A player who cannot move on their turn loses.
 //
+// Catapult (the book's alternative rule, an option): the square the knight
+// leaves stays empty, and the mover instead puts the stone on any empty
+// square a knight's move from where the knight landed (the square it left
+// counts, so there is always one).
+//
 // Cells hold EMPTY, a player number (WHITE, BLACK) for a knight, or STONE.
-// A placement is [to], a knight's move [from, to]. White moves first.
+// A placement is [to], a knight's move [from, to], or with Catapult
+// [from, to, stone]. White moves first.
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -60,11 +66,23 @@ function placements(s) {
   return out;
 }
 
-// The knight moves of `player`, as [from, to].
+// The knight moves of `player`, as [from, to], or [from, to, stone] with
+// Catapult.
 function movesFor(s, player) {
-  const from = s.knight[player], leaps = s.board.leaps[from], out = [];
-  for (let i = 0; i < leaps.length; i++) if (s.cells[leaps[i]] === EMPTY) out.push([from, leaps[i]]);
+  const from = s.knight[player], leaps = s.board.leaps, out = [];
+  for (const to of leaps[from]) {
+    if (s.cells[to] !== EMPTY) continue;
+    if (!s.catapult) { out.push([from, to]); continue; }
+    for (const stone of leaps[to]) if (stone === from || s.cells[stone] === EMPTY) out.push([from, to, stone]);
+  }
   return out;
+}
+
+// The cells after `move` from `s`, without playing it (for move scores):
+// [the mover's knight's square, is empty(id)].
+function after(s, move) {
+  const [from, to, stone = from] = move.length === 1 ? [-1, move[0], -1] : move;
+  return (id) => id !== to && id !== stone && (id === from || s.cells[id] === EMPTY);
 }
 
 function mobility(s, player) {
@@ -83,10 +101,10 @@ function playoutMove(s, moves, rng) {
   const p = s.turn, opp = other(p), leaps = s.board.leaps;
   let best = [], bestScore = -Infinity;
   for (const m of moves) {
-    const to = m[m.length - 1];
+    const to = m.length === 1 ? m[0] : m[1], empty = after(s, m);
     let mine = 0, theirs = 0;
-    for (const id of leaps[to]) if (s.cells[id] === EMPTY && id !== to) mine++;
-    if (s.knight[opp] >= 0) for (const id of leaps[s.knight[opp]]) if (s.cells[id] === EMPTY && id !== to) theirs++;
+    for (const id of leaps[to]) if (empty(id)) mine++;
+    if (s.knight[opp] >= 0) for (const id of leaps[s.knight[opp]]) if (empty(id)) theirs++;
     const score = mine - 2 * theirs;
     if (score > bestScore) { bestScore = score; best = [m]; }
     else if (score === bestScore) best.push(m);
@@ -101,15 +119,17 @@ const game = {
   players: PLAYERS,
   options: {
     size: { label: "Board", choices: [{ value: 8, label: "8×8" }, { value: 9, label: "9×9" }], default: 8 },
+    catapult: { label: "Catapult", choices: [{ value: "off", label: "Off" }, { value: "on", label: "On" }], default: "off" },
   },
   colorSchemes,
   schemesInText: false,
 
   createBoard: cachedBoards((o) => o.size, ({ size }) => buildBoard(size)),
 
-  initialState(board) {
+  initialState(board, opts) {
     return {
       board,
+      catapult: opts.catapult === "on",
       cells: new Uint8Array(board.cells.length),
       knight: { [WHITE]: -1, [BLACK]: -1 },   // each knight's square, -1 before it is placed
       turn: WHITE,
@@ -130,8 +150,11 @@ const game = {
   },
 
   applyMove(s, move) {
-    const p = s.turn, to = move[move.length - 1];
-    if (move.length === 2) s.cells[move[0]] = STONE;
+    const p = s.turn, to = move.length === 1 ? move[0] : move[1];
+    if (move.length > 1) {
+      s.cells[move[0]] = EMPTY;
+      s.cells[move.length === 3 ? move[2] : move[0]] = STONE;
+    }
     s.cells[to] = p;
     s.knight[p] = to;
     s.last = move;
@@ -146,6 +169,23 @@ const game = {
     const name = PLAYERS[s.turn].name;
     if (s.knight[s.turn] < 0) return `${name} places their knight on their nearest row.`;
     return `${name} to move.`;
+  },
+
+  // "c1" for a placement, "c1–d3" for a move, "c1–d3, stone b4" with Catapult.
+  moveText(s, move) {
+    const name = (id) => s.board.cells[id].tags.name;
+    const text = move.slice(0, 2).map(name).join("–");
+    return move.length === 3 ? `${text}, stone ${name(move[2])}` : text;
+  },
+
+  // With Catapult, once the landing square is chosen, the knight is drawn
+  // there while the stone's square is picked.
+  selectionPieces(s, selection) {
+    if (!s.catapult || selection.length < 2) return null;
+    const preview = game.clone(s);
+    preview.cells[selection[0]] = EMPTY;
+    preview.cells[selection[1]] = s.turn;
+    return game.piecesOf(preview);
   },
 
   outcomeLines(s) {
@@ -180,9 +220,11 @@ const game = {
     key: positionKey,
     noisy: () => false,
     order(s, move) {
-      const to = move[move.length - 1];
+      const to = move.length === 1 ? move[0] : move[1], empty = after(s, move), leaps = s.board.leaps;
+      const opp = s.knight[other(s.turn)];
       let n = 0;
-      for (const id of s.board.leaps[to]) if (s.cells[id] === EMPTY) n++;
+      for (const id of leaps[to]) if (empty(id)) n++;
+      if (opp >= 0) for (const id of leaps[opp]) if (empty(id)) n--;
       return n;
     },
   },
