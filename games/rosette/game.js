@@ -30,7 +30,7 @@ import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const PASS = "pass";
-const SIDES = [4, 5, 6];
+const SIDES = [3, 4, 5, 6];
 const KOMIS = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5];
 const FRAME_MARGIN = 0.6;       // the board's surface beyond the outer points, in edge lengths
 const BOARD_FILL = "#ffd890";   // as Projection, and the renderer's default cells

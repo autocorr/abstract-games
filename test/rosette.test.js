@@ -37,7 +37,7 @@ function centreHex(b) {
 }
 
 test("boards: 6 side² points on 3 side² - 3 side + 1 hexagons, two or three neighbours each", () => {
-  for (const side of [4, 5, 6]) {
+  for (const side of [3, 4, 5, 6]) {
     const b = game.createBoard({ side });
     assert.equal(b.size, 6 * side * side);
     assert.equal(b.hexes.length, 3 * side * side - 3 * side + 1);
