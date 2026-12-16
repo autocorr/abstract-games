@@ -274,6 +274,8 @@ const FILES = [
   "games/street-soccer/index.html",
   "games/successive-chess/game.js",
   "games/successive-chess/index.html",
+  "games/super-halma/game.js",
+  "games/super-halma/index.html",
   "games/swap-chess/game.js",
   "games/swap-chess/index.html",
   "games/tak/game.js",
