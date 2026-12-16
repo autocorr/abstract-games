@@ -549,6 +549,16 @@ export const games = [
     module: "games/rosette/game.js",
   },
   {
+    id: "trike",
+    other: true,
+    title: "Trike",
+    by: "Alek Erickson",
+    board: "Triangle of hexagons",
+    blurb: "Move a shared pawn in a straight line and place a stone of your color under it. When the pawn is trapped, the player with more stones on and around it wins.",
+    path: "games/trike/",
+    module: "games/trike/game.js",
+  },
+  {
     id: "oware",
     other: true,
     title: "Oware",
