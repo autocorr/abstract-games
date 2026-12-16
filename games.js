@@ -620,6 +620,16 @@ export const games = [
     path: "games/tak/",
     module: "games/tak/game.js",
   },
+  {
+    id: "lines-of-action",
+    other: true,
+    title: "Lines of Action",
+    by: "Claude Soucie",
+    board: "Chessboard",
+    blurb: "Move a piece in a straight line exactly as many squares as there are pieces on that line, jumping your own pieces but not your opponent's, and capture by landing on an enemy piece. You win by connecting all your pieces into one group.",
+    path: "games/lines-of-action/",
+    module: "games/lines-of-action/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
