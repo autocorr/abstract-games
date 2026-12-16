@@ -10,8 +10,13 @@ const { WHITE, BLACK, FLAT, WALL, CAP, slotOf, generateMoves } = internals;
 
 const sq = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const has = (s, m) => s.moves.some((x) => moveKey(x) === moveKey(m));
-// A stack move from square `from`: k pieces taken, dropped on the squares named.
-const stackMove = (s, from, k, ...drops) => [...Array(k).fill(sq(s, from)), ...drops.map((n) => sq(s, n))];
+// A stack move from square `from` carrying k pieces, dropped on the squares
+// named: the stack is lifted (up to the board's width) and the pieces not
+// carried dropped back on `from` first.
+const stackMove = (s, from, k, ...drops) => {
+  const lifted = Math.min(s.n, s.stacks[sq(s, from)].length);
+  return [...Array(lifted - k + 1).fill(sq(s, from)), ...drops.map((n) => sq(s, n))];
+};
 
 // A position past the opening with the given stacks ({ a1: ["12", FLAT] },
 // bottom to top), otherwise empty.
@@ -108,11 +113,11 @@ test("a move making roads for both players wins for the mover", () => {
     b1: ["1", FLAT], b2: ["1", FLAT], b4: ["1", FLAT], b5: ["1", FLAT],
   };
   const s = position(stacks);
-  play(s, [sq(s, "a3"), sq(s, "b3")]);
+  play(s, stackMove(s, "a3", 1, "b3"));
   assert.deepEqual(game.outcome(s), { winner: WHITE });
   // Moving instead to a dead end hands Black the win.
   const t = position({ ...stacks, b2: ["1", WALL] });
-  play(t, [sq(t, "a3"), sq(t, "b3")]);
+  play(t, stackMove(t, "a3", 1, "b3"));
   assert.deepEqual(game.outcome(t), { winner: BLACK });
 });
 
@@ -137,4 +142,24 @@ test("the AI takes a road in one", () => {
   const m = alphaBeta(game, s, { timeMs: 200, rng: seededRng(1) });
   game.applyMove(s, m);
   assert.deepEqual(game.outcome(s), { winner: WHITE });
+});
+
+test("the komi is added to Black's flat count", () => {
+  const s = newGame(game, { size: 5, komi: 1.5 });
+  Object.assign(s, { ply: 2, stones: [0, 1, 5], caps: [0, 0, 0] });
+  s.stacks[sq(s, "a1")] = "1"; s.top[sq(s, "a1")] = FLAT;
+  s.moves = generateMoves(s);
+  play(s, [sq(s, "e5")]);   // White 2 flats, Black 0 + 1.5
+  assert.deepEqual(game.outcome(s), { winner: WHITE });
+  const t = newGame(game, { size: 5, komi: 2 });
+  Object.assign(t, { ply: 2, stones: [0, 1, 5], caps: [0, 0, 0] });
+  t.stacks[sq(t, "a1")] = "1"; t.top[sq(t, "a1")] = FLAT;
+  t.moves = generateMoves(t);
+  play(t, [sq(t, "e5")]);
+  assert.deepEqual(game.outcome(t), { winner: 0 });
+});
+
+test("7×7 has 40 stones and 2 capstones each", () => {
+  const s = newGame(game, { size: 7 });
+  assert.deepEqual([s.stones[1], s.caps[1]], [40, 2]);
 });

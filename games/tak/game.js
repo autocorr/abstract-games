@@ -1,7 +1,8 @@
 // Tak: James Ernest and Patrick Rothfuss's 2016 game of roads, as the
-// adapted rulebook (V2) gives it. Pure: no DOM.
+// adapted rulebook (V2) gives it, with 7x7 and a komi as PlayTak offers
+// them. Pure: no DOM.
 //
-// An n x n board (3 to 6, or 8). Each player has a supply of stones and
+// An n x n board (3 to 8). Each player has a supply of stones and
 // capstones by board size. White moves first, but on the first turn each
 // player places a flat stone of the opponent's on an empty square.
 // Afterwards, on your turn, either
@@ -12,14 +13,16 @@
 //     the bottom on each square along the way. Standing stones and
 //     capstones cannot be covered, except that a capstone moving alone on
 //     the last step flattens a standing stone.
-// A move is written [from x k, then one square per piece dropped, in
-// order]: [a, a, b, b, c] takes two pieces from a and drops one on b and
-// one on c (b twice would drop both on b).
+// A stack move is entered as on PlayTak: the stack is lifted, up to n
+// pieces, and each click drops its bottom piece, back on the stack's own
+// square first for pieces left behind. So it is written [from, then one
+// square per piece lifted, in order]: from a stack of three on a 5x5
+// board, [a, a, b, c] leaves one piece on a, drops one on b and one on c.
 // You win by making a road, an orthogonally connected line of your flat
 // stones and capstones (on top) joining opposite edges; if a move makes
 // roads for both players, the mover wins. When either player has placed
 // all their pieces, or the board is full, the player with more flat stones
-// on top wins (a tie is a draw).
+// on top wins, Black's count adding the komi (a tie is a draw).
 
 import { squareBoard } from "../../common/board/square.js";
 import { extendView } from "../../common/board/graph.js";
@@ -37,6 +40,7 @@ const SUPPLY = {
   4: { stones: 15, caps: 0 },
   5: { stones: 21, caps: 1 },
   6: { stones: 30, caps: 1 },
+  7: { stones: 40, caps: 2 },
   8: { stones: 50, caps: 2 },
 };
 const SIZES = Object.keys(SUPPLY).map(Number);
@@ -135,7 +139,7 @@ function generateMoves(s) {
     for (const ray of rays[from]) {
       if (!ray.length) continue;
       for (let k = 1; k <= most; k++) {
-        const prefix = Array(k).fill(from);
+        const prefix = Array(most - k + 1).fill(from);
         // Drop the `left` pieces still carried, from square ray[j] on.
         const spread = (j, left, drops) => {
           const to = ray[j];
@@ -165,9 +169,9 @@ function parse(s, move) {
   if (move.length === 1) return { place: FLAT, at: move[0] };
   if (move[0] >= s.size) return { place: slotKind(s, move[0]), at: move[1] };
   const from = move[0];
-  let k = 1;
-  while (move[k] === from) k++;
-  return { from, k, drops: move.slice(k) };
+  let j = 1;
+  while (move[j] === from) j++;
+  return { from, k: move.length - j, drops: move.slice(j) };
 }
 
 // After a move: end the game, or list the next player's moves.
@@ -179,7 +183,7 @@ function settle(s, mover) {
     s.reason = "road";
     s.road = mine || theirs;
   } else if (!piecesLeft(s, WHITE) || !piecesLeft(s, BLACK) || s.top.every((t) => t)) {
-    const w = flatCount(s, WHITE), b = flatCount(s, BLACK);
+    const w = flatCount(s, WHITE), b = flatCount(s, BLACK) + s.komi;
     s.winner = w > b ? WHITE : b > w ? BLACK : 0;
     s.reason = s.top.every((t) => t) ? "full" : "supply";
   }
@@ -287,6 +291,7 @@ function evaluate(s, player) {
       score += q === player ? v : -v;
     }
   }
+  score += (player === BLACK ? 100 : -100) * s.komi;
   return score + (s.turn === player ? 40 : -40);
 }
 
@@ -339,6 +344,7 @@ const game = {
   schemesInText: false,
   options: {
     size: { label: "Board size", choices: SIZES.map((n) => ({ value: n, label: `${n}×${n}` })), default: 5 },
+    komi: { label: "Komi", choices: [0, 0.5, 1, 1.5, 2, 2.5, 3], default: 0, testDefault: true },
   },
   pieceLabels: "Stack heights",
   repeatCells: true,
@@ -361,6 +367,7 @@ const game = {
       winner: null,   // null while on, 0 drawn, else the winner
       reason: null,   // "road", "full" or "supply"
       road: null,     // the winning road's squares
+      komi: opts.komi,   // added to Black's flat count
     };
     s.moves = generateMoves(s);
     return s;
@@ -407,24 +414,22 @@ const game = {
     return stackPieces(s, s.stacks, s.top);
   },
 
-  // A stack move in progress: the pieces taken up float, haloed, over the
+  // A stack move in progress: the pieces lifted float, haloed, over the
   // square they reached, and those dropped so far lie where they fell.
   selectionPieces(s, selection, style, scheme) {
     if (selection[0] >= s.size || !s.top[selection[0]]) return null;
-    const from = selection[0];
-    let k = 1;
-    while (selection[k] === from) k++;
-    const drops = selection.slice(k);
+    // The pieces lifted, and those dropped so far (back on `from` first).
+    const from = selection[0], dropped = selection.slice(1);
     const stacks = s.stacks.slice(), top = s.top.slice();
     const st = stacks[from], kind = top[from];
-    const carried = st.slice(st.length - k);
-    stacks[from] = st.slice(0, st.length - k);
+    const lifted = st.slice(st.length - Math.min(s.n, st.length));
+    stacks[from] = st.slice(0, st.length - lifted.length);
     top[from] = stacks[from] ? FLAT : EMPTY;
-    drops.forEach((to, i) => { stacks[to] += carried[i]; top[to] = FLAT; });
-    const at = drops.length ? drops[drops.length - 1] : from;
+    dropped.forEach((to, i) => { stacks[to] += lifted[i]; top[to] = FLAT; });
+    const at = selection[selection.length - 1];
     const pieces = stackPieces(s, stacks, top);
     const below = stacks[at].length;
-    const rest = carried.slice(drops.length);
+    const rest = lifted.slice(dropped.length);
     pieces.push({
       id: at, player: s.turn, imageSize: [1, STACK_H],
       image: stackImage(rest, KIND_NAME[kind], { lift: 40 + Math.min(below, 8) * 12, halo: (scheme || colorSchemes.parchment).carry }),
@@ -454,6 +459,7 @@ const game = {
 
   scoreSummary(s, player) {
     const f = flatCount(s, player);
+    if (player === BLACK && s.komi) return { main: String(f + s.komi), sub: `flats + ${s.komi} komi`, title: "Flat stones on top, and the komi" };
     return { main: String(f), sub: f === 1 ? "flat" : "flats", title: "Flat stones on top" };
   },
 
@@ -462,7 +468,7 @@ const game = {
     const w = flatCount(s, WHITE), b = flatCount(s, BLACK);
     const why = s.reason === "full" ? "The board is full."
       : `${PLAYERS[piecesLeft(s, WHITE) ? BLACK : WHITE].name} has placed every piece.`;
-    return [why, `Flat stones: White ${w}, Black ${b}.`];
+    return [why, `Flat stones: White ${w}, Black ${b}${s.komi ? ` + ${s.komi} komi` : ""}.`];
   },
 
   alphaBeta: {
