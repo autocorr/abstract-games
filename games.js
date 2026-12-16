@@ -539,6 +539,16 @@ export const games = [
     module: "games/meridians/game.js",
   },
   {
+    id: "rosette",
+    other: true,
+    title: "Rosette",
+    by: "Mark Berger",
+    board: "Corners of a hexagon of hexagons",
+    blurb: "Go on the corners of hexagons, where each point has three neighbors. A group holding a rosette, six of its stones around one hexagon, can never be captured.",
+    path: "games/rosette/",
+    module: "games/rosette/game.js",
+  },
+  {
     id: "oware",
     other: true,
     title: "Oware",

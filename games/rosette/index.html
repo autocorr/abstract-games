@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rosette</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+<template id="rules">
+  <p>
+    Mark Berger's <i>Rosette</i> is <i>Go</i> played on the corners of hexagons, where each point has only three neighbors.
+    Its one new rule: a group that forms a <i>rosette</i>, six stones around one hexagon, can never be captured.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the corners of the hexagons, called <i>points</i>.
+    Two points are neighbors when a hexagon's edge joins them.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>place</i> a stone of your color on a vacant point or pass.
+  </p>
+  <p>
+    <b>Captures:</b> Stones of one color joined through neighbors form a <i>group</i>, and its vacant neighboring points are its <i>liberties</i>.
+    After you place a stone, remove any enemy groups with no liberties.
+  </p>
+  <p>
+    <b>Rosettes:</b> A <i>rosette</i> is six stones of one color around a hexagon.
+    A group that contains a rosette <b>lives even without liberties</b>, so it is never captured.
+    A small disc marks the center of each rosette.
+  </p>
+  <p>
+    <b>Suicide:</b> You may not place a stone that leaves its own group with no liberties and no rosette.
+    A stone that captures is legal, as the captured stones leave it a liberty.
+  </p>
+  <p>
+    <b>No repeats:</b> You may not place a stone that recreates an earlier position with the same player to move (the <i>ko</i> rule).
+  </p>
+  <p>
+    The game ends when both players pass in a row.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your score is the number of your stones on the board plus the vacant points in regions that border only your stones.
+    Stones are not removed at the end: capture any that cannot be saved before you pass.
+    White adds the <i>komi</i>, a number of points ending in a half, to their score.
+    You win if you have the higher score.
+    Small squares mark each player's vacant points at the end.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
