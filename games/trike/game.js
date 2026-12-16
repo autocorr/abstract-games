@@ -28,6 +28,7 @@ import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const SIZES = [7, 10, 13];
+const SCORING_TINT = "rgba(110, 215, 240, 0.8)";
 
 function buildBoard({ size }) {
   const board = triangleBoard(size);
@@ -170,16 +171,12 @@ export default withSwap({
   // there (it lost every game of a match against plain UCT).
   playout,
 
-  // The pawn as a ring inset in its stone, in the contrasting color, and
-  // where it can go next; at the end, the cells that score.
+  // The pawn as a ring inset in its stone, in the contrasting color; at the
+  // end, the cells that score, tinted cyan to stand out from the sand.
   markers(s) {
     const out = [];
     if (s.pawn >= 0) out.push({ id: s.pawn, kind: "ring" });
-    if (s.winner) {
-      for (const id of [s.pawn, ...s.board.neighbours[s.pawn]]) out.push({ id, kind: "tint", color: "rgba(255, 210, 63, 0.45)" });
-    } else if (s.pawn >= 0) {
-      for (const id of reachable(s)) out.push({ id, kind: "target" });
-    }
+    if (s.winner) for (const id of [s.pawn, ...s.board.neighbours[s.pawn]]) out.push({ id, kind: "tint", color: SCORING_TINT });
     return out;
   },
   scoreSummary(s, player) {
