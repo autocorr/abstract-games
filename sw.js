@@ -201,6 +201,8 @@ const FILES = [
   "games/knight-relay-chess/index.html",
   "games/lelac/game.js",
   "games/lelac/index.html",
+  "games/lines-of-action/game.js",
+  "games/lines-of-action/index.html",
   "games/liquefaction/game.js",
   "games/liquefaction/index.html",
   "games/lottery-chess/game.js",
