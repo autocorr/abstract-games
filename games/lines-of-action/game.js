@@ -25,11 +25,25 @@
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const PASS = "pass";
 const N = 8, SIZE = N * N;
+
+// Checkers drawn as Turkish Checkers draws its men: images a full cell
+// wide (45-unit square), a disc with a gray inner ring.
+function checker(player) {
+  const { fill } = PLAYERS[player];
+  const edge = player === WHITE ? "#0e0f13" : "#000";
+  const inner = player === WHITE ? "#9a9a96" : "#5a5e66";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
+    `<circle cx="22.5" cy="22.5" r="17.5" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>` +
+    `<circle cx="22.5" cy="22.5" r="11" fill="none" stroke="${inner}" stroke-width="1.5"/></svg>`;
+  return svgImage(svg);
+}
+const IMAGES = { [BLACK]: checker(BLACK), [WHITE]: checker(WHITE) };
 
 // A red tint over a captured piece's square.
 const CAPTURED = "rgba(210, 69, 59, 0.5)";
@@ -291,6 +305,12 @@ const game = {
 
   outcome(s) {
     return s.winner === null ? null : { winner: s.winner };
+  },
+
+  piecesOf(s) {
+    const out = [];
+    s.cells.forEach((v, id) => { if (v) out.push({ id, player: v, image: IMAGES[v] }); });
+    return out;
   },
 
   // "b1–b3" for a move, "d1×a4" for a capture.
