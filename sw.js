@@ -192,6 +192,8 @@ const FILES = [
   "games/hex/game.js",
   "games/hex/index.html",
   "games/hex/playout.js",
+  "games/joust/game.js",
+  "games/joust/index.html",
   "games/klondike/cards.js",
   "games/klondike/game.js",
   "games/klondike/index.html",

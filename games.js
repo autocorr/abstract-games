@@ -429,6 +429,15 @@ export const games = [
     module: "games/ataxx/game.js",
   },
   {
+    id: "joust",
+    other: true,
+    title: "Joust",
+    board: "8×8 square grid",
+    blurb: "Each player has one knight, which leaves a stone on every square it leaves and may not land on a stone. You win if your opponent's knight has no move.",
+    path: "games/joust/",
+    module: "games/joust/game.js",
+  },
+  {
     id: "murus-gallicus",
     other: true,
     title: "Murus Gallicus",
