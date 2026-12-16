@@ -354,8 +354,11 @@ export function mount(game, { root = document.body } = {}) {
     const cellMoves = game.legalMoves(state).filter(Array.isArray);
 
     // Clicking the last selected cell again commits a complete move that is
-    // also a prefix of longer ones, or otherwise steps the selection back.
-    if (selection.length && selection[selection.length - 1] === id) {
+    // also a prefix of longer ones, or otherwise steps the selection back;
+    // with game.repeatCells it first extends the selection if a move goes on
+    // with that cell again.
+    const again = game.repeatCells && cellMoves.some((m) => m.length > selection.length && m[selection.length] === id && startsWith(m, selection));
+    if (selection.length && selection[selection.length - 1] === id && !again) {
       const exact = cellMoves.find((m) => m.length === selection.length && startsWith(m, selection));
       if (exact) playMove(exact);
       else { selection.pop(); render(); }
@@ -367,6 +370,9 @@ export function mount(game, { root = document.body } = {}) {
     if (!matching.length && selection.length) {
       candidate = [id];   // start a new selection from this cell
       matching = cellMoves.filter((m) => startsWith(m, candidate));
+      // With game.repeatCells, a click that would play a move at once
+      // (e.g. a placement) only drops the selection.
+      if (game.repeatCells && matching.length === 1 && matching[0].length === 1) matching = [];
     }
     if (!matching.length) {
       selection = [];
@@ -518,7 +524,10 @@ export function mount(game, { root = document.body } = {}) {
       : [];
     const lastMove = line.moves[line.cursor - 1];
     const frame = anim && anim.frames[anim.i];
-    const pieces = piecesOf(game, frame ? frame.state : state, settings.pieceStyle, currentScheme());
+    // game.selectionPieces: the pieces as a selection in progress leaves them.
+    const preview = !frame && selection.length && game.selectionPieces && isHumanTurn()
+      ? game.selectionPieces(state, selection, settings.pieceStyle, currentScheme()) : null;
+    const pieces = preview || piecesOf(game, frame ? frame.state : state, settings.pieceStyle, currentScheme());
     const showPending = pending !== null && isHumanTurn();
     if (showPending) {
       // The whole move when only one starts at the cell, else that stone.
