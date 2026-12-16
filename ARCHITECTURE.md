@@ -76,6 +76,8 @@ common/
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
                             rhombusFrame for goal edges, hexHexFrame for side bands
     cairo.js                Cairo pentagonal tiling patches; cairoCentres(r) to cut them
+    honeycomb.js            Go-style points on the corners of hexagons (Projection, Rosette):
+                            honeycombBoard(hexes), hexHexCentres(side)
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")
     movement.js             movement atoms (leap, ride, cannon), standard movements, compiled tables
@@ -156,7 +158,18 @@ Tiling generators live in `common/board/`:
 | `squareBoard({ cols, rows, adjacency, style, stars, grid, look })` | `{ col, row }`, row 0 = rank 1 at the bottom | `name` ("a1"), `dark` (a1 dark), `quad` (Dabbaba sub-grid 0-3), `edges` ("N"/"S"/"E"/"W") |
 | `rhombusBoard(n)`, `hexHexBoard(side)`, `triangleBoard(n)` | axial `{ q, r }`, pointy-top; a triangle adds `d`, the distances to its sides | `tri` (3-colouring), `edges` (rhombus "N"/"S"/"E"/"W"; hex-hex side 0-5; triangle "W"/"E"/"S"), `name` ("a1": column from q, row from r, top row 1) |
 | `cairoBoard(centres, { rotate })` | (none) | `tone` (pentagon orientation), `name` ("1".."n" in reading order) |
+| `honeycombBoard(hexes, { margin })` | `{ col, row }` | `name` ("a1": a letter per distinct x, rows from the bottom) |
 | `hemiGoldbergBoard(m, n)` | `{ sphere }`, the centre on the unit sphere | `pentagon`, `name` ("1".."n" spiralling out from the centre) |
+
+A honeycomb board puts the points on the corners of pointy-topped hexagons
+(`hexCentre(q, r)`, `hexHexCentres(side)`), each point adjacent to the
+two or three along the hexagons' edges. Its cells are the triangles of the
+dual grid, invisible click targets on a `"points"` board drawn as the
+hexagons' edges (`board.lines`) over `board.frame`, the outline pushed out
+by `margin`. `board.hexes` lists each hexagon's six corner ids,
+`board.hexesOf[id]` the hexagons a point is a corner of, `board.steps[id]`
+its three unit steps toward neighbours (on the board or not) and
+`board.pointAt(x, y)` the point there (-1 for none).
 
 A hemi-Goldberg board keeps one cell of each opposite pair of a centrally
 symmetric Goldberg polyhedron (GP(m, 0) or GP(m, m)), a tiling of the

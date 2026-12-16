@@ -3,11 +3,9 @@
 //
 // The board is a hexagon of hexagons with alternating sides of `side` and
 // `side + 1` hexagons (3-fold symmetric), and stones go on the hexagons'
-// corners, the points. Points are adjacent along the hexagons' edges, so
-// each has three neighbours (two on the edge of the board). Seen another
-// way, the points are the triangles of a triangular grid with edge
-// adjacency (the hexagons' centres are the triangles' corners), and those
-// triangles are the cells: invisible click targets.
+// corners, the points (common/board/honeycomb.js). Points are adjacent
+// along the hexagons' edges, so each has three neighbours (two on the edge
+// of the board).
 //
 // Each point projects along three rays, straight on from it through each of
 // its neighbours: a ray passes through that neighbour, then the far corner
@@ -31,7 +29,8 @@
 // player's stones. Equal scores: the player who made the first of the two
 // final passes wins, so there are no draws.
 
-import { makeBoard, extendView, pointKey, components, gridName } from "../../common/board/graph.js";
+import { components } from "../../common/board/graph.js";
+import { honeycombBoard, hexCentre, hexCorners } from "../../common/board/honeycomb.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones, SWAP } from "../../common/swap.js";
 import { seededRng } from "../../common/rng.js";
@@ -45,7 +44,6 @@ const PLAYERS = {
 };
 const PASS = "pass";
 const SIDES = [2, 3, 4, 5];
-const SQRT3 = Math.sqrt(3);
 const FRAME_MARGIN = 0.6;   // the board's surface beyond the outer points, in edge lengths
 const BOARD_FILL = "#ffd890";
 const GUIDE_STROKE = "#d1a65e";
@@ -53,10 +51,6 @@ const STONE_SIZE = 0.76;
 const TERRITORY_SIZE = 0.3;
 
 const other = (p) => 3 - p;
-const unit = (deg) => [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-// From a hexagon's top corner, the neighbours lie up, down-right and
-// down-left; from a bottom corner, down, up-right and up-left. (y is down.)
-const DIRS = { top: [-90, 30, 150].map(unit), bottom: [90, -30, 210].map(unit) };
 
 // ---- board ------------------------------------------------------------------
 
@@ -67,126 +61,36 @@ function hexagons(side) {
   let q0 = 0;
   for (let r = 0; r < 2 * side; r++) {
     const width = r <= side ? side + r : 3 * side - r;
-    for (let q = q0; q < q0 + width; q++) out.push({ x: SQRT3 * (q + r / 2), y: 1.5 * r });
+    for (let q = q0; q < q0 + width; q++) out.push(hexCentre(q, r));
     if (r < side) q0--;
   }
   return out;
 }
 
-// Corners of a hexagon, clockwise from the top.
-const corners = ({ x, y }) => [-90, -30, 30, 90, 150, 210].map((a) => {
-  const [dx, dy] = unit(a);
-  return [x + dx, y + dy];
-});
-
-// A point is a hexagon's top corner when its y is 1.5 r - 1 (2y = 1 mod 3),
-// and a bottom corner when it is 1.5 r + 1 (2y = 2 mod 3).
-const kind = (y) => ((((Math.round(2 * y) % 3) + 3) % 3) === 1 ? "top" : "bottom");
-
-// The surface under the points: the hexagons' outline pushed out by `m`,
-// with rounded convex corners and mitred reflex ones.
-function frameOutline(hexes, m) {
-  const edges = new Map();   // edge key -> [a, b, hexes...]
-  for (const h of hexes) {
-    const cs = corners(h);
-    for (let k = 0; k < 6; k++) {
-      const a = cs[k], b = cs[(k + 1) % 6];
-      const ka = pointKey(a), kb = pointKey(b), key = ka < kb ? ka + "|" + kb : kb + "|" + ka;
-      if (edges.has(key)) edges.get(key).push(h); else edges.set(key, [a, b, h]);
-    }
-  }
-  // Outer edges (of one hexagon), each from a to b clockwise round its
-  // hexagon, and so clockwise round the board.
-  const from = new Map();
-  for (const e of edges.values()) if (e.length === 3) from.set(pointKey(e[0]), e);
-  const loop = [];
-  const start = from.values().next().value;
-  for (let e = start; ; ) {
-    loop.push(e);
-    e = from.get(pointKey(e[1]));
-    if (e === start) break;
-  }
-  const normal = ([a, b, h]) => {
-    const mx = (a[0] + b[0]) / 2 - h.x, my = (a[1] + b[1]) / 2 - h.y, l = Math.hypot(mx, my);
-    return [mx / l, my / l];
-  };
-  const out = [];
-  loop.forEach((e, i) => {
-    const f = loop[(i + 1) % loop.length], [px, py] = e[1];
-    const n1 = normal(e), n2 = normal(f);
-    if (e[2] === f[2]) {   // a convex corner: an arc about it
-      const a1 = Math.atan2(n1[1], n1[0]), a2 = Math.atan2(n2[1], n2[0]);
-      let da = a2 - a1;
-      while (da > Math.PI) da -= 2 * Math.PI;
-      while (da < -Math.PI) da += 2 * Math.PI;
-      for (let s = 0; s <= 6; s++) out.push([px + m * Math.cos(a1 + (da * s) / 6), py + m * Math.sin(a1 + (da * s) / 6)]);
-    } else {               // a reflex corner: the mitre point
-      const k = m / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
-      out.push([px + k * (n1[0] + n2[0]), py + k * (n1[1] + n2[1])]);
-    }
-  });
-  return out;
-}
-
 function buildBoard(side) {
   const hexes = hexagons(side);
-  const seen = new Map(), raw = [];
-  for (const h of hexes) {
-    for (const p of corners(h)) {
-      const k = pointKey(p);
-      if (!seen.has(k)) { seen.set(k, raw.length); raw.push(p); }
-    }
-  }
-  // Ids in reading order: top row first, left to right.
-  raw.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const at = new Map(raw.map((p, id) => [pointKey(p), id]));
-  const find = (x, y) => at.get(pointKey([x, y])) ?? -1;
-  const centres = new Set(hexes.map((h) => pointKey([h.x, h.y])));
-
-  // Names: a column letter for each distinct x and a row number for each
-  // distinct y, rows counted from the bottom.
-  const xs = [...new Set(raw.map(([x]) => Math.round((2 * x) / SQRT3)))].sort((a, b) => a - b);
-  const ys = [...new Set(raw.map(([, y]) => Math.round(2 * y)))].sort((a, b) => b - a);
-
-  const specs = raw.map(([x, y]) => {
-    const dirs = DIRS[kind(y)];
-    // The cell: the triangle of the three hexagon centres round the point,
-    // with centres off the board pulled halfway in so cells stay on the frame.
-    const poly = dirs.map(([dx, dy]) => (centres.has(pointKey([x - dx, y - dy])) ? [x - dx, y - dy] : [x - dx / 2, y - dy / 2]));
-    const col = xs.indexOf(Math.round((2 * x) / SQRT3)), row = ys.indexOf(Math.round(2 * y));
-    return { x, y, poly, coord: { col, row }, tags: { name: gridName(col, row) } };
-  });
-  const neighbours = specs.map(({ x, y }) =>
-    DIRS[kind(y)].map(([dx, dy]) => find(x + dx, y + dy)).filter((n) => n >= 0).sort((a, b) => a - b));
-  const board = makeBoard(specs, { neighbours, pad: 0.05 });
+  const board = honeycombBoard(hexes, { margin: FRAME_MARGIN });
   board.side = side;
-  board.style = "points";
 
   // rays[id]: up to three arrays of points, nearest first.
-  board.rays = specs.map(({ x, y }) => DIRS[kind(y)].map(([dx, dy]) => {
+  board.rays = board.cells.map(({ x, y }, id) => board.steps[id].map(([dx, dy]) => {
     const ray = [];
     for (let k = 1; ; k += k % 3 === 1 ? 2 : 1) {
-      const n = find(x + k * dx, y + k * dy);
+      const n = board.pointAt(x + k * dx, y + k * dy);
       if (n < 0) break;
       ray.push(n);
     }
     return ray;
   }).filter((r) => r.length));
 
-  // Grid lines: the hexagons' edges. Guides: their long diagonals, which the
-  // rays follow.
-  board.lines = [];
-  board.cells.forEach((c) => {
-    for (const n of board.neighbours[c.id]) if (n > c.id) board.lines.push([c.x, c.y, board.cells[n].x, board.cells[n].y]);
-  });
-  board.guides = hexes.flatMap((h) => { const cs = corners(h); return [0, 1, 2].map((k) => [cs[k], cs[k + 3]]); });
-  board.frame = frameOutline(hexes, FRAME_MARGIN);
+  // Guides: the hexagons' long diagonals, which the rays follow.
+  board.guides = hexes.flatMap((h) => { const cs = hexCorners(h); return [0, 1, 2].map((k) => [cs[k], cs[k + 3]]); });
 
   // Zobrist keys, two 32-bit halves per point and colour.
   const rng = seededRng(0x9e3779b9 + side);
   const rand32 = () => Math.floor(rng() * 4294967296) >>> 0;
-  board.zobrist = [null, BLACK, WHITE].map((p) => p && [Uint32Array.from(raw, rand32), Uint32Array.from(raw, rand32)]);
-  return extendView(board, board.frame);
+  board.zobrist = [null, BLACK, WHITE].map((p) => p && [Uint32Array.from(board.cells, rand32), Uint32Array.from(board.cells, rand32)]);
+  return board;
 }
 
 // ---- positions -----------------------------------------------------------------
