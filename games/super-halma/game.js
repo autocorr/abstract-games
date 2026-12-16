@@ -1,4 +1,4 @@
-// Super Chinese Checkers: two-player Chinese Checkers with long jumps, as
+// Super Halma: two-player Chinese Checkers with long jumps, as
 // A New Book of Classic Board Games gives it. Pure: no DOM.
 //
 // A 9x9 rhombus of hexes drawn as a diamond, its long diagonal horizontal.
@@ -14,11 +14,10 @@
 // You win by filling the opponent's house: every cell of it occupied and at
 // least one of the stones in it yours (the book's "if your opponent fails
 // to evacuate their house then you may also win by filling it as much as
-// possible", taken literally). A player with no move wins (stalemate). The
-// game is a draw when a position (with the same player to move) comes up a
-// third time, or after 20 turns each in which neither player brought their
-// stones closer to their goal than ever before (the sum of their rows from
-// the target corner).
+// possible", taken literally). A player with no move wins (stalemate).
+// After 100 turns each the game ends, and whoever has more stones in the
+// opponent's house wins; equal counts draw. In AI-vs-AI trials at about
+// 3.5 plies of search every game ended by ply 112 (median 87).
 
 import { rhombusBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -28,7 +27,7 @@ const WHITE = 1, BLACK = 2;
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const N = 9, SIZE = N * N;
 const HOUSE_ROWS = 5;            // rows 0-4 from a corner: 15 cells
-const STALL_PLIES = 40;          // 20 turns each without progress
+const LIMIT = 200;               // plies: 100 turns each
 
 const other = (p) => 3 - p;
 
@@ -140,13 +139,6 @@ function pathOf(cells, from, to) {
   return path.reverse();
 }
 
-function distance(cells, player) {
-  const dist = DIST[player];
-  let sum = 0;
-  for (let id = 0; id < SIZE; id++) if (cells[id] === player) sum += dist[id];
-  return sum;
-}
-
 // How `player`'s goal (the opponent's house) is held: by them, by the
 // opponent, and empty.
 function goalCounts(cells, player) {
@@ -163,7 +155,7 @@ const filled = (cells, player) => {
   return empty === 0 && mine > 0;
 };
 
-const positionKey = (s) => String.fromCharCode(s.turn, ...s.cells);
+const positionKey = (s) => String.fromCharCode(s.ply, s.turn, ...s.cells);
 
 // After a move by `mover`: end the game, or list the next player's moves.
 function settle(s, mover) {
@@ -175,10 +167,11 @@ function settle(s, mover) {
     s.moves = movesOf(cells, p);
     if (!s.moves.length) { reason = "stalemate"; winner = p; }
     else {
-      const key = positionKey(s);
-      s.seen = [...s.seen, key];
-      if (s.seen.filter((k) => k === key).length >= 3) { reason = "repeated"; winner = 0; }
-      else if (s.quiet >= STALL_PLIES) { reason = "stalled"; winner = 0; }
+      if (s.ply >= LIMIT) {
+        const a = goalCounts(cells, mover).mine, b = goalCounts(cells, p).mine;
+        reason = "limit";
+        winner = a > b ? mover : b > a ? p : 0;
+      }
     }
   }
   if (reason) {
@@ -193,14 +186,7 @@ function play(s, [from, to]) {
   const path = pathOf(s.cells, from, to);
   s.cells[from] = 0;
   s.cells[to] = p;
-  const dist = distance(s.cells, p);
-  s.best = s.best.slice();
-  if (dist < s.best[p]) {
-    // A new best: no earlier position can recur.
-    s.best[p] = dist;
-    s.quiet = 0;
-    s.seen = [];
-  } else s.quiet++;
+  s.ply++;
   s.last = path;
   s.turn = other(p);
   settle(s, p);
@@ -227,8 +213,8 @@ function evaluate(s, player) {
 const HOUSE_FILL = { [WHITE]: new Set(HOME[WHITE]), [BLACK]: new Set(HOME[BLACK]) };
 
 const game = {
-  id: "super-chinese-checkers",
-  title: "Super Chinese Checkers",
+  id: "super-halma",
+  title: "Super Halma",
   url: import.meta.url,
   players: PLAYERS,
   // On portrait screens the diamond may stand upright.
@@ -252,14 +238,11 @@ const game = {
       cells,
       turn: WHITE,
       moves: [],          // the legal moves for the player to move
-      best: [0, distance(cells, WHITE), distance(cells, BLACK)],   // each player's least distance yet
-      quiet: 0,           // plies since either player's distance reached a new least
-      seen: [],           // position keys since then, for repetition
+      ply: 0,             // plies played, for the turn limit
       last: null,         // the last move's path
       winner: null,       // null while on, 0 drawn, else the winner
       reason: null,
     };
-    s.seen = [positionKey(s)];
     s.moves = movesOf(cells, WHITE);
     return s;
   },
@@ -303,9 +286,9 @@ const game = {
 
   turnHint(s) {
     const name = PLAYERS[s.turn].name;
-    const left = Math.ceil((STALL_PLIES - s.quiet) / 2);
-    return left <= 5
-      ? `${name} to move. Draw in ${left} ${left === 1 ? "turn" : "turns"} unless a player makes progress.`
+    const left = Math.ceil((LIMIT - s.ply) / 2);
+    return left <= 10
+      ? `${name} to move, ${left} ${left === 1 ? "turn" : "turns"} left.`
       : `${name} to move.`;
   },
 
@@ -321,13 +304,16 @@ const game = {
   },
 
   outcomeLines(s) {
+    const limitLine = (t) => {
+      const w = goalCounts(t.cells, WHITE).mine, b = goalCounts(t.cells, BLACK).mine;
+      return `After ${LIMIT / 2} turns each, White has ${w} stones in Black's house and Black ${b} in White's.`;
+    };
     const winner = PLAYERS[s.winner]?.name;
     const loser = PLAYERS[other(s.winner)]?.name;
     return [{
       filled: `${winner} filled ${loser}'s house.`,
       stalemate: `${winner} cannot move, and wins.`,
-      repeated: "The same position came up a third time.",
-      stalled: `Neither player made progress in ${STALL_PLIES / 2} turns.`,
+      limit: limitLine(s),
     }[s.reason]].filter(Boolean);
   },
 
@@ -346,4 +332,4 @@ const game = {
 export default game;
 
 // For tests.
-export const internals = { WHITE, BLACK, HOME, DIST, movesOf, pathOf, distance, goalCounts, filled, positionKey, evaluate, STALL_PLIES };
+export const internals = { WHITE, BLACK, HOME, DIST, movesOf, pathOf, goalCounts, filled, positionKey, evaluate, LIMIT };

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { internals } from "../games/super-chinese-checkers/game.js";
+import game, { internals } from "../games/super-halma/game.js";
 import { newGame, moveKey } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 
-const { WHITE, BLACK, HOME, movesOf, positionKey, STALL_PLIES } = internals;
+const { WHITE, BLACK, HOME, movesOf, LIMIT } = internals;
 
 const sq = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const name = (s, id) => s.board.cells[id].tags.name;
@@ -17,7 +17,6 @@ function position({ white = [], black = [], turn = WHITE }) {
   for (const n of black) s.cells[sq(s, n)] = BLACK;
   s.turn = turn;
   s.moves = movesOf(s.cells, turn);
-  s.seen = [positionKey(s)];
   return s;
 }
 
@@ -104,30 +103,25 @@ test("a player with no move wins", () => {
   assert.deepEqual(game.outcome(s), { winner: BLACK });
 });
 
-test("draw after 20 turns each without progress", () => {
-  // Each stone snakes along its own rows, never repeating a position.
-  const snake = (rows) => rows.flatMap((r, i) => [..."abcdefghi"].map((c) => `${c}${r}`)[i % 2 ? "reverse" : "slice"]());
-  const w = snake([1, 2, 3]), b = snake([7, 8, 9]);
-  const s = position({ white: [w[0]], black: [b[0]] });
-  s.best = [0, 0, 0];   // no move can be progress
-  let plies = 0;
-  for (let i = 1; !game.outcome(s); i++) {
-    play(s, w[i - 1], w[i]);
-    plies++;
-    if (game.outcome(s)) break;
-    play(s, b[i - 1], b[i]);
-    plies++;
-  }
-  assert.equal(s.reason, "stalled");
-  assert.equal(plies, STALL_PLIES);
-});
+function limitGame(whiteIn, blackIn) {
+  // Stones already in the opposite houses, plus one shuttling stone each.
+  const s = newGame(game, {});
+  s.cells.fill(0);
+  HOME[BLACK].slice(0, whiteIn).forEach((id) => { s.cells[id] = WHITE; });
+  HOME[WHITE].slice(0, blackIn).forEach((id) => { s.cells[id] = BLACK; });
+  s.cells[sq(s, "e4")] = WHITE;
+  s.cells[sq(s, "e6")] = BLACK;
+  s.moves = movesOf(s.cells, WHITE);
+  s.ply = LIMIT - 2;
+  play(s, "e4", "d4");
+  assert.equal(game.outcome(s), null);
+  play(s, "e6", "f6");
+  assert.equal(s.reason, "limit");
+  return game.outcome(s);
+}
 
-test("threefold repetition is a draw", () => {
-  const s = position({ white: ["e5"], black: ["a1"] });
-  s.best = [0, 0, 0];
-  for (let i = 0; i < 2; i++) {
-    play(s, "e5", "e4"); play(s, "a1", "b1"); play(s, "e4", "e5"); play(s, "b1", "a1");
-  }
-  assert.equal(s.reason, "repeated");
-  assert.deepEqual(game.outcome(s), { winner: 0 });
+test("after 100 turns each, more stones in the opponent's house wins", () => {
+  assert.deepEqual(limitGame(5, 3), { winner: WHITE });
+  assert.deepEqual(limitGame(2, 4), { winner: BLACK });
+  assert.deepEqual(limitGame(3, 3), { winner: 0 });
 });

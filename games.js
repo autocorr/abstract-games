@@ -631,14 +631,14 @@ export const games = [
     module: "games/lines-of-action/game.js",
   },
   {
-    id: "super-chinese-checkers",
+    id: "super-halma",
     other: true,
-    title: "Super Chinese Checkers",
+    title: "Super Halma",
     by: "George Monks",
     board: "9×9 hex diamond",
     blurb: "Two-player Chinese Checkers with long jumps: hop over a stone of either color from any distance, landing as far beyond it as you started before it, and chain jumps in one move. You win by filling your opponent's house.",
-    path: "games/super-chinese-checkers/",
-    module: "games/super-chinese-checkers/game.js",
+    path: "games/super-halma/",
+    module: "games/super-halma/game.js",
   },
 
   // Solitaire and puzzle games: one-player games with their own page code.
