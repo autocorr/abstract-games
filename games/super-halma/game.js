@@ -210,6 +210,7 @@ function evaluate(s, player) {
   return Math.round(sideScore(s.cells, player) - sideScore(s.cells, other(player)));
 }
 
+const JUMP_COLOR = "rgba(0, 170, 210, 0.85)";
 const HOUSE_FILL = { [WHITE]: new Set(HOME[WHITE]), [BLACK]: new Set(HOME[BLACK]) };
 
 const game = {
@@ -273,12 +274,14 @@ const game = {
     return pathOf(before.cells, move[0], move[1]).map(name).join("–");
   },
 
-  // The last move's start tinted and its jumps traced.
+  // The last move's start tinted, its jumps traced and their landings dotted.
   markers(s) {
     if (!s.last) return [];
     const out = [{ id: s.last[0], kind: "tint" }];
     if (s.last.length > 2 || !NEIGHBORS[s.last[0]].includes(s.last[1])) {
-      out.push({ id: s.last[0], kind: "path", ids: s.last, width: 0.08, color: "rgba(0, 170, 210, 0.85)" });
+      out.push({ id: s.last[0], kind: "path", ids: s.last, width: 0.08, color: JUMP_COLOR });
+      // A dot where each jump but the last landed.
+      for (const id of s.last.slice(1, -1)) out.push({ id, kind: "dot", color: JUMP_COLOR });
     }
     out.push({ id: s.last[s.last.length - 1], kind: "ring" });
     return out;
