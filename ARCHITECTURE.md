@@ -302,6 +302,16 @@ export default {
   stoneSequences,                   // true: a move is stones placed in order (Scaffold): the
                                     //   selected cells show the mover's stones, and a selection
                                     //   only one move extends plays that move at once
+  repeatCells,                      // true: a move may list a cell several times in a row
+                                    //   (Tak: pieces taken off a stack, then dropped one by
+                                    //   one): clicking the last selected cell again extends
+                                    //   the selection when a move goes on so, and a click
+                                    //   that would restart the selection with a whole move
+                                    //   (a placement) only drops it
+  selectionPieces(state, selection, style, scheme), // -> pieces (as for piecesOf) drawn
+                                    //   while a human's selection is in progress, e.g. a
+                                    //   stack's pieces lifted and dropped so far; null for
+                                    //   piecesOf
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
   layouts(board),                   // -> [board, ...]: arrangements of the same cells (same
