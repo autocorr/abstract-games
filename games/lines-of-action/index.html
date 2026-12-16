@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lines of Action</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Claude Soucie invented <i>Lines of Action</i> in the 1960s, and Sid Sackson published it in <i>A Gamut of Games</i> in 1969.
+    Each piece moves as far as there are pieces on its line, and you aim to gather all of yours into one group.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×8 board.
+    Each player has 12 pieces: black pieces on b1 to g1 and b8 to g8, white pieces on a2 to a7 and h2 to h7.
+    Decide who will move first.
+    The first player takes the black pieces (“Black”) and the second player takes the white pieces (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your pieces in a straight line, orthogonally or diagonally.
+  </p>
+  <p>
+    <b>Move:</b> A piece moves <b>exactly as many squares as there are pieces on the whole line</b> it moves along, of both colors, itself included.
+    It may jump over your own pieces but not over enemy pieces.
+  </p>
+  <p>
+    <b>Capture:</b> A piece may end its move on an enemy piece, which is captured and removed from the board.
+    It may not end on one of your own pieces.
+    You never have to capture.
+  </p>
+  <p>
+    If you cannot move you must pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if all your pieces form a single group, each connected to another orthogonally or diagonally.
+    A single piece is a group.
+  </p>
+  <p>
+    If a move connects both players' pieces at once, the game is a draw, or a win for the player moving if you play by Soucie's own rule.
+    The game is also a draw if the same position, with the same player to move, comes up a third time, or if neither player can move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
