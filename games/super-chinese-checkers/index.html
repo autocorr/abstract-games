@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Super Chinese Checkers</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Chinese Checkers</i> goes back to <i>Halma</i>, designed in the United States by the surgeon George Monks in 1883 and played on a square board.
+    It was adapted to its star-shaped grid of hexagons in Germany as <i>Sternhalma</i>, and sold as <i>Chinese Checkers</i> for marketing purposes: it is neither Chinese nor a form of <i>Checkers</i>.
+    The two-player version here uses a diamond-shaped board, and jumps over any distance.
+    This long-jump version is sometimes called <i>Super Chinese Checkers</i> and is especially popular in France.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Decide who will move first.
+    The first player takes the white stones (“White”) and the second player takes the black stones (“Black”).
+    The first five rows of spaces closest to a sharp corner of the board are called a <i>house</i> and are marked with a darker color.
+    Each player fills a house with 15 stones in their color, the two houses at opposite corners.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, take one of your stones and either make a single <i>step</i> or perform one or more <i>jumps</i>.
+  </p>
+  <p>
+    <b>Step:</b> Move one of your stones to an empty, neighboring space.
+  </p>
+  <p>
+    <b>Jump:</b> Hop over a stone of any color, called the <i>pivot</i>, with one of your stones in a straight line, provided that <b>the number of spaces before and after the pivot is the same</b> and that all spaces in between are empty.
+    In particular, you may jump over a neighboring stone onto the space directly behind it if the space is empty.
+    You may carry out multiple jumps with a single stone if they can be done one after another.
+    You may stop jumping even if further jumps are possible.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by filling your opponent's house with your stones.
+    If your opponent fails to evacuate their house, you also win when every space of it is filled and at least one of the stones there is yours.
+    If you cannot move, you win.
+  </p>
+  <p>
+    The game is a draw if the same position, with the same player to move, comes up a third time.
+    It is also a draw after 20 turns each in which neither player brings their stones closer to the far corner, counted in rows, than they have ever been.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
