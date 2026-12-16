@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tak</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    James Ernest and Patrick Rothfuss designed <i>Tak</i> in 2016, bringing to life a game from Rothfuss's novel <i>The Wise Man's Fear</i>.
+    You race to build a road across the board, and since a stack belongs to whoever is on top, one move of a tall stack can take over a whole line.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 5×5 board, or another size from 3×3 to 8×8.
+    The board begins empty.
+    Each player has 21 stones and 1 capstone (3×3: 10 stones, 4×4: 15, 6×6: 30 and 1 capstone, 7×7: 40 and 2 capstones, 8×8: 50 and 2 capstones).
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    <b>On your first turn, place one of your opponent's stones flat on any empty square.</b>
+    After that, on your turn, either <i>place</i> a piece or <i>move</i> a stack you control.
+  </p>
+  <p>
+    <b>Place:</b> Put a stone or your capstone on an empty square.
+    A stone lies <i>flat</i> or stands on edge as a <i>standing stone</i> (a wall).
+    Pieces are never placed on top of others; stacks form only by moving.
+  </p>
+  <p>
+    <b>Move:</b> A stack is one or more pieces on a square, and you control it if your piece is on top.
+    Take up to as many pieces off its top as the board is wide, and move them in a straight line, orthogonally.
+    Drop at least one piece, from the bottom of those you carry, on each square you enter, covering what is there.
+    The rest of the stack stays behind.
+  </p>
+  <p>
+    <b>Walls and capstones:</b> Nothing may be moved onto a standing stone or a capstone.
+    The one exception is a capstone moving alone on the last step of a move, which flattens a standing stone of either color.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by building a <i>road</i>: a line of squares topped by your flat stones or capstone, connected orthogonally, joining opposite edges of the board.
+    Standing stones are not part of a road.
+    If a move makes a road for both players, the player who moved wins.
+  </p>
+  <p>
+    The game also ends when either player has placed their last piece, or when the board is full.
+    Then the player with more flat stones on top of stacks wins, and a tie is a draw.
+    Black may be given a <i>komi</i>, a number of flat stones added to Black's count.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

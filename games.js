@@ -610,6 +610,16 @@ export const games = [
     path: "games/tumbleweed/",
     module: "games/tumbleweed/game.js",
   },
+  {
+    id: "tak",
+    other: true,
+    title: "Tak",
+    by: "James Ernest and Patrick Rothfuss",
+    board: "5×5 square grid (3×3 to 8×8)",
+    blurb: "Place a flat stone, a standing stone or your capstone, or move a stack you top by carrying pieces in a line and dropping some on each square. You win by joining opposite edges with your flat stones, or by having more flat stones on top when the pieces run out or the board fills.",
+    path: "games/tak/",
+    module: "games/tak/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
