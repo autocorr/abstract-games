@@ -2,7 +2,7 @@
 // stones than your opponent's. Pure: no DOM.
 //
 // The board is a triangle of hexagons (common/board/hex.js). A neutral pawn
-// always stands on a stone.
+// always stands on a stone; it is drawn as a ring inset in that stone.
 //
 // Opening: Black places a black stone on any cell, with the pawn on it. With
 // the swap (pie) rule (common/swap.js) White then either takes the opening
@@ -23,31 +23,11 @@
 import { triangleBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
-import { svgImage } from "../../common/pieces/svg-image.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const SIZES = [7, 10, 13];
-
-// The pawn, as in the published game: yellow, standing on its stone.
-const PAWN_IMAGE = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<g fill="#ffd23f" stroke="#7a5200" stroke-width="4" stroke-linejoin="round">
-<path d="M26 84 C26 74 34 70 40 68 C42 58 40 50 36 46 L64 46 C60 50 58 58 60 68 C66 70 74 74 74 84 Z"/>
-<ellipse cx="50" cy="46" rx="17" ry="5"/>
-<circle cx="50" cy="28" r="15"/>
-</g>
-<ellipse cx="45" cy="23" rx="5" ry="4" fill="#fff6c8"/>
-</svg>`);
-
-// Hexes shaded by ring, darkest at the edge, as on the book's board.
-const EDGE = [0x5f, 0xbc, 0xd3], CENTER = [0xd7, 0xee, 0xf4];
-const hex2 = (v) => Math.round(v).toString(16).padStart(2, "0");
-function ringFill(cell, n) {
-  const rings = Math.floor((n - 1) / 3);   // the ring of the center cell(s)
-  const t = rings ? Math.min(...cell.coord.d) / rings : 0;
-  return "#" + EDGE.map((e, k) => hex2(e + (CENTER[k] - e) * t)).join("");
-}
 
 function buildBoard({ size }) {
   const board = triangleBoard(size);
@@ -156,9 +136,6 @@ export default withSwap({
   options: {
     size: { label: "Board side", choices: SIZES, default: 10 },
   },
-  colorSchemes: {
-    sea: { name: "Sea", cellFill: (cell) => ringFill(cell, cell.coord.d.reduce((a, b) => a + b) + 1) },
-  },
 
   createBoard: cachedBoards((o) => `${o.size}`, buildBoard),
   initialState(board) {
@@ -193,18 +170,11 @@ export default withSwap({
   // there (it lost every game of a match against plain UCT).
   playout,
 
-  // The stones, and the pawn on its stone.
-  piecesOf(s) {
+  // The pawn as a ring inset in its stone, in the contrasting color, and
+  // where it can go next; at the end, the cells that score.
+  markers(s) {
     const out = [];
-    for (let id = 0; id < s.cells.length; id++) if (s.cells[id]) out.push({ id, player: s.cells[id] });
-    if (s.pawn >= 0) out.push({ id: s.pawn, player: null, fill: "none", image: PAWN_IMAGE, imageSize: [0.8, 0.8] });
-    return out;
-  },
-  // A ring on the stone the pawn last left, and where it can go next; at the end,
-  // the cells that score.
-  markers(s, move, info) {
-    const out = [];
-    if (info && info.from >= 0) out.push({ id: info.from, kind: "ring" });
+    if (s.pawn >= 0) out.push({ id: s.pawn, kind: "ring" });
     if (s.winner) {
       for (const id of [s.pawn, ...s.board.neighbours[s.pawn]]) out.push({ id, kind: "tint", color: "rgba(255, 210, 63, 0.45)" });
     } else if (s.pawn >= 0) {
@@ -228,4 +198,4 @@ export default withSwap({
   },
 });
 
-export const internals = { scores, trapped, ringFill };
+export const internals = { scores, trapped };
