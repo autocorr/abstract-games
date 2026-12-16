@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Joust</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Similar to <i>Ataxx</i>, <i>Joust</i> originally debuted as a computer game.
+    The author is unknown, but it dates back to at least the Amiga Public Domain (“PD”) disk series of games from around 1990.
+    <i>Joust</i> is a very simple, quick game that is fun to play when you need a break from heavier games.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×8 or 9×9 board, chosen in Setup.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white knight (“White”) and the second player takes the black knight (“Black”).
+    White begins by placing their knight on a square of their choosing on their nearest row.
+    Black then places their knight on a square of their choosing on <i>their</i> nearest row, provided it is not (<b>1</b>) directly opposite White's knight or (<b>2</b>) the square White's knight would occupy if the board were rotated half-way around.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move your knight to a vacant square and leave a stone on the square your knight vacates.
+    The knight leaps like an “L” by first moving two squares up, down, left, or right and then one square to either side.
+    The knight may jump over any obstacle, but may <b>not</b> land on a stone or the opponent's knight.
+  </p>
+  <p>
+    <b>Catapult:</b> With this option on in Setup, instead of leaving a stone on the vacated square, after you move place the stone on a vacant square a knight's move away from where you land.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if at the start of your opponent's turn they cannot jump to a vacant square.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
