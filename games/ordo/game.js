@@ -22,9 +22,10 @@
 // forward move after a sideways one) or "choose" (removing a tied part);
 // s.after is the phase that follows a choice ("forward" or "end").
 
+import { alphaBeta } from "../../common/ai/alphabeta.js";
 import {
   WHITE, BLACK, PLAYERS, SIZE, other, rowOf, FORWARD, GOAL, forwardDirs, SIDEWAYS,
-  createBoard, colorSchemes, initialCells, groups, candidateMoves, keepsGroup, shift, moveDir,
+  createBoard, colorSchemes, initialCells, groups, eachMove, candidateMoves, groupTest, easyStep, shift, moveDir,
   onGoal, count, advance, cellMoveText, moveTints, pieceSummary,
 } from "../../common/ordo.js";
 
@@ -46,17 +47,14 @@ function forwardOnly(player) {
 
 // The forward moves of `player` that keep their pieces one group.
 function forwardMoves(cells, player) {
-  const scratch = cells.slice();
-  return candidateMoves(cells, player, forwardOnly(player)).filter((m) => keepsGroup(cells, player, m, scratch));
+  return candidateMoves(cells, player, forwardOnly(player)).filter(groupTest(cells, player));
 }
 
-// Whether `player` has a forward move that keeps their pieces one group.
+// Whether `player`, whose pieces are one group, has a forward move that
+// keeps them so.
 function anyForward(cells, player) {
-  const scratch = cells.slice();
-  for (const m of candidateMoves(cells, player, forwardOnly(player))) {
-    if (keepsGroup(cells, player, m, scratch)) return true;
-  }
-  return false;
+  return easyStep(cells, player, forwardDirs(player)) ||
+    eachMove(cells, player, forwardOnly(player), groupTest(cells, player));
 }
 
 // The moves that may start `player`'s turn: forward moves, and sideways
@@ -65,16 +63,40 @@ function anyForward(cells, player) {
 // remove are left on the board for the check: removing enemy pieces
 // never takes a forward move away.
 function turnMoves(cells, player) {
-  const scratch = cells.slice(), after = cells.slice();
+  const keeps = groupTest(cells, player), after = cells.slice();
   const q = other(player), enemies = count(cells, q);
   return candidateMoves(cells, player, allDirs(player)).filter((m) => {
-    if (!keepsGroup(cells, player, m, scratch)) return false;
+    if (!keeps(m)) return false;
     if (isForward(m)) return true;
     after.set(cells);
     const captured = shift(after, player, m);
     if (captured >= 0 && enemies === 1) return true;
     return anyForward(after, player);
   });
+}
+
+// Whether `player` can start a turn: a forward move, or failing that a
+// sideways move that a forward move can follow.
+function canMove(cells, player) {
+  if (anyForward(cells, player)) return true;
+  const keeps = groupTest(cells, player), after = cells.slice();
+  const enemies = count(cells, other(player));
+  const sideways = { single: SIDEWAYS, rowOrdo: SIDEWAYS, colOrdo: SIDEWAYS };
+  return eachMove(cells, player, sideways, (m) => {
+    if (!keeps(m)) return false;
+    after.set(cells);
+    if (shift(after, player, m) >= 0 && enemies === 1) return true;
+    return anyForward(after, player);
+  });
+}
+
+// The legal moves, listed when first asked for (most positions in a
+// search are only evaluated).
+function movesOf(s) {
+  if (s.moves === null) {
+    s.moves = s.phase === "forward" ? forwardMoves(s.cells, s.turn) : turnMoves(s.cells, s.turn);
+  }
+  return s.moves;
 }
 
 // The choice moves: [id] for each piece of each tied part.
@@ -102,14 +124,14 @@ function cutOff(s, q) {
 function proceed(s, phase, mover) {
   if (phase === "forward") {
     s.phase = "forward";
-    s.moves = forwardMoves(s.cells, mover);
-    if (s.moves.length) return;
+    s.moves = null;
+    if (anyForward(s.cells, mover)) return;
   }
   const p = other(mover);
   s.turn = p;
   s.phase = "turn";
-  s.moves = turnMoves(s.cells, p);
-  if (!s.moves.length) finish(s, mover, "stuck");
+  s.moves = null;
+  if (!canMove(s.cells, p)) finish(s, mover, "stuck");
 }
 
 function finish(s, winner, reason) {
@@ -188,7 +210,7 @@ const game = {
       phase: "turn",      // see the header
       after: null,
       choice: null,       // the tied parts the mover chooses among
-      moves: turnMoves(cells, WHITE),   // the legal moves for the player to move
+      moves: null,        // the legal moves for the player to move, once listed
       turnMoves: [],      // the moves of this turn so far, or of the last turn
       removed: [],        // the squares cut off this turn (or the last)
       winner: null,       // null while on, else the winner
@@ -205,7 +227,7 @@ const game = {
   },
 
   legalMoves(s) {
-    return s.moves;
+    return movesOf(s);
   },
 
   applyMove(s, move) {
@@ -255,18 +277,22 @@ const game = {
     }[s.reason]].filter(Boolean);
   },
 
-  // Alpha-beta on pieces and advance; captures are searched on in the
-  // quiescence search. Of an ordo move's two orders, the second is
-  // searched last, where its twin's entry in the table answers it.
+  // Alpha-beta over the moves without the second order of each ordo move.
+  aiMove(s, { timeMs, iterations, rng }) {
+    return alphaBeta(searched, s, { timeMs, maxNodes: iterations * 100, rng });
+  },
+
+  // Alpha-beta on pieces and advance (through aiMove, without the second
+  // order of each ordo move). No quiescence search: long slides make
+  // chains of captures too many to follow.
   alphaBeta: {
     evaluate,
     key: positionKey,
-    noisy: (s, move) => move.length === 2 && s.cells[move[1]] !== 0,
+    noisy: () => false,
     order(s, move) {
       const p = s.turn;
       if (move.length === 1) return 0;
       if (move.length === 3) {
-        if (move[0] > move[1]) return -100;
         return (rowOf(move[2]) - rowOf(move[0])) * FORWARD[p];
       }
       const [from, to] = move;
@@ -275,6 +301,13 @@ const game = {
       return (rowOf(to) - rowOf(from)) * FORWARD[p];
     },
   },
+};
+
+// The game as the AI searches it: each ordo move in one order only.
+const searched = {
+  ...game,
+  aiMove: undefined,
+  legalMoves: (s) => movesOf(s).filter((m) => m.length !== 3 || m[0] < m[1]),
 };
 
 export default game;

@@ -11,9 +11,9 @@ const { WHITE, BLACK, turnMoves } = internals;
 const sq = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const name = (s, id) => s.board.cells[id].tags.name;
 const move = (s, ...names) => names.map((n) => sq(s, n));
-const has = (s, m) => s.moves.some((x) => moveKey(x) === moveKey(m));
+const has = (s, m) => game.legalMoves(s).some((x) => moveKey(x) === moveKey(m));
 // The squares the single piece on `from` can move to.
-const targets = (s, from) => s.moves.filter((m) => m.length === 2 && m[0] === sq(s, from)).map((m) => name(s, m[1])).sort();
+const targets = (s, from) => game.legalMoves(s).filter((m) => m.length === 2 && m[0] === sq(s, from)).map((m) => name(s, m[1])).sort();
 const text = (s, m) => describeMove(game, s, m, game.applyMove(game.clone(s), m));
 const at = (s, n) => s.cells[sq(s, n)];
 
@@ -34,7 +34,7 @@ test("10x8 board, 20 pieces a side; White moves first", () => {
   assert.equal(s.cells.filter((v) => v === WHITE).length, 20);
   assert.equal(s.cells.filter((v) => v === BLACK).length, 20);
   assert.equal(game.toMove(s), WHITE);
-  assert.ok(s.moves.length > 0);
+  assert.ok(game.legalMoves(s).length > 0);
 });
 
 test("the rule sheet's figure 6: the marked piece has four moves", () => {
@@ -67,7 +67,7 @@ test("figure 12: a sideways move is followed by a forward move in the same turn"
   game.applyMove(s, move(s, "d3", "c3"));
   assert.equal(game.toMove(s), WHITE);
   assert.equal(s.phase, "forward");
-  assert.ok(s.moves.length && s.moves.every((m) => m.length !== 2 || Math.abs(m[1] - m[0]) >= 9), "forward only");
+  assert.ok(game.legalMoves(s).length && game.legalMoves(s).every((m) => m.length !== 2 || Math.abs(m[1] - m[0]) >= 9), "forward only");
   game.applyMove(s, move(s, "b2", "b4"));
   assert.equal(game.toMove(s), BLACK);
 });
@@ -87,7 +87,7 @@ test("parts tied for largest: the capturer chooses which to remove", () => {
   game.applyMove(s, move(s, "e3", "e5"));
   assert.equal(s.phase, "choose");
   assert.equal(game.toMove(s), WHITE);
-  assert.deepEqual(s.moves.map((m) => name(s, m[0])).sort(), ["c4", "d4", "f5", "g5"]);
+  assert.deepEqual(game.legalMoves(s).map((m) => name(s, m[0])).sort(), ["c4", "d4", "f5", "g5"]);
   assert.equal(text(s, move(s, "f5")), "removes f5, g5");
   game.applyMove(s, move(s, "f5"));
   assert.deepEqual(["c4", "d4", "f5", "g5"].map((n) => at(s, n)), [BLACK, BLACK, 0, 0]);
@@ -109,7 +109,7 @@ test("no move may split your own group, nor go backward", () => {
   const s = position({ white: ["c2", "d3", "e4"], black: ["h8"] });
   assert.deepEqual(targets(s, "d3"), []);
   const row = (id) => +name(s, id).slice(1);
-  assert.ok(s.moves.every((m) => row(m[m.length - 1]) >= row(m[0])));
+  assert.ok(game.legalMoves(s).every((m) => row(m[m.length - 1]) >= row(m[0])));
 });
 
 test("the AI takes a win on the far row", () => {
