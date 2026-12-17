@@ -715,7 +715,7 @@ export const games = [
     title: "Ordo",
     by: "Dieter Stein",
     board: "10×8 square grid",
-    blurb: "Keep all your pieces in one group while you race to the far row, moving a single piece any distance or a straight line of pieces together. A sideways move must be followed by a forward one, and a capture that splits the enemy removes all but their largest group.",
+    blurb: "Keep all your pieces in one group while you race to the far row. A sideways move must be followed by a forward one, and a capture that splits the enemy removes all but its largest group.",
     path: "games/ordo/",
     module: "games/ordo/game.js",
   },
