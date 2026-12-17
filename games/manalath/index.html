@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manalath</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein and Néstor Romeral Andrés published <i>Manalath</i> in 2012.
+    Either player may place a stone of either color.
+    You aim for a group of five of your color, but a group of four loses, so every stone you place can help or hurt either side.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons, five on a side.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white stones (“White”) and the second player takes the black stones (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of <i>either</i> color on an empty hexagon.
+  </p>
+  <p>
+    <b>Groups:</b> A group is a set of connected stones of one color.
+    A group of four is a <i>quart</i>, and a group of five is a <i>quint</i>.
+    You may not make a group of more than five stones.
+  </p>
+  <p>
+    To place your own color, tap a hexagon.
+    To place your opponent’s color, tap their pocket below the board, then a hexagon.
+  </p>
+  <p>
+    <b>Pass:</b> If you cannot place a stone, you must pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    <b>Only your own color counts, and only at the end of your own turn.</b>
+    You win if you end your turn with a quint of your color, and you lose if you end it with a quart of your color.
+  </p>
+  <p>
+    Whichever of the two came about first decides.
+    If your opponent gives you a quint, you win after your turn.
+    If they give you a quart, you lose after your turn unless you grow it into a quint.
+  </p>
+  <p>
+    The game is a draw if both players pass in a row.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
