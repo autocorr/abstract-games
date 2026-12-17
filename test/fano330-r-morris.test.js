@@ -96,6 +96,18 @@ test("you lose if you cannot move", () => {
   assert.match(game.outcomeLines(s)[0], /Black cannot move/);
 });
 
+test("the rulebook's figure 2: placement can leave White with no move", () => {
+  // Black's last piece covers White's last uncovered one: White starts the
+  // movement phase with no piece on top.
+  const s = position({ 6: [WC, BC], 4: [WT, BC], 1: [WT, BT], 7: [WC] }, BLACK);
+  s.hand[BT] = 1;
+  assert.equal(sameLine(s), -1);
+  game.applyMove(s, [slotOf(BT), sp(7)]);
+  assert.equal(sameLine(s), -1);
+  assert.deepEqual(game.legalMoves(s), []);
+  assert.deepEqual(game.outcome(s), { winner: BLACK });
+});
+
 test("a position repeated is a draw", () => {
   const s = position({ 1: [WT], 2: [BT], 3: [WT, WC], 4: [WC, BC], 5: [BC], 6: [BT] }, BLACK);
   s.seen.add(positionKey(s));

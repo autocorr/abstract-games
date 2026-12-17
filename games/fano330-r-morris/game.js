@@ -1,4 +1,4 @@
-// Fano330-R-Morris (Masahiro Nakajima, 2016): a ruthless game on the Fano
+// Fano330-R-Morris (Masahiro Nakajima, 2015): a ruthless game on the Fano
 // plane, which you can lose on your own turn but never win. Pure: no DOM.
 //
 // The board is the Fano plane drawn as a triangle: seven spaces, numbered as
@@ -6,7 +6,7 @@
 // three medians and the inscribed circle):
 //   {1,2,4} (the circle), {5,2,3}, {3,4,6}, {6,1,5}, {2,7,6}, {4,7,5}, {1,7,3}.
 // Corners 3, 5 and 6; side midpoints 2, 4 and 1 (on the circle); 7 at the
-// centre. Each straight line is listed end, middle, end, and a space is
+// centre, laid out as in the rulebook's figure 1. Each straight line is listed end, middle, end, and a space is
 // adjacent to the next one along a line: the three on the circle are all
 // adjacent to each other.
 //
@@ -68,10 +68,10 @@ const LABEL_OUT = 0.62;   // a space number's distance from the space
 const deg = (a) => (a * Math.PI) / 180;
 const polar = (r, a) => [r * Math.cos(deg(a)), -r * Math.sin(deg(a))];
 
-// Space centres by published number: corners 6 (top), 5 (lower left),
-// 3 (lower right); midpoints 1 (left side), 4 (right side), 2 (bottom).
-const CORNER = { 6: 90, 5: 210, 3: 330 };
-const MIDPOINT = { 4: 30, 1: 150, 2: 270 };
+// Space centres by published number: corners 6 (top), 3 (lower left),
+// 5 (lower right); midpoints 4 (left side), 1 (right side), 2 (bottom).
+const CORNER = { 6: 90, 3: 210, 5: 330 };
+const MIDPOINT = { 1: 30, 4: 150, 2: 270 };
 function spaceCentre(n) {
   if (n === 7) return [0, 0];
   return CORNER[n] !== undefined ? polar(R, CORNER[n]) : polar(R / 2, MIDPOINT[n]);
