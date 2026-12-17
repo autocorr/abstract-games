@@ -699,6 +699,16 @@ export const games = [
     path: "games/super-halma/",
     module: "games/super-halma/game.js",
   },
+  {
+    id: "ayu",
+    other: true,
+    title: "Ayu",
+    by: "Luis Bolaños Mures",
+    board: "Square grid of points",
+    blurb: "Move a stone to an empty point beside its group, bringing the group closer to your nearest other group. You win when you cannot move.",
+    path: "games/ayu/",
+    module: "games/ayu/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
