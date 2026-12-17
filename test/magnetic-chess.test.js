@@ -155,3 +155,20 @@ test("the inventors' sample game 1 reaches its published final position", () => 
     e1: "wK", g1: "bQ",
   });
 });
+
+test("the inventors' sample game 2 reaches its published final position", () => {
+  const s = newGame(game, {});
+  // As published, but for "exd=Q", written out as exd1=Q.
+  playSan(s, "Nf3 Nf6 Nc3 e5 Bxc4 Ng4 Qxg4 h5 exf5 gxh4 Qg6 Ke7 Qf7 Kd6 Nb5 Kc6 Qd5 Kd7 Qe6 Kc6 Bd5 Kxb5 " +
+    "a4 Ka6 g2 Qe7 Bc4 Ka7 Qxe7 Bxe7 Rg1=Q exd1=Q Kxd1 Rxg8 Bxg8 Bh4 Rg4 Bg3 Rg7 Kb8 c3 Bxf5=Q");
+  assert.deepEqual(pieces(s), {
+    a8: "bR", b8: "bK", f8: "bN", g8: "wB",
+    g7: "wR",
+    b6: "bP", d6: "bP",
+    a5: "bP", f5: "bB",
+    a4: "wP", b4: "bP", c4: "bB",
+    c3: "wP", h3: "wP",
+    d2: "wP",
+    a1: "wR", b1: "wP", c1: "wB", d1: "wK", f1: "bQ",
+  });
+});
