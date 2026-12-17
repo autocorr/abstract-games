@@ -479,6 +479,16 @@ export const games = [
     module: "games/starweb/game.js",
   },
   {
+    id: "havannah",
+    other: true,
+    title: "Havannah",
+    by: "Christian Freeling",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stone each turn. You win with a ring round any cell, a bridge between two corners, or a fork joining three sides.",
+    path: "games/havannah/",
+    module: "games/havannah/game.js",
+  },
+  {
     id: "yavalath",
     other: true,
     title: "Yavalath",
