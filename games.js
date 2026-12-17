@@ -579,6 +579,16 @@ export const games = [
     module: "games/bug/game.js",
   },
   {
+    id: "fano330-r-morris",
+    other: true,
+    title: "Fano330-R-Morris",
+    by: "Masahiro Nakajima",
+    board: "Fano plane",
+    blurb: "Place, then move, your two circles and two triangles on the seven spaces of the Fano plane, stacking two pieces at most. You lose if your turn ends with three top pieces of one color or one shape on a line, whoever owns them.",
+    path: "games/fano330-r-morris/",
+    module: "games/fano330-r-morris/game.js",
+  },
+  {
     id: "oware",
     other: true,
     title: "Oware",

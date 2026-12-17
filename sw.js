@@ -165,6 +165,8 @@ const FILES = [
   "games/enso/index.html",
   "games/epaminondas/game.js",
   "games/epaminondas/index.html",
+  "games/fano330-r-morris/game.js",
+  "games/fano330-r-morris/index.html",
   "games/filament/boards.js",
   "games/filament/game.js",
   "games/filament/index.html",
