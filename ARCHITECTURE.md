@@ -81,6 +81,8 @@ common/
     cairo.js                Cairo pentagonal tiling patches; cairoCentres(r) to cut them
     honeycomb.js            Go-style points on the corners of hexagons (Projection, Rosette):
                             honeycombBoard(hexes), hexHexCentres(side)
+    pockets.js              pocketSpecs(): two pockets below a board, a shared supply of stones
+                            of two colors to place from (Odd, Twin Flames)
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
   chess/                    chess-like games, generic over piece movement (see "Chess variants")
     movement.js             movement atoms (leap, ride, cannon), standard movements, compiled tables

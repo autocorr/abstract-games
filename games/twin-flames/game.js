@@ -30,6 +30,7 @@
 
 import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
 import { makeBoard, attachGrid, gridName } from "../../common/board/graph.js";
+import { pocketSpecs, POCKET_FILL } from "../../common/board/pockets.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { analyzeGroups } from "../../common/largest-groups.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
@@ -47,10 +48,6 @@ const BLOCK = "block:";
 const OWN_BIAS = 0.7;   // playouts: chance a stone is the placer's own color
 
 const BLOCKER_FILL = "#8b7cf6";
-const POCKET_FILL = "#d9d9d9";
-const POCKET = 1.7;        // each pocket's width and height, in cell units
-const POCKET_GAP = 0.35;   // between the board's bottom row and the pockets
-const POCKET_ROUND = 0.2;  // the radius of the grey area's corners
 
 // A six-pointed star, the blocker.
 const STAR = (() => {
@@ -63,13 +60,6 @@ const STAR = (() => {
 })();
 
 // ---- board ---------------------------------------------------------------
-
-// A quarter circle of `steps` points from angle a0 to a1 (degrees) round
-// (cx, cy).
-const arc = (cx, cy, a0, a1, steps = 5) => Array.from({ length: steps + 1 }, (_, i) => {
-  const a = (Math.PI / 180) * (a0 + ((a1 - a0) * i) / steps);
-  return [cx + POCKET_ROUND * Math.cos(a), cy + POCKET_ROUND * Math.sin(a)];
-});
 
 // The cells of a hex-hex board of side n in rows r = -(n-2) .. n-2, row r
 // holding 2n - 2 - |r| cells centred on one column line; then the two
@@ -93,22 +83,7 @@ function buildBoard(n, rotate = 0) {
   const play = makeBoard(specs);
   for (let id = 0; id < playing; id++) specs[id].tags.interior = play.neighbours[id].length === 6;
 
-  const xs = specs.flatMap((c) => c.poly.map(([px]) => px));
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const top = Math.max(...specs.flatMap((c) => c.poly.map(([, py]) => py))) + POCKET_GAP;
-  const bottom = top + POCKET, y = top + POCKET / 2, R = POCKET_ROUND;
-  for (const color of [BLACK, WHITE]) {
-    const side = color === BLACK ? -1 : 1;   // the half's outer edge
-    const outer = cx + side * POCKET;
-    const corners = side < 0
-      ? [...arc(outer + R, top + R, 270, 180), ...arc(outer + R, bottom - R, 180, 90)]
-      : [...arc(outer - R, bottom - R, 90, 0), ...arc(outer - R, top + R, 0, -90)];
-    const poly = side < 0 ? [[cx, top], ...corners, [cx, bottom]] : [[cx, bottom], ...corners, [cx, top]];
-    specs.push({
-      x: cx + (side * POCKET) / 2, y, poly, coord: { q: 100, r: 100 + color },
-      tags: { name: `${colorName(color)} stones`, pocket: color, seamless: true },
-    });
-  }
+  specs.push(...pocketSpecs(specs, [BLACK, WHITE].map((color) => ({ color, name: `${colorName(color)} stones` }))));
   const board = makeBoard(specs, { neighbours: [...play.neighbours, [], []] });
   board.playing = playing;
   board.n = n;
