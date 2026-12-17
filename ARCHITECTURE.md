@@ -106,7 +106,7 @@ common/
     dom.js                  h(), svgEl(), collapsible sections with remembered open state
                             (rememberOpen() for any <details>), readStored() / writeStored()
     page.js                 gamePage(): the game page's frame (head, board column, gutter, Setup
-                            with Theme, Rules), the room the board has, resize listeners;
+                            if any, Rules), the room the board has, resize listeners;
                             used by the shell and the solitaire pages
     settings.js             saved Setup settings (localStorage) and the URL hash
     setup.js                the Setup section (players, AI time, options, colours); segmented
@@ -508,7 +508,7 @@ state gains `swapClosed`.
                           reviewing, a strip with "Back to latest"
     details Log           (open by default)
     details Setup         human or AI per player, AI think time, the game's options
-                          and colour schemes, Theme (open on wide screens)
+                          and colour schemes (open on wide screens)
     details Rules         the page's <template id="rules">, after the blurb
 ```
 
@@ -582,8 +582,8 @@ after it; plies of no player get an unnumbered line.
 `base.css` has dark and light palettes in the same variables, chosen by
 `prefers-color-scheme`. The Theme setting (Auto / Light / Dark, saved
 site-wide by `theme.js`) overrides it with `data-theme` on `<html>`, and
-`theme-init.js` applies a saved choice before first paint. The landing page
-has the same control. Board colours belong to the games and do not change
+`theme-init.js` applies a saved choice before first paint. The control is on
+the landing page only; game pages follow it. Board colours belong to the games and do not change
 with the theme, though the dark theme dims boards slightly; a colour scheme
 may give `dark` overrides, which the page uses while the theme is dark (the
 board redraws when it changes). Text is set in

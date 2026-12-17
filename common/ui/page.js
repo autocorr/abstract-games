@@ -9,15 +9,13 @@
 //         header.page-head      link back to the games, title, the registry blurb
 //         turn card             the page's own
 //         ...sections           e.g. the shell's Log
-//         details Setup         the page's rows, then Theme (open on wide screens)
+//         details Setup         the page's rows, if any (open on wide screens)
 //         details Rules         the blurb and the page's <template id="rules">
 //
 // On one-column layouts the gutter's children flow under the board, and the
 // head moves above it (base.css).
 
 import { h, section } from "./dom.js";
-import { choiceRow } from "./setup.js";
-import { THEMES, loadTheme, setTheme } from "../theme.js";
 import { games } from "../../games.js";
 
 // Two columns (board left, gutter right) on landscape screens and wide
@@ -48,7 +46,7 @@ function viewportHeight() {
 
 // Builds the frame and appends it (and `after`, e.g. a layer for dragged
 // cards) to root. `board`: the board column's children. `setup`: the Setup
-// section's content, or `setupRows`: rows to which Theme is added. Returns
+// section's content, or `setupRows`: its rows (no rows, no section). Returns
 // { ui: { head, boardCol, gutter, page, setup, rules }, wideQuery, room,
 // onResize }:
 //   room(wrap, { reserve, frameless }): the room for `wrap` (the board's
@@ -70,8 +68,8 @@ export function gamePage({
     h("h1", { class: "title" }, title),
     blurb ? h("p", { class: "blurb" }, blurb) : null);
   ui.boardCol = h("main", { class: "board-col" }, board);
-  const setupNode = setup ?? h("div", { class: "setup" }, setupRows, choiceRow("Theme", THEMES, loadTheme(), setTheme).node);
-  ui.setup = section("setup", "Setup", setupNode, { open: wideQuery.matches });
+  const setupNode = setup ?? (setupRows.length ? h("div", { class: "setup" }, setupRows) : null);
+  ui.setup = setupNode ? section("setup", "Setup", setupNode, { open: wideQuery.matches }) : null;
   const rulesTemplate = document.getElementById("rules");
   ui.rules = rulesTemplate || blurb
     ? section("rules", "Rules", [

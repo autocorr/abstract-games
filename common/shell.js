@@ -8,10 +8,10 @@ import { fillsRectangle } from "./board/graph.js";
 import { AIPlayer } from "./ai/player.js";
 import { renderChance } from "./chance-view.js";
 import { h, svgEl, escapeHtml, section } from "./ui/dom.js";
-import { buildSetup, choiceRow } from "./ui/setup.js";
+import { buildSetup } from "./ui/setup.js";
 import { gamePage, px } from "./ui/page.js";
 import { loadSettings, saveSettings, readHash, writeHash } from "./ui/settings.js";
-import { THEMES, loadTheme, setTheme, onThemeChange, themedScheme } from "./theme.js";
+import { onThemeChange, themedScheme } from "./theme.js";
 import { createLogView } from "./ui/move-list.js";
 import { playAndDescribe, logEntries, groupTurns, moveLabel, stepCursor } from "./log.js";
 import { timeline, isLive, jump, play, undoTarget } from "./timeline.js";
@@ -109,7 +109,6 @@ export function mount(game, { root = document.body } = {}) {
     onDecor(v) { settings.decor = v; persist(); showBoard(renderer.rotation); render(); },
     onConfirm(v) { settings.confirm = v; persist(); pending = null; render(); },
     onAid(v) { settings.aid = v; persist(); render(); },
-    extraRows: [choiceRow("Theme", THEMES, loadTheme(), setTheme).node],
   });
   ui.optionControls = setup.optionControls;
   ui.log = createLogView({
