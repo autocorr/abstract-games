@@ -42,7 +42,10 @@ const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const SIZES = [6, 8, 10];
 const SQRT3 = Math.sqrt(3);
 const LETTERS = "abcdefghijklmnopqrs";
-const WIN_DOT = "#e0262b";      // on the stones that make the win
+// Dots on the stones that make the win, a color for each way to win, from
+// the Okabe-Ito palette (told apart with any color vision): vermillion,
+// sky blue and bluish green.
+const WIN_DOT = { ring: "#D55E00", bridge: "#56B4E9", fork: "#009E73" };
 const HOW = { ring: "a ring", bridge: "a bridge", fork: "a fork" };
 
 const other = (p) => 3 - p;
@@ -438,7 +441,7 @@ export default withSwap({
   },
 
   markers(s) {
-    const out = winningStones(s).map((id) => ({ id, kind: "dot", color: WIN_DOT }));
+    const out = winningStones(s).map((id) => ({ id, kind: "dot", color: WIN_DOT[s.how] }));
     if (s.last >= 0) out.push({ id: s.last, kind: "ring" });
     return out;
   },
