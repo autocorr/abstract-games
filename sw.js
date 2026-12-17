@@ -159,6 +159,8 @@ const FILES = [
   "games/determinant/index.html",
   "games/duplex/game.js",
   "games/duplex/index.html",
+  "games/enso/game.js",
+  "games/enso/index.html",
   "games/epaminondas/game.js",
   "games/epaminondas/index.html",
   "games/filament/boards.js",

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enso</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein designed <i>Enso</i> in 2025, inspired by the circle Zen monks draw in a single brushstroke.
+    You aim to set one of your stones apart, ringed by empty squares, but what a stone may do depends on the stones beside it.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 6×6 board.
+    Each player has 16 stones, set out in two blocks at opposite corners as shown at the start of the game.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your stones any number of empty squares in a straight line, orthogonally or diagonally.
+    It may not jump over stones.
+    Here a stone’s <i>neighbors</i> are the stones on the eight squares around it, and they decide how it may move:
+  </p>
+  <p>
+    <b>Next to an enemy stone:</b> The stone <b>must capture</b>.
+    It ends its move on an enemy stone, which is removed from the board, as a queen captures in chess.
+  </p>
+  <p>
+    <b>Next to your own stones only:</b> The stone may not capture.
+    It must end next to an enemy stone, or next to no stone at all.
+    The square it left counts as empty.
+  </p>
+  <p>
+    <b>Next to no stone:</b> The stone cannot move.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if one of your stones has eight empty squares around it, so it stands alone away from the edge.
+    The darker squares show where this can happen.
+    Your opponent’s move can give you such a stone.
+    If a move gives both players one, the player who moved wins.
+    You lose if you cannot move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
