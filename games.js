@@ -729,6 +729,16 @@ export const games = [
     path: "games/ordo/",
     module: "games/ordo/game.js",
   },
+  {
+    id: "polar",
+    other: true,
+    title: "Polar",
+    by: "Dieter Stein",
+    board: "Square grid of points",
+    blurb: "Place stones of your color. Connected stones of both colors form a group, which may hold only one connected section of each color. In each group the larger section scores a triangular number of points.",
+    path: "games/polar/",
+    module: "games/polar/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
