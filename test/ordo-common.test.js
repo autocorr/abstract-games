@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   WHITE, BLACK, SIZE, at, initialCells, connected, groups, candidateMoves, keepsGroup,
-  ordoSquares, shift, forwardDirs, backwardDirs, SIDEWAYS, groupTest,
+  ordoSquares, shift, forwardDirs, backwardDirs, SIDEWAYS, groupTest, easyStep,
 } from "../common/ordo.js";
 
 const sq = (name) => at(name.charCodeAt(0) - 97, +name.slice(1) - 1);
@@ -58,4 +58,32 @@ test("groupTest agrees with keepsGroup, split groups included", () => {
       assert.equal(test(m), keepsGroup(cells, WHITE, m), m.join());
     }
   }
+});
+
+test("groupTest agrees with keepsGroup on connected groups too", () => {
+  let state = 11;
+  const rand = () => (state = (state * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const all = (p) => [...forwardDirs(p), ...SIDEWAYS, ...backwardDirs(p)];
+  let checked = 0;
+  for (let round = 0; round < 2000 && checked < 200; round++) {
+    // A random walk of pieces, so they are one group.
+    const cells = new Uint8Array(SIZE);
+    let c = 4, r = 3;
+    for (let i = 0; i < 18; i++) {
+      cells[at(c, r)] = WHITE;
+      c = Math.max(0, Math.min(9, c + Math.floor(rand() * 3) - 1));
+      r = Math.max(0, Math.min(7, r + Math.floor(rand() * 3) - 1));
+    }
+    for (let id = 0; id < SIZE; id++) if (!cells[id] && rand() < 0.15) cells[id] = BLACK;
+    if (!connected(cells, WHITE)) continue;
+    checked++;
+    const test = groupTest(cells, WHITE);
+    const dirs = { single: all(WHITE), rowOrdo: all(WHITE), colOrdo: all(WHITE) };
+    for (const m of candidateMoves(cells, WHITE, dirs)) assert.equal(test(m), keepsGroup(cells, WHITE, m), m.join());
+    // easyStep never claims a step that splits the group.
+    if (easyStep(cells, WHITE, forwardDirs(WHITE))) {
+      assert.ok(candidateMoves(cells, WHITE, { single: forwardDirs(WHITE), rowOrdo: [], colOrdo: [] }).some((m) => keepsGroup(cells, WHITE, m)));
+    }
+  }
+  assert.equal(checked, 200);
 });

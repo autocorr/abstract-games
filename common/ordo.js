@@ -227,14 +227,27 @@ export function keepsGroup(cells, player, move, scratch = cells.slice()) {
 // group, faster than keepsGroup() for many moves of one position. A single
 // piece's move from `from` to `to` (never one of the player's squares)
 // keeps one group exactly when `to` touches every group the player's
-// other pieces form without `from`; those groups are found once per
-// `from`. Ordo moves fall back to keepsGroup().
+// other pieces form without `from`. When the pieces are one group, that
+// is one group unless `from` is a cut vertex (found once, by a depth-first
+// search); otherwise the groups are found once per `from`. Ordo moves fall
+// back to keepsGroup().
 export function groupTest(cells, player) {
   const scratch = cells.slice();
+  const cut = cutVertices(cells, player);   // null if not one group
   const labels = new Map();   // from -> { label: Uint8Array (group 1.. per square), n }
   return (move) => {
     if (move.length !== 2) return keepsGroup(cells, player, move, scratch);
     const [from, to] = move;
+    const base = to * 9;
+    if (cut && !cut[from]) {
+      // The others are one group (or none): `to` must touch one of them.
+      if (cut.total === 1) return true;
+      for (let i = 1, k = NB[base]; i <= k; i++) {
+        const nb = NB[base + i];
+        if (nb !== from && cells[nb] === player) return true;
+      }
+      return false;
+    }
     let entry = labels.get(from);
     if (!entry) {
       const label = new Uint8Array(SIZE);
@@ -255,13 +268,63 @@ export function groupTest(cells, player) {
     if (entry.n === 0) return true;
     if (entry.n > 8) return false;   // `to` touches at most 8 squares
     let mask = 0;
-    const base = to * 9;
     for (let i = 1, k = NB[base]; i <= k; i++) {
       const l = entry.label[NB[base + i]];
       if (l) mask |= 1 << (l - 1);
     }
     return mask === (1 << entry.n) - 1;
   };
+}
+
+// The cut vertices of `player`'s pieces, which are one group: a
+// Uint8Array, 1 on each piece whose removal splits the rest, with `total`
+// the number of pieces; null if the pieces are not one group.
+function cutVertices(cells, player) {
+  const order = new Int16Array(SIZE).fill(-1), low = new Int16Array(SIZE);
+  const cut = new Uint8Array(SIZE);
+  let start = -1, total = 0, time = 0;
+  for (let id = 0; id < SIZE; id++) if (cells[id] === player) { total++; if (start < 0) start = id; }
+  cut.total = total;
+  if (total <= 1) return cut;
+  const visit = (v, parent) => {
+    order[v] = low[v] = time++;
+    let children = 0;
+    for (let i = 1, k = NB[v * 9]; i <= k; i++) {
+      const w = NB[v * 9 + i];
+      if (cells[w] !== player || w === parent) continue;
+      if (order[w] >= 0) { if (order[w] < low[v]) low[v] = order[w]; continue; }
+      children++;
+      visit(w, v);
+      if (low[w] < low[v]) low[v] = low[w];
+      if (parent >= 0 && low[w] >= order[v]) cut[v] = 1;
+    }
+    if (parent < 0 && children > 1) cut[v] = 1;
+  };
+  visit(start, -1);
+  return time === total ? cut : null;
+}
+
+// Whether `player`, whose pieces are one group, has a one-square step in
+// `dirs` that keeps them one group because the new square touches every
+// piece the old one did: a quick test, false when unsure.
+export function easyStep(cells, player, dirs) {
+  for (let id = 0; id < SIZE; id++) {
+    if (cells[id] !== player) continue;
+    const c0 = colOf(id), r0 = rowOf(id);
+    for (const [dc, dr] of dirs) {
+      const c = c0 + dc, r = r0 + dr;
+      if (!inside(c, r)) continue;
+      const to = at(c, r);
+      if (cells[to] === player) continue;
+      let ok = true;
+      for (let i = 1, k = NB[id * 9]; i <= k && ok; i++) {
+        const nb = NB[id * 9 + i];
+        if (cells[nb] === player && Math.max(Math.abs(colOf(nb) - c), Math.abs(rowOf(nb) - r)) > 1) ok = false;
+      }
+      if (ok) return true;
+    }
+  }
+  return false;
 }
 
 // Whether `player` has a piece on their goal row.
