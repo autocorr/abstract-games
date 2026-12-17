@@ -16,9 +16,9 @@
 //     must be empty or its own (a line moving along itself); it never
 //     captures. Both orders of the ends are moves, so either may be picked
 //     first.
-// candidateMoves() lists them for the directions a game allows; whether a
-// move keeps the mover's pieces one group is for the game to check
-// (keepsGroup()).
+// eachMove() and candidateMoves() give them for the directions a game
+// allows; whether a move keeps the mover's pieces one group is for the
+// game to check (groupTest(), keepsGroup()).
 
 import { squareBoard } from "./board/square.js";
 import { cachedBoards } from "./engine.js";
@@ -163,16 +163,17 @@ export function shift(cells, player, move) {
 
 // The moves of `player` in the given directions, regardless of groups:
 // single pieces in `single`, ordos along a row in `rowOrdo`, ordos along a
-// column in `colOrdo`. Pushed onto `out`, which is returned.
-export function candidateMoves(cells, player, { single, rowOrdo, colOrdo }, out = []) {
+// column in `colOrdo`. Each is passed to `visit`, and returning true from
+// it stops the walk (eachMove then returns true).
+export function eachMove(cells, player, { single, rowOrdo, colOrdo }, visit) {
   for (let id = 0; id < SIZE; id++) {
     if (cells[id] !== player) continue;
     const c0 = colOf(id), r0 = rowOf(id);
     for (const [dc, dr] of single) {
       for (let c = c0 + dc, r = r0 + dr; inside(c, r); c += dc, r += dr) {
         const t = at(c, r), v = cells[t];
-        if (v === 0) { out.push([id, t]); continue; }
-        if (v !== player) out.push([id, t]);
+        if (v === 0) { if (visit([id, t])) return true; continue; }
+        if (v !== player && visit([id, t])) return true;
         break;
       }
     }
@@ -181,7 +182,7 @@ export function candidateMoves(cells, player, { single, rowOrdo, colOrdo }, out 
   const ordos = (cs, rs, sc, sr, steps) => {
     for (let n = 2; ; n++) {
       const ec = cs + sc * (n - 1), er = rs + sr * (n - 1);
-      if (!inside(ec, er) || cells[at(ec, er)] !== player) return;
+      if (!inside(ec, er) || cells[at(ec, er)] !== player) return false;
       const a = at(cs, rs), b = at(ec, er);
       for (const [dc, dr] of steps) {
         for (let k = 1; ; k++) {
@@ -194,17 +195,23 @@ export function candidateMoves(cells, player, { single, rowOrdo, colOrdo }, out 
             free = own || cells[at(c, r)] === 0;
           }
           if (!free) break;
-          out.push([a, b, at(cs + dc * k, rs + dr * k)]);
-          out.push([b, a, at(ec + dc * k, er + dr * k)]);
+          if (visit([a, b, at(cs + dc * k, rs + dr * k)])) return true;
+          if (visit([b, a, at(ec + dc * k, er + dr * k)])) return true;
         }
       }
     }
   };
   for (let id = 0; id < SIZE; id++) {
     if (cells[id] !== player) continue;
-    if (rowOrdo.length) ordos(colOf(id), rowOf(id), 1, 0, rowOrdo);
-    if (colOrdo.length) ordos(colOf(id), rowOf(id), 0, 1, colOrdo);
+    if (rowOrdo.length && ordos(colOf(id), rowOf(id), 1, 0, rowOrdo)) return true;
+    if (colOrdo.length && ordos(colOf(id), rowOf(id), 0, 1, colOrdo)) return true;
   }
+  return false;
+}
+
+// The same moves as a list, pushed onto `out`.
+export function candidateMoves(cells, player, dirs, out = []) {
+  eachMove(cells, player, dirs, (m) => { out.push(m); });
   return out;
 }
 
@@ -214,6 +221,47 @@ export function keepsGroup(cells, player, move, scratch = cells.slice()) {
   scratch.set(cells);
   shift(scratch, player, move);
   return connected(scratch, player);
+}
+
+// A test of whether moves of `player` on `cells` leave their pieces one
+// group, faster than keepsGroup() for many moves of one position. A single
+// piece's move from `from` to `to` (never one of the player's squares)
+// keeps one group exactly when `to` touches every group the player's
+// other pieces form without `from`; those groups are found once per
+// `from`. Ordo moves fall back to keepsGroup().
+export function groupTest(cells, player) {
+  const scratch = cells.slice();
+  const labels = new Map();   // from -> { label: Uint8Array (group 1.. per square), n }
+  return (move) => {
+    if (move.length !== 2) return keepsGroup(cells, player, move, scratch);
+    const [from, to] = move;
+    let entry = labels.get(from);
+    if (!entry) {
+      const label = new Uint8Array(SIZE);
+      let n = 0;
+      cells[from] = 0;
+      epoch++;
+      for (let id = 0; id < SIZE; id++) {
+        if (cells[id] !== player || stamp[id] === epoch) continue;
+        const g = [];
+        fill(cells, player, id, g);
+        n++;
+        for (const x of g) label[x] = n;
+      }
+      cells[from] = player;
+      entry = { label, n };
+      labels.set(from, entry);
+    }
+    if (entry.n === 0) return true;
+    if (entry.n > 8) return false;   // `to` touches at most 8 squares
+    let mask = 0;
+    const base = to * 9;
+    for (let i = 1, k = NB[base]; i <= k; i++) {
+      const l = entry.label[NB[base + i]];
+      if (l) mask |= 1 << (l - 1);
+    }
+    return mask === (1 << entry.n) - 1;
+  };
 }
 
 // Whether `player` has a piece on their goal row.
