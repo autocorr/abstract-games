@@ -199,6 +199,8 @@ const FILES = [
   "games/harbor-lights/game.js",
   "games/harbor-lights/index.html",
   "games/harbor-lights/patterns.js",
+  "games/havannah/game.js",
+  "games/havannah/index.html",
   "games/hawalis/game.js",
   "games/hawalis/index.html",
   "games/hemisphere/game.js",
