@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starweb</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Starweb</i> is a connection game by Christian Freeling, the designer of <i>Havannah</i>.
+    Instead of racing to a single winning connection, you score for linking corners.
+    Each corner you add to a group is worth more than the last, so one large web can outscore many small ones.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a board of 217 hexagons, made of seven overlapping hexagons.
+    The 18 shaded hexagons are the <i>corners</i>.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on an empty hexagon, or pass.
+    Stones do not move and cannot be captured.
+  </p>
+  <p>
+    <b>Pass:</b> Once two stones are on the board, you may pass instead of placing a stone.
+    Passing does not stop you from placing a stone on a later turn.
+    The game ends when both players pass in a row, or when the board is full.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    <b>Groups:</b> A group is a set of connected stones of one color.
+    A group with stones on <i>n</i> corners scores 1 + 2 + … + <i>n</i> points: 1 point for one corner, 3 for two, 6 for three, 10 for four, and so on.
+    A group with no corner scores nothing.
+  </p>
+  <p>
+    Your score is the total of your groups' points.
+    You win if you have the higher score.
+    If the scores are tied, <b>the player who placed the second stone on the board wins</b>.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    After Black's first stone, White may swap instead of placing a stone: Black's stone becomes white, and Black moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
