@@ -298,6 +298,8 @@ const FILES = [
   "games/squava/index.html",
   "games/standard/game.js",
   "games/standard/index.html",
+  "games/starweb/game.js",
+  "games/starweb/index.html",
   "games/storisende/game.js",
   "games/storisende/index.html",
   "games/storisende/opening.js",

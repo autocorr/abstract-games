@@ -469,6 +469,16 @@ export const games = [
     module: "games/storisende/game.js",
   },
   {
+    id: "starweb",
+    other: true,
+    title: "Starweb",
+    by: "Christian Freeling",
+    board: "Seven overlapping hexagons of hexagons",
+    blurb: "Place a stone, or pass. A group on n of the 18 corners scores 1 + 2 + … + n points, and the higher total wins when both players pass in a row.",
+    path: "games/starweb/",
+    module: "games/starweb/game.js",
+  },
+  {
     id: "yavalath",
     other: true,
     title: "Yavalath",
