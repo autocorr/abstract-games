@@ -95,6 +95,8 @@ const FILES = [
   "games/avalanche-chess/index.html",
   "games/axon/game.js",
   "games/axon/index.html",
+  "games/ayu/game.js",
+  "games/ayu/index.html",
   "games/backgammon/ai.js",
   "games/backgammon/game.js",
   "games/backgammon/index.html",
