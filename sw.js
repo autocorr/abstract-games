@@ -238,6 +238,8 @@ const FILES = [
   "games/melting-king-chess/index.html",
   "games/meridians/game.js",
   "games/meridians/index.html",
+  "games/mixtour/game.js",
+  "games/mixtour/index.html",
   "games/moorings/game.js",
   "games/moorings/index.html",
   "games/murus-gallicus/game.js",
