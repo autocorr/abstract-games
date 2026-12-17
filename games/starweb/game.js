@@ -49,6 +49,7 @@ const LETTERS = "abcdefghijklmnopqrs";
 
 const CELL_FILL = "#ffd890";
 const CORNER_FILL = "#e0a850";
+const CORNER_DOT = "#2f7fe0";   // on stones on corners
 
 const other = (p) => 3 - p;
 const triangular = (n) => (n * (n + 1)) / 2;
@@ -277,6 +278,17 @@ const game = {
     owners: (s) => s.cells,
   },
 
+  // A blue dot on every stone on a corner, and a ring on the last stone.
+  positionMarkers(s) {
+    const out = [];
+    for (const id of s.board.corners) if (s.cells[id]) out.push({ id, kind: "dot", color: CORNER_DOT });
+    return out;
+  },
+  markers(s) {
+    const out = this.positionMarkers(s);
+    if (s.last >= 0) out.push({ id: s.last, kind: "ring" });
+    return out;
+  },
   moveText(before, move) {
     return move === PASS ? "pass" : null;
   },
