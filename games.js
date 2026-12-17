@@ -705,7 +705,7 @@ export const games = [
     title: "Ayu",
     by: "Luis Bolaños Mures",
     board: "Square grid of points",
-    blurb: "Move a stone of one of your groups to an empty point beside it, keeping the group whole and shortening its distance to your nearest other group. You win when you cannot move: your stones are one group, or no free path joins them.",
+    blurb: "Move a stone to an empty point beside its group, bringing the group closer to your nearest other group. You win when you cannot move.",
     path: "games/ayu/",
     module: "games/ayu/game.js",
   },
