@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   WHITE, BLACK, SIZE, at, initialCells, connected, groups, candidateMoves, keepsGroup,
-  ordoSquares, shift, forwardDirs, SIDEWAYS,
+  ordoSquares, shift, forwardDirs, backwardDirs, SIDEWAYS, groupTest,
 } from "../common/ordo.js";
 
 const sq = (name) => at(name.charCodeAt(0) - 97, +name.slice(1) - 1);
@@ -43,4 +43,19 @@ test("ordos slide over empty squares or their own, never capturing", () => {
   shift(cells, WHITE, [sq("e2"), sq("e4"), sq("e3")]);
   assert.deepEqual(["e2", "e3", "e4", "e5"].map((n) => cells[sq(n)]), [0, WHITE, WHITE, WHITE]);
   assert.ok(!keepsGroup(cells, WHITE, [sq("e5"), sq("e7")]));
+});
+
+test("groupTest agrees with keepsGroup, split groups included", () => {
+  let state = 7;
+  const rand = () => (state = (state * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const all = (p) => [...forwardDirs(p), ...SIDEWAYS, ...backwardDirs(p)];
+  for (let round = 0; round < 300; round++) {
+    const cells = new Uint8Array(SIZE);
+    for (let id = 0; id < SIZE; id++) { const x = rand(); cells[id] = x < 0.25 ? WHITE : x < 0.4 ? BLACK : 0; }
+    const test = groupTest(cells, WHITE);
+    const dirs = { single: all(WHITE), rowOrdo: all(WHITE), colOrdo: all(WHITE) };
+    for (const m of candidateMoves(cells, WHITE, dirs)) {
+      assert.equal(test(m), keepsGroup(cells, WHITE, m), m.join());
+    }
+  }
 });
