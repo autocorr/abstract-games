@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mixtour</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein designed <i>Mixtour</i> (from the French <i>la tour</i>, “tower”) in 2011.
+    You build towers out of pieces of both colors, and any piece on the board is yours to move.
+    The twist is that a stack’s height decides how far away the pieces it can receive must come from.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 5×5 board, with 20 pieces each in your reserve.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>enter</i> a piece or <i>move</i> a stack.
+    A single piece also counts as a stack.
+  </p>
+  <p>
+    <b>Enter:</b> Place a piece of your color from your reserve on any empty square.
+  </p>
+  <p>
+    <b>Move:</b> Take one or more pieces off the top of any stack, of either color, and put them on top of another stack.
+    Pieces move in a straight line, orthogonally or diagonally, and may not cross occupied squares.
+    The pieces left behind stay where they are.
+    <b>The target stack must be exactly as many squares away as it is high.</b>
+    So a single piece can be reached from any neighboring stack, and a stack of three only from three squares away.
+    The height of the moving pieces does not matter.
+    You may not take back your opponent’s last move by moving the same pieces straight back.
+  </p>
+  <p>
+    To move, tap a stack once for each piece you take, starting from the top, then tap the target stack.
+  </p>
+  <p>
+    <b>Pass:</b> If you can neither enter nor move, you must pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    When a stack reaches a height of five or more, it is removed from the board.
+    Its pieces go back to their owners’ reserves, and the player whose piece was on top scores a point.
+    This may be your opponent!
+    You win when you score the agreed number of points, which is one in a standard game.
+  </p>
+  <p>
+    The game is a draw if both players pass in a row, or if the same position comes up a third time with the same player to move.
+  </p>
+  <h3>Ouvert</h3>
+  <p>
+    In the <i>Ouvert</i> variant, you have an unlimited number of pieces.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

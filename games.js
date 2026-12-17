@@ -539,6 +539,16 @@ export const games = [
     module: "games/enso/game.js",
   },
   {
+    id: "mixtour",
+    other: true,
+    title: "Mixtour",
+    by: "Dieter Stein",
+    board: "5×5 square grid",
+    blurb: "Enter pieces, or move pieces of either color off the top of any stack onto another stack exactly as many squares away as it is high. You score when a stack of five or more you top is removed.",
+    path: "games/mixtour/",
+    module: "games/mixtour/game.js",
+  },
+  {
     id: "meridians",
     other: true,
     title: "Meridians",
