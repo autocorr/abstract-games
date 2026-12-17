@@ -529,6 +529,16 @@ export const games = [
     module: "games/urbino/game.js",
   },
   {
+    id: "enso",
+    other: true,
+    title: "Enso",
+    by: "Dieter Stein",
+    board: "6×6 square grid",
+    blurb: "Slide a stone like a chess queen. A stone next to an enemy must capture, and one next to only friendly stones must stop next to an enemy or alone. You win when one of your stones has eight empty squares around it.",
+    path: "games/enso/",
+    module: "games/enso/game.js",
+  },
+  {
     id: "meridians",
     other: true,
     title: "Meridians",
