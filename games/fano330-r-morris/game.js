@@ -63,8 +63,10 @@ const NEIGHBOURS = (() => {
 // A triangle pointing up, its corners R from the centre: the circle through
 // the side midpoints has radius R / 2, the distance between neighbours on a
 // median.
-const R = 2, SPACE = 0.36, LINE = 0.06, MARGIN = 0.85;
-const LABEL_OUT = 0.62;   // a space number's distance from the space
+const R = 2, SPACE = 0.4, LINE = 0.06, MARGIN = 0.85;
+const POINT = 0.17;       // a space's drawn point, its diameter
+const LABEL_OUT = 0.68;
+const LABEL_ANGLE = { 7: 60, 5: 270 };   // a space number's distance from the space
 const deg = (a) => (a * Math.PI) / 180;
 const polar = (r, a) => [r * Math.cos(deg(a)), -r * Math.sin(deg(a))];
 
@@ -87,7 +89,8 @@ function buildBoard() {
   const cells = [];
   for (let n = 1; n <= SPACES; n++) {
     const [x, y] = spaceCentre(n);
-    cells.push({ x, y, poly: circle(x, y, SPACE), tags: { name: String(n) } });
+    // An invisible click target round the space's point (drawn as decor).
+    cells.push({ x, y, poly: circle(x, y, SPACE), tags: { name: String(n), seamless: true } });
   }
   return extendView(makeBoard(cells, { neighbours: NEIGHBOURS, pad: 0.08 }), PANEL);
 }
@@ -112,14 +115,21 @@ function linePolygons() {
   return out;
 }
 
-// Each space's number, outward from the centre (7's to the right, between
-// two medians).
+// Each space as a point: a segment of no length, drawn with round caps.
+const SPACE_POINTS = Array.from({ length: SPACES }, (_, id) => {
+  const p = spaceCentre(id + 1);
+  return [p, p];
+});
+
+// Each space's number, outward from the centre, except where that would
+// meet the space's stack (drawn below right and above left of the point):
+// 7's up and right, between two medians, and 5's straight down.
 function labelTexts() {
   const out = [];
   for (let n = 1; n <= SPACES; n++) {
     const [x, y] = spaceCentre(n);
     const l = Math.hypot(x, y);
-    const [dx, dy] = l ? [x / l, y / l] : [1, 0];
+    const [dx, dy] = LABEL_ANGLE[n] !== undefined ? polar(1, LABEL_ANGLE[n]) : [x / l, y / l];
     out.push({ x: x + dx * LABEL_OUT, y: y + dy * LABEL_OUT, text: String(n) });
   }
   return out;
@@ -129,29 +139,47 @@ function labelTexts() {
 
 const INK = { [WHITE]: { fill: WHITE_PLAYER.fill, stroke: "#3a3f4a" }, [BLACK]: { fill: BLACK_PLAYER.fill, stroke: "#0b0c0f" } };
 
-// A piece's outline, centred on (50, 50), r its size (a circle's radius).
-function shapeSvg(c, r) {
-  const { fill, stroke } = INK[ownerOf(c)];
-  const paint = `fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"`;
-  if (shapeOf(c) === CIRCLE) return `<circle cx="50" cy="50" r="${r}" ${paint}/>`;
+const OVERLAP = "#8a8f98";   // the upper piece's outline where it covers the lower
+
+// Piece c's shape centred on (x, y), r its size (a circle's radius), with
+// the given paint attributes.
+function shapeSvg(c, x, y, r, paint) {
+  if (shapeOf(c) === CIRCLE) return `<circle cx="${x}" cy="${y}" r="${r}" ${paint}/>`;
   // An equilateral triangle, its corners 1.25 r from its centre, which is
-  // put a quarter of that below the middle so that its height is centred.
-  const rc = 1.25 * r, cy = 50 + rc / 4, hx = rc * Math.cos(deg(30));
-  const pts = [[50, cy - rc], [50 + hx, cy + rc / 2], [50 - hx, cy + rc / 2]].map((p) => p.map((v) => +v.toFixed(2)).join(","));
-  return `<polygon points="${pts.join(" ")}" ${paint}/>`;
+  // put a quarter of that below (x, y) so that its height is centred.
+  const rc = 1.25 * r, cy = y + rc / 4, hx = rc * Math.cos(deg(30));
+  const pts = [[x, cy - rc], [x + hx, cy + rc / 2], [x - hx, cy + rc / 2]].map((p) => p.map((v) => +v.toFixed(2)).join(","));
+  return `<polygon points="${pts.join(" ")}" stroke-linejoin="round" ${paint}/>`;
 }
+
+const piece = (c, x, y, r) => {
+  const { fill, stroke } = INK[ownerOf(c)];
+  return shapeSvg(c, x, y, r, `fill="${fill}" stroke="${stroke}" stroke-width="3"`);
+};
 
 const SHADOW = '<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.45"/></filter>';
 
-// A space's stack: a single piece, or the lower one large with the upper
-// one smaller on it.
+// A space's stack, its pieces all one size: the lower piece (or a single
+// one) below right of the space's point, the upper piece above left of it,
+// outlined in gray where it covers the lower one. centred: a single piece
+// in the middle instead (for the hand panels).
+const PIECE = 27, SHIFT = 9;
+const STACK_SIZE = 1.2;   // a stack's image, in cells (neighbours are a cell apart)
+const LOW = 50 + SHIFT, HIGH = 50 - SHIFT;
 const images = new Map();
-function stackImage(lower, upper = 0) {
-  const key = lower * 8 + upper;
+function stackImage(lower, upper = 0, centred = false) {
+  const key = lower * 8 + upper + (centred ? 64 : 0);
   if (!images.has(key)) {
-    const body = upper
-      ? `<g filter="url(#s)">${shapeSvg(lower, 42)}</g><g filter="url(#s)">${shapeSvg(upper, 25)}</g>`
-      : `<g filter="url(#s)">${shapeSvg(lower, 33)}</g>`;
+    let body;
+    if (centred) body = `<g filter="url(#s)">${piece(lower, 50, 50, PIECE)}</g>`;
+    else {
+      body = `<g filter="url(#s)">${piece(lower, LOW, LOW, PIECE)}</g>`;
+      if (upper) {
+        body += `<clipPath id="c">${shapeSvg(lower, LOW, LOW, PIECE + 2, "")}</clipPath>` +
+          `<g filter="url(#s)">${piece(upper, HIGH, HIGH, PIECE)}</g>` +
+          `<g clip-path="url(#c)">${shapeSvg(upper, HIGH, HIGH, PIECE, `fill="none" stroke="${OVERLAP}" stroke-width="3.5"`)}</g>`;
+      }
+    }
     images.set(key, svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${SHADOW}</defs>${body}</svg>`));
   }
   return images.get(key);
@@ -250,7 +278,8 @@ const PLAYERS = {
 
 const SCHEME = {
   name: "Linen",
-  cellFill: () => "#e8cd9c",
+  cellFill: () => "transparent",
+  point: "#8a8f98",
   panel: "#d9b98a",
   line: "#5a4632",
   label: "#5a4632",
@@ -295,6 +324,7 @@ export default {
     return [
       { polygons: [PANEL], fill: c.panel },
       { polygons: linePolygons(), fill: c.line },
+      { segments: SPACE_POINTS, stroke: c.point, width: POINT },
       { texts: labelTexts(), size: 0.3, fill: c.label },
     ];
   },
@@ -305,7 +335,7 @@ export default {
       side: player === WHITE ? "bottom" : "top",
       slots: [CIRCLE, TRIANGLE].map((shape) => {
         const c = code(player, shape);
-        return { id: slotOf(c), image: stackImage(c), name: `${PLAYERS[player].name} ${SHAPE_NAME[shape]}`, count: s.hand[c] };
+        return { id: slotOf(c), image: stackImage(c, 0, true), name: `${PLAYERS[player].name} ${SHAPE_NAME[shape]}`, count: s.hand[c] };
       }),
     }));
   },
@@ -314,7 +344,7 @@ export default {
     const out = [];
     for (let id = 0; id < SPACES; id++) {
       if (!s.lower[id]) continue;
-      out.push({ id, player: ownerOf(topOf(s, id)), image: stackImage(s.lower[id], s.upper[id]) });
+      out.push({ id, player: ownerOf(topOf(s, id)), image: stackImage(s.lower[id], s.upper[id]), imageSize: [STACK_SIZE, STACK_SIZE] });
     }
     return out;
   },
@@ -323,7 +353,7 @@ export default {
   markers(s) {
     const out = [];
     if (s.last) for (const id of s.last) if (id < SPACES) out.push({ id, kind: "tint" });
-    if (s.line >= 0) for (const id of LINES[s.line]) out.push({ id, kind: "ring", size: 0.9, color: "#d62828" });
+    if (s.line >= 0) for (const id of LINES[s.line]) out.push({ id, kind: "ring", size: 0.95, color: "#d62828" });
     return out;
   },
 
