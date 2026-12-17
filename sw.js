@@ -287,6 +287,8 @@ const FILES = [
   "games/tak/game.js",
   "games/tak/index.html",
   "games/tak/pieces.js",
+  "games/trike/game.js",
+  "games/trike/index.html",
   "games/tripeaks/game.js",
   "games/tripeaks/index.html",
   "games/tripeaks/rules.js",
