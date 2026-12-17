@@ -18,6 +18,7 @@
 
 import { hexHexBoard, DIRS6 } from "../../common/board/hex.js";
 import { makeBoard, attachGrid } from "../../common/board/graph.js";
+import { pocketSpecs, POCKET_FILL } from "../../common/board/pockets.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
@@ -34,40 +35,15 @@ const STONES = {
 const SIDE = 5;
 const CELLS = 3 * SIDE * (SIDE - 1) + 1;   // 61 playing cells
 const SCORING = 5;   // a group of this many stones or more scores
-const POCKET_FILL = "#d9d9d9";
-const POCKET = 1.7;        // each pocket's width and height, in cell units
-const POCKET_GAP = 0.35;   // between the board's bottom row and the pockets
-const POCKET_ROUND = 0.2;  // the radius of the grey area's corners
-
 const pocketOf = (colour) => CELLS + colour - 1;
 const colourOf = (pocket) => pocket - CELLS + 1;
-
-// A quarter circle of `steps` points from angle a0 to a1 (degrees) round
-// (cx, cy).
-const arc = (cx, cy, a0, a1, steps = 5) => Array.from({ length: steps + 1 }, (_, i) => {
-  const a = (Math.PI / 180) * (a0 + ((a1 - a0) * i) / steps);
-  return [cx + POCKET_ROUND * Math.cos(a), cy + POCKET_ROUND * Math.sin(a)];
-});
 
 // The hex-hex board with the two pockets below its bottom row: the left
 // and right halves of one grey rounded rectangle, drawn without outlines.
 function buildBoard() {
   const base = hexHexBoard(SIDE);
   const specs = base.cells.map(({ x, y, poly, coord, tags }) => ({ x, y, poly, coord, tags }));
-  const top = Math.max(...base.cells.flatMap((c) => c.poly.map(([, py]) => py))) + POCKET_GAP;
-  const bottom = top + POCKET, y = top + POCKET / 2, R = POCKET_ROUND;
-  for (const colour of [BLACK, WHITE]) {
-    const side = colour === BLACK ? -1 : 1;   // the half's outer edge
-    const outer = side * POCKET;
-    const corners = side < 0
-      ? [...arc(outer + R, top + R, 270, 180), ...arc(outer + R, bottom - R, 180, 90)]
-      : [...arc(outer - R, bottom - R, 90, 0), ...arc(outer - R, top + R, 0, -90)];
-    const poly = side < 0 ? [[0, top], ...corners, [0, bottom]] : [[0, bottom], ...corners, [0, top]];
-    specs.push({
-      x: (side * POCKET) / 2, y, poly, coord: { q: 100, r: 100 + colour },
-      tags: { name: `${STONES[colour].name} stones`, pocket: colour, seamless: true },
-    });
-  }
+  specs.push(...pocketSpecs(specs, [BLACK, WHITE].map((color) => ({ color, name: `${STONES[color].name} stones` }))));
   const board = makeBoard(specs, { neighbours: [...base.neighbours, [], []] });
   return attachGrid(board, DIRS6,
     (c) => (Array.isArray(c) ? c.join(",") : `${c.q},${c.r}`),
