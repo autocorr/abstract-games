@@ -709,6 +709,16 @@ export const games = [
     path: "games/ayu/",
     module: "games/ayu/game.js",
   },
+  {
+    id: "ordo",
+    other: true,
+    title: "Ordo",
+    by: "Dieter Stein",
+    board: "10×8 square grid",
+    blurb: "Keep all your pieces in one group while you race to the far row, moving a single piece any distance or a straight line of pieces together. A sideways move must be followed by a forward one, and a capture that splits the enemy removes all but their largest group.",
+    path: "games/ordo/",
+    module: "games/ordo/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
