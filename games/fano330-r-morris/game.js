@@ -19,7 +19,7 @@
 // color or all one shape, and the player to move loses if they have no
 // move. A position repeated (same stacks, same player to move) is a draw.
 
-import { makeBoard, extendView, offsetOutline } from "../../common/board/graph.js";
+import { makeBoard, extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
@@ -63,10 +63,8 @@ const NEIGHBOURS = (() => {
 // A triangle pointing up, its corners R from the centre: the circle through
 // the side midpoints has radius R / 2, the distance between neighbours on a
 // median.
-const R = 2, SPACE = 0.4, LINE = 0.06, MARGIN = 0.85;
+const R = 2, SPACE = 0.4, LINE = 0.06;
 const POINT = 0.17;       // a space's drawn point, its diameter
-const LABEL_OUT = 0.68;
-const LABEL_ANGLE = { 7: 60, 5: 270 };   // a space number's distance from the space
 const deg = (a) => (a * Math.PI) / 180;
 const polar = (r, a) => [r * Math.cos(deg(a)), -r * Math.sin(deg(a))];
 
@@ -82,8 +80,8 @@ function spaceCentre(n) {
 const circle = (cx, cy, r, k = 40) =>
   Array.from({ length: k }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / k), cy + r * Math.sin((2 * Math.PI * i) / k)]);
 
-const TRIANGLE_POLY = [6, 3, 5].map(spaceCentre);
-const PANEL = offsetOutline(TRIANGLE_POLY, MARGIN);
+// Room round each space for its stack (STACK_SIZE / 2 and a little).
+const ROOM = 0.62;
 
 function buildBoard() {
   const cells = [];
@@ -92,7 +90,8 @@ function buildBoard() {
     // An invisible click target round the space's point (drawn as decor).
     cells.push({ x, y, poly: circle(x, y, SPACE), tags: { name: String(n), seamless: true } });
   }
-  return extendView(makeBoard(cells, { neighbours: NEIGHBOURS, pad: 0.08 }), PANEL);
+  const board = makeBoard(cells, { neighbours: NEIGHBOURS, pad: 0.04 });
+  return extendView(board, cells.flatMap(({ x, y }) => [[x - ROOM, y - ROOM], [x + ROOM, y + ROOM]]));
 }
 
 // A thick segment from a to b, as a polygon.
@@ -121,25 +120,12 @@ const SPACE_POINTS = Array.from({ length: SPACES }, (_, id) => {
   return [p, p];
 });
 
-// Each space's number, outward from the centre, except where that would
-// meet the space's stack (drawn below right and above left of the point):
-// 7's up and right, between two medians, and 5's straight down.
-function labelTexts() {
-  const out = [];
-  for (let n = 1; n <= SPACES; n++) {
-    const [x, y] = spaceCentre(n);
-    const l = Math.hypot(x, y);
-    const [dx, dy] = LABEL_ANGLE[n] !== undefined ? polar(1, LABEL_ANGLE[n]) : [x / l, y / l];
-    out.push({ x: x + dx * LABEL_OUT, y: y + dy * LABEL_OUT, text: String(n) });
-  }
-  return out;
-}
 
 // ---- pieces -------------------------------------------------------------------
 
+// Piece colors; a black piece's outline comes from the color scheme, lighter
+// in the dark theme so that it shows against the page.
 const INK = { [WHITE]: { fill: WHITE_PLAYER.fill, stroke: "#3a3f4a" }, [BLACK]: { fill: BLACK_PLAYER.fill, stroke: "#0b0c0f" } };
-
-const OVERLAP = "#8a8f98";   // the upper piece's outline where it covers the lower
 
 // Piece c's shape centred on (x, y), r its size (a circle's radius), with
 // the given paint attributes.
@@ -152,34 +138,26 @@ function shapeSvg(c, x, y, r, paint) {
   return `<polygon points="${pts.join(" ")}" stroke-linejoin="round" ${paint}/>`;
 }
 
-const piece = (c, x, y, r) => {
-  const { fill, stroke } = INK[ownerOf(c)];
+const piece = (c, x, y, r, blackEdge) => {
+  const { fill } = INK[ownerOf(c)];
+  const stroke = ownerOf(c) === BLACK ? blackEdge : INK[WHITE].stroke;
   return shapeSvg(c, x, y, r, `fill="${fill}" stroke="${stroke}" stroke-width="3"`);
 };
 
 const SHADOW = '<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.45"/></filter>';
 
-// A space's stack, its pieces all one size: the lower piece (or a single
-// one) below right of the space's point, the upper piece above left of it,
-// outlined in gray where it covers the lower one. centred: a single piece
-// in the middle instead (for the hand panels).
+// A space's pieces, all one size: a single piece on the space's point; in
+// a stack, the lower piece below right of it and the upper piece above left.
 const PIECE = 27, SHIFT = 9;
 const STACK_SIZE = 1.2;   // a stack's image, in cells (neighbours are a cell apart)
 const LOW = 50 + SHIFT, HIGH = 50 - SHIFT;
 const images = new Map();
-function stackImage(lower, upper = 0, centred = false) {
-  const key = lower * 8 + upper + (centred ? 64 : 0);
+function stackImage(lower, upper = 0, blackEdge = INK[BLACK].stroke) {
+  const key = `${lower}${upper}${blackEdge}`;
   if (!images.has(key)) {
-    let body;
-    if (centred) body = `<g filter="url(#s)">${piece(lower, 50, 50, PIECE)}</g>`;
-    else {
-      body = `<g filter="url(#s)">${piece(lower, LOW, LOW, PIECE)}</g>`;
-      if (upper) {
-        body += `<clipPath id="c">${shapeSvg(lower, LOW, LOW, PIECE + 2, "")}</clipPath>` +
-          `<g filter="url(#s)">${piece(upper, HIGH, HIGH, PIECE)}</g>` +
-          `<g clip-path="url(#c)">${shapeSvg(upper, HIGH, HIGH, PIECE, `fill="none" stroke="${OVERLAP}" stroke-width="3.5"`)}</g>`;
-      }
-    }
+    const body = upper
+      ? `<g filter="url(#s)">${piece(lower, LOW, LOW, PIECE, blackEdge)}</g><g filter="url(#s)">${piece(upper, HIGH, HIGH, PIECE, blackEdge)}</g>`
+      : `<g filter="url(#s)">${piece(lower, 50, 50, PIECE, blackEdge)}</g>`;
     images.set(key, svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${SHADOW}</defs>${body}</svg>`));
   }
   return images.get(key);
@@ -277,12 +255,12 @@ const PLAYERS = {
 };
 
 const SCHEME = {
-  name: "Linen",
+  name: "Blue lines",
   cellFill: () => "transparent",
   point: "#8a8f98",
-  panel: "#d9b98a",
-  line: "#5a4632",
-  label: "#5a4632",
+  line: "#2f5b94",
+  blackEdge: INK[BLACK].stroke,
+  dark: { line: "#4f80c4", blackEdge: "#8a8f98" },
 };
 
 export default {
@@ -292,7 +270,7 @@ export default {
   players: PLAYERS,
   defaultPlayers: { 1: "human", 2: "ai" },
   options: {},
-  colorSchemes: { linen: SCHEME },
+  colorSchemes: { blue: SCHEME },
 
   createBoard: cachedBoards(() => "", buildBoard),
   initialState(board) {
@@ -322,29 +300,29 @@ export default {
   boardDecor(board, scheme) {
     const c = scheme ?? SCHEME;
     return [
-      { polygons: [PANEL], fill: c.panel },
       { polygons: linePolygons(), fill: c.line },
       { segments: SPACE_POINTS, stroke: c.point, width: POINT },
-      { texts: labelTexts(), size: 0.3, fill: c.label },
     ];
   },
 
-  hands(s) {
+  hands(s, scheme) {
+    const edge = (scheme ?? SCHEME).blackEdge;
     return [WHITE, BLACK].map((player) => ({
       player,
       side: player === WHITE ? "bottom" : "top",
       slots: [CIRCLE, TRIANGLE].map((shape) => {
         const c = code(player, shape);
-        return { id: slotOf(c), image: stackImage(c, 0, true), name: `${PLAYERS[player].name} ${SHAPE_NAME[shape]}`, count: s.hand[c] };
+        return { id: slotOf(c), image: stackImage(c, 0, edge), name: `${PLAYERS[player].name} ${SHAPE_NAME[shape]}`, count: s.hand[c] };
       }),
     }));
   },
 
-  piecesOf(s) {
+  piecesOf(s, style, scheme) {
+    const edge = (scheme ?? SCHEME).blackEdge;
     const out = [];
     for (let id = 0; id < SPACES; id++) {
       if (!s.lower[id]) continue;
-      out.push({ id, player: ownerOf(topOf(s, id)), image: stackImage(s.lower[id], s.upper[id]), imageSize: [STACK_SIZE, STACK_SIZE] });
+      out.push({ id, player: ownerOf(topOf(s, id)), image: stackImage(s.lower[id], s.upper[id], edge), imageSize: [STACK_SIZE, STACK_SIZE] });
     }
     return out;
   },
