@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polar</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein designed <i>Polar</i> between 2015 and 2017.
+    Black and white stones share groups, but each group may hold only one connected section of each color, and only the larger section scores.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points of a square board of 9×9, 11×11 or 13×13 points.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    To open, Black places a black stone and a white stone on two neighboring points.
+    White may then swap the colors of these two stones and move first.
+    Otherwise, Black moves first.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on an empty point.
+    Points connect only along the lines, not diagonally.
+  </p>
+  <p>
+    <b>Groups:</b> Connected stones of both colors form a <i>group</i>.
+    The connected stones of one color within a group form a <i>section</i>.
+    <b>A group may never hold more than two sections</b>, so it is either all one color or one black section joined to one white section.
+    You may not place a stone that would break this rule.
+  </p>
+  <p>
+    <b>Passing:</b> If you have no legal point, you must pass.
+    You must place a stone again as soon as you can.
+    Play stops when neither player can place a stone.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    A group of one section, or of two sections of equal size, scores nothing.
+    In any other group, the owner of the larger section scores <i>n</i>(<i>n</i>&nbsp;+&nbsp;1)&nbsp;/&nbsp;2 points, where <i>n</i> is that section’s size: 1, 3, 6, 10, 15, and so on.
+    You win if you have the higher score.
+    If the scores are tied then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

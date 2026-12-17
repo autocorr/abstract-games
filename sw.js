@@ -249,6 +249,8 @@ const FILES = [
   "games/ordo/index.html",
   "games/oware/game.js",
   "games/oware/index.html",
+  "games/polar/game.js",
+  "games/polar/index.html",
   "games/projection/game.js",
   "games/projection/index.html",
   "games/puluc/game.js",
