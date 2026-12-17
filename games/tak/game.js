@@ -28,7 +28,7 @@ import { squareBoard } from "../../common/board/square.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
-import { stackImage, pieceImage, STACK_H } from "./pieces.js";
+import { stackImage, pieceImage, STACK_H } from "../../common/pieces/slabs.js";
 
 const WHITE = 1, BLACK = 2;
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };

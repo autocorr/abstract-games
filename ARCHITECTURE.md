@@ -101,6 +101,8 @@ common/
   pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle,
                             centred or standing on one level, optionally haloed (Murus
                             Gallicus, Puluc)
+  pieces/slabs.js           stackImage(): stacks of square slabs seen from a low angle, with
+                            Tak's standing stones and capstones (Tak, Mixtour)
   pieces/svg-image.js       svgImage(): an SVG document as a data: URL, for a piece's image
   pieces/triangles.js       triangle pieces pointing each side's way (Wavefunction Collapse,
                             Transmission)

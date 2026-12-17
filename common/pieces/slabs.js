@@ -1,5 +1,5 @@
-// Tak's pieces as square stones seen from a low angle, in the manner of the
-// coins of common/pieces/coins.js: a flat stone is a square slab lying
+// Tak's pieces (also Mixtour's) as square stones seen from a low angle, in
+// the manner of the coins of coins.js: a flat stone is a square slab lying
 // square to the board, a standing stone the same slab stood on edge and
 // turned diagonally, a capstone a round piece taller than a slab. Pure: no
 // DOM.
@@ -14,7 +14,7 @@
 // `halo` outlines it in that color.
 // pieceImage(owner, kind) -> a single piece, a cell square, for the hands.
 
-import { svgImage } from "../../common/pieces/svg-image.js";
+import { svgImage } from "./svg-image.js";
 
 export const STACK_H = 2.4;
 
