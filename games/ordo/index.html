@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ordo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein's <i>Ordo</i> is a race to the far side of the board for an army that must stay together.
+    Whole lines of pieces can march as one, and a well-placed capture cuts off part of the enemy army for good.
+    These are Stein's standard rules from 2009, once called <i>Ordo X</i>; his original rules are played as <i>Ordo Classic</i>.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 10×8 board with 20 pieces each.
+    White starts on c1, d1, g1 and h1, all of row 2, and a3, b3, e3, f3, i3 and j3; Black starts on the mirror image of these squares on rows 8 to 6.
+    Your first row is your <i>home row</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make either one <i>forward</i> move, or a <i>sideways</i> move followed by a forward move.
+    You may not pass.
+    Your pieces form a <i>group</i> when they are all linked through squares that touch, orthogonally or diagonally.
+    <b>After each move, your pieces must form one group.</b>
+  </p>
+  <p>
+    <b>Moves:</b> Pieces slide in a straight line over empty squares, straight forward, diagonally forward or sideways, never backward.
+    Either move one piece, or move an <i>ordo</i>: two or more of your pieces in an unbroken line along a row or a column, or any part of such a line.
+    An ordo moves as a unit, every piece the same number of squares in the same direction, side by side, diagonally, or in single file along its own line.
+  </p>
+  <p>
+    <b>Captures:</b> A single piece may finish its move on an enemy piece, which it captures.
+    An ordo never captures.
+    A sideways move may capture too, and the forward move after it may be made by any of your pieces or ordos.
+  </p>
+  <p>
+    <b>Split groups:</b> If a capture splits your opponent's pieces into several groups, every group but the largest is removed from the board.
+    If several groups tie for largest, the capturing player chooses which of them stays.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if (<b>1</b>) one of your pieces reaches your opponent's home row, or (<b>2</b>) you capture all of your opponent's pieces.
+    You also win if your opponent cannot move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
