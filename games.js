@@ -710,6 +710,16 @@ export const games = [
     module: "games/ayu/game.js",
   },
   {
+    id: "ordo-classic",
+    other: true,
+    title: "Ordo Classic",
+    by: "Dieter Stein",
+    board: "10×8 square grid",
+    blurb: "Keep all your pieces in one group while you race to the far row, moving a single piece any distance or a straight line of pieces together. If a capture splits your group, you must reconnect it on your next move.",
+    path: "games/ordo-classic/",
+    module: "games/ordo-classic/game.js",
+  },
+  {
     id: "ordo",
     other: true,
     title: "Ordo",
