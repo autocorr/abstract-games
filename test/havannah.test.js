@@ -85,7 +85,7 @@ test("rings: round an empty cell, round stones, and round a cell of one's own", 
   s = newGame(game, { size: 6 });
   stones(s, WHITE, around);
   assert.equal(s.how, "ring");
-  // A triangle of three encloses nothing; nor does a loop against the rim.
+  // Triangles of three enclose nothing.
   s = newGame(game, { size: 6 });
   stones(s, WHITE, [[0, 0], [1, 0], [0, 1], [1, -1], [2, -1]]);
   assert.equal(s.winner, null);
