@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magnetic Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Magnetic Chess</i>, invented by João Pedro Neto and Claude Chaunier in 1996, every piece but the King is a magnet.
+    The piece you move pulls the nearest enemy pieces toward it and pushes your own away, which can launch a Pawn straight to promotion.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, make a <i>Chess</i> move, and then the moved piece <i>attracts</i> or <i>repels</i> the nearest piece in each of the four directions along its rank and file.
+  </p>
+  <p>
+    <b>Magnetism:</b> In each direction, find the nearest piece, at any distance.
+    An enemy piece is attracted: it slides toward the moved piece until it stands next to it.
+    One of your own pieces is repelled: <b>it slides straight away as far as it can</b>, until it meets another piece or the edge of the board.
+    Displaced pieces never capture, and they do not attract or repel anything themselves.
+  </p>
+  <p>
+    <b>Kings:</b> Kings are not magnetic.
+    A King's move moves nothing, and a King is never moved.
+    A King that is the nearest piece in a direction shields the pieces behind it.
+  </p>
+  <p>
+    <b>Castling:</b> There is no check, so you may castle out of, through or into attack.
+    When you castle, the Rook attracts and repels, not the King.
+    A Rook that has been displaced may no longer castle.
+  </p>
+  <p>
+    <b>Pawns:</b> A Pawn on your first or second rank may move two squares forward, even if it has moved before.
+    A Pawn repelled to its last rank is promoted.
+    There is no capturing <i>en passant</i>.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by capturing the enemy King.
+    There is no check or checkmate, so a King may move into attack or be left there.
+    You lose if you have no legal move.
+    The game is a draw after 50 moves each without a capture or Pawn move, or when the same position occurs three times.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

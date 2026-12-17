@@ -739,6 +739,16 @@ export const games = [
     path: "games/polar/",
     module: "games/polar/game.js",
   },
+  {
+    id: "magnetic-chess",
+    other: true,
+    title: "Magnetic Chess",
+    by: "João Pedro Neto and Claude Chaunier",
+    board: "Chessboard",
+    blurb: "Chess in which every piece but the King is magnetic: the piece you move pulls the nearest enemy piece along its rank and file in each direction up beside it, and pushes the nearest friendly one away as far as it slides. You win by capturing the King.",
+    path: "games/magnetic-chess/",
+    module: "games/magnetic-chess/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {

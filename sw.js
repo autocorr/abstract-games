@@ -219,6 +219,8 @@ const FILES = [
   "games/liquefaction/index.html",
   "games/lottery-chess/game.js",
   "games/lottery-chess/index.html",
+  "games/magnetic-chess/game.js",
+  "games/magnetic-chess/index.html",
   "games/mahjong-solitaire/game.js",
   "games/mahjong-solitaire/index.html",
   "games/mahjong-solitaire/page.js",
