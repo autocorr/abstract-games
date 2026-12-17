@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ordo Classic</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Ordo Classic</i> is Dieter Stein's original version of <i>Ordo</i>, from 2009.
+    Your army must stay together: it races for the far side of the board, while each capture threatens to cut the enemy in two.
+    Unlike in today's <i>Ordo</i>, a split army is not lost at once: you get one move to reconnect it.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a 10×8 board with 20 pieces each.
+    White starts on c1, d1, g1 and h1, all of row 2, and a3, b3, e3, f3, i3 and j3; Black starts on the mirror image of these squares on rows 8 to 6.
+    Your first row is your <i>home row</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move either a single piece or an <i>ordo</i>.
+    Your pieces form a <i>group</i> when they are all linked through squares that touch, orthogonally or diagonally.
+    <b>After your move, your pieces must form one group.</b>
+  </p>
+  <p>
+    <b>Piece:</b> Move one piece any number of empty squares in a straight line, forward, diagonally forward or sideways.
+    It may finish its move on an enemy piece, which it captures.
+  </p>
+  <p>
+    <b>Ordo:</b> An ordo is two or more of your pieces in an unbroken line along a row or a column, or any part of such a line.
+    Move all of its pieces together the same number of squares: a horizontal ordo straight forward, a vertical ordo sideways.
+    Every square its pieces move through or into must be empty, so an ordo never captures.
+  </p>
+  <p>
+    <b>Reconnect:</b> If a capture splits your pieces into more than one group, you must join them into one group again with your next move.
+    Only then may you also move a piece straight or diagonally backward, or a horizontal ordo straight backward.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if (<b>1</b>) one of your pieces reaches your opponent's home row, or (<b>2</b>) your opponent cannot move, because they have no pieces left or cannot reconnect.
+    The game is a draw if the same position, with the same player to move, comes up a third time.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

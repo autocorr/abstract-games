@@ -243,6 +243,8 @@ const FILES = [
   "games/nucleation/index.html",
   "games/odd/game.js",
   "games/odd/index.html",
+  "games/ordo-classic/game.js",
+  "games/ordo-classic/index.html",
   "games/ordo/game.js",
   "games/ordo/index.html",
   "games/oware/game.js",
