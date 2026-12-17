@@ -280,7 +280,7 @@ const base = {
   url: import.meta.url,
   players: PLAYERS,
   options: {
-    size: { label: "Board size", choices: SIZES.map((n) => ({ value: n, label: `${n}×${n}` })), default: 11 },
+    size: { label: "Board size", choices: SIZES, default: 11 },
   },
   moveLabels: { [KEEP]: "No swap", [PASS]: "Pass" },
   stoneSequences: true,
