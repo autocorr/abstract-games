@@ -549,6 +549,16 @@ export const games = [
     module: "games/mixtour/game.js",
   },
   {
+    id: "manalath",
+    other: true,
+    title: "Manalath",
+    by: "Dieter Stein and Néstor Romeral Andrés",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stone of either color each turn. You win if you end your turn with a group of five of your color, but lose if you end it with a group of four.",
+    path: "games/manalath/",
+    module: "games/manalath/game.js",
+  },
+  {
     id: "meridians",
     other: true,
     title: "Meridians",

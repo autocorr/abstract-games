@@ -228,6 +228,8 @@ const FILES = [
   "games/mahjong-solitaire/page.js",
   "games/mahjong-solitaire/rules.js",
   "games/mahjong-solitaire/tiles.js",
+  "games/manalath/game.js",
+  "games/manalath/index.html",
   "games/marseillais-chess/game.js",
   "games/marseillais-chess/index.html",
   "games/match-three/game.js",
