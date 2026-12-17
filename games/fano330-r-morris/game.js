@@ -64,7 +64,7 @@ const NEIGHBOURS = (() => {
 // the side midpoints has radius R / 2, the distance between neighbours on a
 // median.
 const R = 2, SPACE = 0.4, LINE = 0.06;
-const POINT = 0.17;       // a space's drawn point, its diameter
+const POINT = 0.24;       // a space's drawn point, its diameter
 const deg = (a) => (a * Math.PI) / 180;
 const polar = (r, a) => [r * Math.cos(deg(a)), -r * Math.sin(deg(a))];
 
@@ -257,7 +257,6 @@ const PLAYERS = {
 const SCHEME = {
   name: "Blue lines",
   cellFill: () => "transparent",
-  point: "#8a8f98",
   line: "#2f5b94",
   blackEdge: INK[BLACK].stroke,
   dark: { line: "#4f80c4", blackEdge: "#8a8f98" },
@@ -301,7 +300,7 @@ export default {
     const c = scheme ?? SCHEME;
     return [
       { polygons: linePolygons(), fill: c.line },
-      { segments: SPACE_POINTS, stroke: c.point, width: POINT },
+      { segments: SPACE_POINTS, stroke: c.line, width: POINT },
     ];
   },
 
