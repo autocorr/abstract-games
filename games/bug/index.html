@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bug</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Designed by Nick Bentley in 2017, <i>Bug</i> is a game of shapes that eat each other.
+    The bugs that survive grow into larger shapes, until one player runs out of room to grow, and wins.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    A <i>bug</i> is a group of connected stones of one color; a single stone is also a bug.
+    Its <i>size</i> is the number of stones in it.
+    Two bugs have the same <i>shape</i> if one can be turned or flipped over to match the other.
+  </p>
+  <p>
+    Alternate taking turns, with Black going first.
+    On your turn, <i>grow</i>, and then <i>eat</i> with any of your bugs that can, described below.
+  </p>
+  <p>
+    <b>Grow:</b> Place a stone on an empty hex to start a new bug or to grow one of yours by one stone.
+    You may not merge your bugs, and you may not grow a bug larger than the largest bug on the board (of either color) before you place.
+  </p>
+  <p>
+    <b>Eat:</b> Each of your bugs that touches enemy bugs of its own shape <b>must eat them</b>, removing them from the board.
+    Then grow the bug by exactly one stone, on an empty hex next to it or on a hex just eaten, provided the stone touches none of your other bugs.
+    A bug with no such hex does not eat.
+  </p>
+  <p>
+    <b>Chains:</b> After eating, a bug's new shape may let it, or another of your bugs, eat again.
+    Keep eating until none of your bugs can.
+    When several bugs can eat, you choose the order.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you cannot place a stone at the start of your turn.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

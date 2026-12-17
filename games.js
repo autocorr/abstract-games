@@ -569,6 +569,16 @@ export const games = [
     module: "games/trike/game.js",
   },
   {
+    id: "bug",
+    other: true,
+    title: "Bug",
+    by: "Nick Bentley",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stone to start or grow a bug, a group of your stones, but never past the largest bug on the board. A bug that touches an enemy bug of its own shape eats it and grows. You win when you cannot place a stone.",
+    path: "games/bug/",
+    module: "games/bug/game.js",
+  },
+  {
     id: "oware",
     other: true,
     title: "Oware",
