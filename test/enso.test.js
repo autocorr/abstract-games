@@ -80,7 +80,8 @@ test("Fig. 4: a stone with eight empty squares around it wins", () => {
   playAll(s, "e4xe5");
   assert.deepEqual(game.outcome(s), { winner: WHITE });
   assert.equal(s.reason, "enso");
-  assert.ok(game.markers(s).some((m) => m.kind === "dot" && m.id === sq(s, "d3")));
+  const starred = game.piecesOf(s).filter((x) => x.image).map((x) => name(s, x.id));
+  assert.deepEqual(starred, ["d3"]);
 });
 
 test("a stone alone on the edge is not an Enso stone, and cannot move", () => {

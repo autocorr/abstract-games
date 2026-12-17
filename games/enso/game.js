@@ -33,6 +33,7 @@ import { squareBoard } from "../../common/board/square.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
@@ -54,7 +55,19 @@ for (let k = 0; k <= N; k++) {
   GRID.push([[k - 0.5, -0.5], [k - 0.5, N - 0.5]], [[-0.5, k - 0.5], [N - 0.5, k - 0.5]]);
 }
 const CAPTURED = "rgba(210, 69, 59, 0.5)";   // a red tint over a captured stone's square
-const ENSO_DOT = "#d2453b";                   // the rulebook's red dot on an Enso stone
+
+// The winner's Enso stone: the usual flat disc (as an image a cell wide, a
+// 45-unit square) with a gold star on it, as Turkish Checkers crowns a king.
+const GOLD = "#d4a017";
+const STAR = Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 4.8 : 11.3;
+  return `${(22.5 + r * Math.cos(a)).toFixed(2)},${(23 + r * Math.sin(a)).toFixed(2)}`;
+}).join(" ");
+const starred = (player) => svgImage(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
+  `<circle cx="22.5" cy="22.5" r="18.9" fill="${PLAYERS[player].fill}" stroke="#0e0f13" stroke-width="1.35"/>` +
+  `<polygon points="${STAR}" fill="${GOLD}" stroke="${GOLD}" stroke-width="1.1" stroke-linejoin="round"/></svg>`);
+const ENSO_IMAGES = { [BLACK]: starred(BLACK), [WHITE]: starred(WHITE) };
 
 const other = (p) => 3 - p;
 const col = (id) => id % N, row = (id) => (id / N) | 0;
@@ -210,9 +223,14 @@ const game = {
     ];
   },
 
+  // Flat stones; at the end, the winner's Enso stones carry a gold star.
   piecesOf(s) {
+    const enso = s.reason === "enso" ? new Set(ensoStones(s.cells, s.winner)) : null;
     const out = [];
-    s.cells.forEach((v, id) => { if (v) out.push({ id, player: v, shadow: false }); });
+    s.cells.forEach((v, id) => {
+      if (!v) return;
+      out.push(enso?.has(id) ? { id, player: v, image: ENSO_IMAGES[v] } : { id, player: v, shadow: false });
+    });
     return out;
   },
 
@@ -263,16 +281,12 @@ const game = {
     return `${n(move[0])}${info?.captured ? "×" : "–"}${n(move[1])}`;
   },
 
-  // The last move's squares tinted, the destination red after a capture;
-  // at the end, a red dot on the winner's Enso stones.
+  // The last move's squares tinted, the destination red after a capture.
   markers(s) {
     const out = [];
     if (s.last) {
       out.push({ id: s.last[0], kind: "tint" });
       out.push(s.captured ? { id: s.last[1], kind: "tint", color: CAPTURED } : { id: s.last[1], kind: "tint" });
-    }
-    if (s.reason === "enso") {
-      for (const id of ensoStones(s.cells, s.winner)) out.push({ id, kind: "dot", color: ENSO_DOT });
     }
     return out;
   },
