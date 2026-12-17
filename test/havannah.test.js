@@ -171,3 +171,30 @@ test("playouts end the game", () => {
     assert.ok(w === 0 || s.how);
   }
 });
+
+test("the marked stones are just those that make the win", () => {
+  const { winningStones } = internals;
+  const sorted = (s, coords) => coords.map(([q, r]) => at(s, q, r)).sort((a, b) => a - b);
+  const marked = (s) => winningStones(s).slice().sort((a, b) => a - b);
+  // Bridge along the top side, with a spur hanging off it.
+  let s = newGame(game, { size: 6 });
+  const top = [[0, -5], [1, -5], [2, -5], [3, -5], [4, -5]];
+  stones(s, WHITE, [...top, [2, -4], [2, -3]]);
+  stones(s, WHITE, [[5, -5]]);
+  assert.equal(s.how, "bridge");
+  assert.deepEqual(marked(s), sorted(s, [...top, [5, -5]]));
+  // Fork: column q = 1 and a branch to side r = 5, with a spur.
+  s = newGame(game, { size: 6 });
+  const column = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4].map((r) => [1, r]);
+  const branch = [[0, 1], [-1, 2], [-2, 3], [-3, 4]];
+  stones(s, BLACK, [...column, ...branch, [2, -1], [3, -1]]);
+  stones(s, BLACK, [[-4, 5]]);
+  assert.equal(s.how, "fork");
+  assert.deepEqual(marked(s), sorted(s, [...column, ...branch, [-4, 5]]));
+  // Ring round an empty cell, with a tail.
+  s = newGame(game, { size: 6 });
+  const around = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  stones(s, WHITE, [[2, 0], [3, 0], ...around]);
+  assert.equal(s.how, "ring");
+  assert.deepEqual(marked(s), sorted(s, around));
+});

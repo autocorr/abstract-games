@@ -5,7 +5,7 @@
 // in Freeling's rules; 6 here too, for quick games). Cells are named as on
 // mindsports.nl and Little Golem, by the two diagonal lines through them: a
 // letter for s (a at the bottom right) and a number for r (1 at the
-// bottom), with the labels drawn at the lines' ends, as in Starweb.
+// bottom), with the labels at the lines' ends (shown on request), as in Starweb.
 //
 // White moves first; a turn places a stone on a vacant cell. You win the
 // moment you make (1) a ring: a loop of your stones round at least one cell,
@@ -42,7 +42,7 @@ const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const SIZES = [6, 8, 10];
 const SQRT3 = Math.sqrt(3);
 const LETTERS = "abcdefghijklmnopqrs";
-const WIN_DOT = "#e0262b";      // on the winning group's stones
+const WIN_DOT = "#e0262b";      // on the stones that make the win
 const HOW = { ring: "a ring", bridge: "a bridge", fork: "a fork" };
 
 const other = (p) => 3 - p;
@@ -295,13 +295,85 @@ function play(s, x) {
   return false;
 }
 
-// The winning group's stones, to mark them.
-function winningGroup(s) {
+// ---- the winning stones ----------------------------------------------------
+
+// Shortest paths over p's stones from `sources`: dist and parent by cell
+// (-1: not reached).
+function bfs(board, cells, p, sources) {
+  const dist = new Int32Array(cells.length).fill(-1);
+  const from = new Int32Array(cells.length).fill(-1);
+  const queue = [...sources];
+  for (const c of sources) dist[c] = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i];
+    for (const n of board.neighbours[c]) {
+      if (cells[n] === p && dist[n] < 0) { dist[n] = dist[c] + 1; from[n] = c; queue.push(n); }
+    }
+  }
+  return { dist, from };
+}
+
+const pathBack = (from, c) => { const out = []; for (; c >= 0; c = from[c]) out.push(c); return out; };
+
+// The stones that make the win: for a bridge, a shortest chain between two
+// corners; for a fork, the smallest tree joining three sides (three
+// shortest paths from one stone, one to each side); for a ring, the stones
+// round the cells it encloses.
+function winningStones(s) {
   if (!s.winner || s.last < 0) return [];
-  const root = rootOf(s.parent, s.last);
-  const out = [];
-  for (let id = 0; id < s.cells.length; id++) if (s.cells[id] === s.winner && rootOf(s.parent, id) === root) out.push(id);
-  return out;
+  const { board, cells } = s, p = s.winner;
+  const group = bfs(board, cells, p, [s.last]).dist;
+  const inGroup = (c) => group[c] >= 0;
+  if (s.how === "bridge") {
+    const corners = board.cells.filter((c) => c.tags.corner && inGroup(c.id)).map((c) => c.id);
+    let best = null;
+    for (const a of corners) {
+      const { dist, from } = bfs(board, cells, p, [a]);
+      for (const b of corners) {
+        if (b !== a && (!best || dist[b] < best.length - 1)) best = pathBack(from, b);
+      }
+    }
+    return best;
+  }
+  if (s.how === "fork") {
+    const sides = [];
+    for (let k = 0; k < 6; k++) {
+      const on = board.cells.filter((c) => c.tags.bits === 1 << (6 + k) && inGroup(c.id)).map((c) => c.id);
+      if (on.length) sides.push(bfs(board, cells, p, on));
+    }
+    let best = null;
+    for (let a = 0; a < sides.length; a++) for (let b = a + 1; b < sides.length; b++) for (let c = b + 1; c < sides.length; c++) {
+      const three = [sides[a], sides[b], sides[c]];
+      for (let v = 0; v < cells.length; v++) {
+        if (!inGroup(v)) continue;
+        const cost = three.reduce((sum, t) => sum + t.dist[v], 0);
+        if (!best || cost < best.cost) best = { cost, v, three };
+      }
+    }
+    return [...new Set(best.three.flatMap((t) => pathBack(t.from, best.v)))];
+  }
+  // Ring: the enclosed cells, then the group's stones next to them.
+  const region = enclosedRegion(board, cells, s.last, p);
+  const out = new Set();
+  for (const c of region) for (const n of board.neighbours[c]) if (cells[n] === p && inGroup(n) && !region.includes(n)) out.add(n);
+  return [...out];
+}
+
+// The cells the ring that p's stone on x closed encloses: a stone of p's
+// with six of p's round it, or else a region of cells not p's off the rim.
+function enclosedRegion(board, cells, x, p) {
+  for (const c of [x, ...board.neighbours[x]]) if (surrounded(board, cells, c, p)) return [c];
+  for (const start of board.neighbours[x]) {
+    if (cells[start] === p) continue;
+    const region = [start], seen = new Set(region);
+    let open = false;
+    for (let i = 0; i < region.length && !open; i++) {
+      if (board.rim[region[i]]) open = true;
+      for (const n of board.neighbours[region[i]]) if (cells[n] !== p && !seen.has(n)) { seen.add(n); region.push(n); }
+    }
+    if (!open) return region;
+  }
+  return [];
 }
 
 // ---- game -------------------------------------------------------------------
@@ -366,7 +438,7 @@ export default withSwap({
   },
 
   markers(s) {
-    const out = winningGroup(s).map((id) => ({ id, kind: "dot", color: WIN_DOT }));
+    const out = winningStones(s).map((id) => ({ id, kind: "dot", color: WIN_DOT }));
     if (s.last >= 0) out.push({ id: s.last, kind: "ring" });
     return out;
   },
@@ -376,9 +448,10 @@ export default withSwap({
   outcomeLines(s) {
     return s.winner ? [`${PLAYERS[s.winner].name} made ${HOW[s.how]}.`] : ["The board is full."];
   },
+  optionalDecor: "Coordinates",
   boardDecor(board) {
-    return [{ texts: board.labels, size: 0.45 }];
+    return [{ texts: board.labels, size: 0.45, optional: true }];
   },
 });
 
-export const internals = { WHITE, BLACK, buildBoard, place, closesRing, wouldWin, winningCells, playout, find };
+export const internals = { WHITE, BLACK, buildBoard, place, closesRing, wouldWin, winningCells, winningStones, playout, find };
