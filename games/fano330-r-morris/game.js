@@ -17,7 +17,8 @@
 // stack that is theirs to an adjacent space ([from, to]). The mover loses
 // if, after their move, the tops of some line's three spaces are all one
 // color or all one shape, and the player to move loses if they have no
-// move. A position repeated (same stacks, same player to move) is a draw.
+// move. A position that occurs for the third time (same stacks, same
+// player to move) is a draw.
 
 import { makeBoard, extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -210,6 +211,8 @@ function positionKey(s) {
   return k * 2 + s.turn - 1;
 }
 
+const REPETITIONS = 3;   // a position's occurrences that draw
+
 function play(s, move) {
   const p = s.turn;
   let c;
@@ -232,12 +235,13 @@ function play(s, move) {
     return null;
   }
   const key = positionKey(s);
-  if (s.seen.has(key)) {
+  const times = (s.seen.get(key) || 0) + 1;
+  if (times === REPETITIONS) {
     s.winner = 0;
     s.reason = "repetition";
     return null;
   }
-  s.seen.add(key);
+  s.seen.set(key, times);
   if (!movesFor(s, s.turn).length) {
     s.winner = p;
     s.reason = "stuck";
@@ -282,14 +286,14 @@ export default {
       hand,
       turn: WHITE,
       last: null,
-      seen: new Set(),
+      seen: new Map(),   // position key -> times it has occurred
       winner: null,
       reason: null,
       line: -1,
     };
   },
   clone(s) {
-    return { ...s, lower: s.lower.slice(), upper: s.upper.slice(), hand: s.hand.slice(), seen: new Set(s.seen) };
+    return { ...s, lower: s.lower.slice(), upper: s.upper.slice(), hand: s.hand.slice(), seen: new Map(s.seen) };
   },
   toMove: (s) => s.turn,
   legalMoves: (s) => legal(s),
@@ -357,7 +361,7 @@ export default {
       return [`${loser} left three ${what} on ${where}.`];
     }
     if (s.reason === "stuck") return [`${PLAYERS[s.turn].name} cannot move.`];
-    if (s.reason === "repetition") return ["The position repeated."];
+    if (s.reason === "repetition") return ["The same position occurred three times."];
     return [];
   },
 };

@@ -108,15 +108,18 @@ test("the rulebook's figure 2: placement can leave White with no move", () => {
   assert.deepEqual(game.outcome(s), { winner: BLACK });
 });
 
-test("a position repeated is a draw", () => {
+test("a position occurring a third time is a draw", () => {
   const s = position({ 1: [WT], 2: [BT], 3: [WT, WC], 4: [WC, BC], 5: [BC], 6: [BT] }, BLACK);
-  s.seen.add(positionKey(s));
-  for (const [a, b] of [[5, 2], [1, 6], [2, 5]]) {
+  s.seen.set(positionKey(s), 1);
+  const cycle = [[5, 2], [1, 6], [2, 5], [6, 1]];
+  // Back to the start once: the second time, play goes on.
+  for (const [a, b] of [...cycle, ...cycle.slice(0, 3)]) {
     game.applyMove(s, [sp(a), sp(b)]);
     assert.equal(game.outcome(s), null);
   }
   game.applyMove(s, [sp(6), sp(1)]);
   assert.deepEqual(game.outcome(s), { winner: 0 });
+  assert.match(game.outcomeLines(s)[0], /three times/);
 });
 
 test("log text", () => {
