@@ -23,8 +23,9 @@
 // tap on the target stack puts them there.
 
 import { squareBoard } from "../../common/board/square.js";
+import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
-import { stackDrawer, STACK_SHADES } from "../../common/stacks.js";
+import { stackImage, STACK_H } from "../../common/pieces/slabs.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const WHITE = 1, BLACK = 2;
@@ -35,19 +36,11 @@ const PIECES = 20;
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const other = (p) => 3 - p;
 
-// Bashni's boards (Lichess's), all in the light square color, with grid
-// lines and coordinates in the dark one.
+// Tak's parchment board, and terracotta with the dark theme; `carry`
+// outlines the pieces being moved.
 const colorSchemes = {
-  brown: { name: "Brown", cellFill: () => "#f0d9b5", coordFill: "#b58863" },
-  blue: { name: "Blue", cellFill: () => "#dee3e6", coordFill: "#8ca2ad" },
+  parchment: { name: "Parchment", cellFill: () => "#f1ebcf", carry: "#e0a800", dark: { cellFill: () => "#7a5848" } },
 };
-
-// The lines between the squares, a unit apart.
-const GRID = [];
-for (let i = 1; i < N; i++) {
-  const at = i - 0.5;
-  GRID.push([[at, -0.5], [at, N - 0.5]], [[-0.5, at], [N - 0.5, at]]);
-}
 
 // RAYS[id][d]: the squares out from id in each of the eight directions.
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
@@ -165,11 +158,33 @@ function scoreFor(s, move) {
   return topOf(s.stacks[move[0]]) === s.turn ? 1 : -1;
 }
 
-// Stacks drawn as Bashni draws its towers: piles of bars on a square shaded
-// for the player on top.
-const piles = stackDrawer({ scale: 0.87, shades: { [WHITE]: STACK_SHADES[2], [BLACK]: STACK_SHADES[1] } });
-const pilesOf = (stacks) => stacks.map((st) => [...st].map(Number));
-const GOLD = "#d4a017";
+// Stacks drawn as Tak draws them: square slabs seen from a low angle,
+// listed from the back row forward so that nearer stacks overlap those
+// behind, each a cell wide and STACK_H tall, labelled with its height.
+// `carried`: { id, pieces, halo }, pieces lifted off the stack on id.
+function stackPieces(stacks, carried = null) {
+  const out = [];
+  for (let r = N - 1; r >= 0; r--) {
+    for (let c = 0; c < N; c++) {
+      const id = r * N + c, st = stacks[id];
+      if (st !== "") {
+        const piece = { id, player: topOf(st), image: stackImage(st, "flat"), imageSize: [1, STACK_H] };
+        if (st.length > 1) piece.label = String(st.length);
+        out.push(piece);
+      }
+      if (carried && carried.id === id) {
+        const lift = 40 + st.length * 12;
+        out.push({
+          id, player: topOf(carried.pieces), imageSize: [1, STACK_H],
+          image: stackImage(carried.pieces, "flat", { lift, halo: carried.halo }),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+const SCORED = "#c0392b";   // a ring where a stack scored, in Tak's road red
 
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
 const name = (s, id) => s.board.cells[id].tags.name;
@@ -192,11 +207,10 @@ const game = {
   repeatCells: true,
   moveLabels: { pass: "Pass" },
 
-  createBoard: cachedBoards(() => "5", () => squareBoard({ cols: N, look: "lichess" })),
+  pieceLabels: "Stack heights",
 
-  boardDecor(board, scheme) {
-    return [{ segments: GRID, stroke: (scheme || colorSchemes.brown).coordFill, width: 0.025 }];
-  },
+  // Room above the board for the stacks of its far row.
+  createBoard: cachedBoards(() => "5", () => extendView(squareBoard({ cols: N }), [[-0.5, -1.1]])),
 
   initialState(board, opts) {
     const pieces = opts.supply === "ouvert" ? Infinity : PIECES;
@@ -265,27 +279,25 @@ const game = {
   },
 
   piecesOf(s) {
-    return piles.piecesOf(pilesOf(s.stacks), "shaded");
+    return stackPieces(s.stacks);
   },
 
-  // A stack move in progress: the pieces taken are raised and outlined in
-  // gold.
-  selectionPieces(s, selection) {
+  // A stack move in progress: the pieces taken float, outlined, over what
+  // is left of their stack (drawn in its place in the order, so that nearer
+  // stacks still overlap them).
+  selectionPieces(s, selection, style, scheme) {
     const from = selection[0];
     if (from === undefined || s.stacks[from] === "" || selection.some((id) => id !== from)) return null;
-    const h = s.stacks[from].length, k = selection.length;
-    let i = 0;
-    return game.piecesOf(s).map((p) => {
-      if (p.id !== from || !p.bar) return p;
-      if (i++ < h - k) return p;
-      return { ...p, ...PLAYERS[p.player], edge: GOLD, stroke: 0.035, bar: { ...p.bar, y: p.bar.y - 0.06 } };
-    });
+    const st = s.stacks[from], k = selection.length;
+    const stacks = s.stacks.slice();
+    stacks[from] = st.slice(0, st.length - k);
+    return stackPieces(stacks, { id: from, pieces: st.slice(st.length - k), halo: (scheme || colorSchemes.parchment).carry });
   },
 
   // The last move's squares tinted, and a ring where a stack scored.
   markers(s) {
     const out = s.marked.map((id) => ({ id, kind: "tint" }));
-    if (s.scoredAt >= 0) out.push({ id: s.scoredAt, kind: "ring", color: GOLD, size: 0.6 });
+    if (s.scoredAt >= 0) out.push({ id: s.scoredAt, kind: "ring", color: SCORED, size: 0.6 });
     return out;
   },
 
