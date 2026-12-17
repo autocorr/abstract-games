@@ -170,6 +170,8 @@ const FILES = [
   "games/enso/index.html",
   "games/epaminondas/game.js",
   "games/epaminondas/index.html",
+  "games/fabrik/game.js",
+  "games/fabrik/index.html",
   "games/fano330-r-morris/game.js",
   "games/fano330-r-morris/index.html",
   "games/filament/boards.js",

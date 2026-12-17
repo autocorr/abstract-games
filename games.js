@@ -549,6 +549,16 @@ export const games = [
     module: "games/mixtour/game.js",
   },
   {
+    id: "fabrik",
+    other: true,
+    title: "Fabrik",
+    by: "Dieter Stein",
+    board: "11×11 square grid of points",
+    blurb: "You may move one of two shared workers, then place a stone on a point both workers see. You win with four in a row, and lose if you cannot place a stone.",
+    path: "games/fabrik/",
+    module: "games/fabrik/game.js",
+  },
+  {
     id: "manalath",
     other: true,
     title: "Manalath",

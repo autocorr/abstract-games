@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fabrik</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dieter Stein designed <i>Fabrik</i> (German for “factory”) in 2017.
+    It is a four-in-a-row game, but you may only place a stone where two shared workers both look.
+    Moving a worker opens points for you, and often for your opponent too.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points of an 11×11 grid.
+    The board begins empty.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    Two red workers are shared.
+    Black places the first worker on any point, and then White places the second on any other point.
+    Black then decides who places the first stone.
+    That first turn has no worker move.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, you may move a worker, and then you place a stone of your color.
+  </p>
+  <p>
+    <b>Sight:</b> A worker sees along its row, column and diagonals, over empty points, up to the first stone or the other worker.
+    The board marks the points both workers see with red dots.
+  </p>
+  <p>
+    <b>Move a worker:</b> Move either worker to any other empty point, provided you can then place a stone.
+  </p>
+  <p>
+    <b>Place a stone:</b> Place it on an empty point that both workers see.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win when you place four or more stones of your color in a row, orthogonally or diagonally.
+    <b>You lose if you cannot place a stone, even after moving a worker.</b>
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
