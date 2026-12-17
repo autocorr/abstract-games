@@ -49,7 +49,7 @@ const LETTERS = "abcdefghijklmnopqrs";
 
 const CELL_FILL = "#ffd890";
 const CORNER_FILL = "#e0a850";
-const CORNER_DOT = "#2f7fe0";   // on stones on corners
+const CORNER_DOT = { [1]: "#6aaeff", [2]: "#2f7fe0" };   // on stones on corners, by color
 
 const other = (p) => 3 - p;
 const triangular = (n) => (n * (n + 1)) / 2;
@@ -281,7 +281,7 @@ const game = {
   // A blue dot on every stone on a corner, and a ring on the last stone.
   positionMarkers(s) {
     const out = [];
-    for (const id of s.board.corners) if (s.cells[id]) out.push({ id, kind: "dot", color: CORNER_DOT });
+    for (const id of s.board.corners) if (s.cells[id]) out.push({ id, kind: "dot", color: CORNER_DOT[s.cells[id]] });
     return out;
   },
   markers(s) {
