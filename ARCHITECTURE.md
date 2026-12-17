@@ -52,6 +52,9 @@ common/
   mancala.js                mancalaGame(spec): sowing games on two rows of houses,
                             from a rules spec (relay sowing, capture and extra-turn hooks);
                             see "Mancala games" (Oware)
+  ordo.js                   the Ordo games' board, setup, groups and moves: single pieces and
+                            ordos (lines of pieces moving together) in the directions a game
+                            allows (Ordo, Ordo Classic)
   sandbox/                  sandboxes (see "Sandboxes")
     position.js             stones, placing modes, Undo and Clear
     options.js              a spec's options: the choices offered, the values chosen
