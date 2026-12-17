@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fano330-R-Morris</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Invented by Masahiro Nakajima in 2015, <i>Fano330-R-Morris</i> is a ruthless game: you can never win on your turn, but you can lose.
+    The board is the <i>Fano plane</i>: seven spaces on seven lines of three, counting the circle.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+    Each player has two circles and two triangles.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>place</i> a piece until all eight pieces are on the board, and then <i>move</i> a piece, described below.
+  </p>
+  <p>
+    <b>Stacks:</b> A space holds a <i>stack</i> of one or two pieces.
+    A piece may go on an empty space, or on a single piece, provided the two are not the same color and the same shape.
+  </p>
+  <p>
+    <b>Place:</b> Put one of your pieces from your hand on a space.
+  </p>
+  <p>
+    <b>Move:</b> Move one of your pieces at the top of a stack to an adjacent space, the next space along a line.
+    The three spaces on the circle are each adjacent to the other two.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You lose if, at the end of your turn, the top pieces on the three spaces of a line are <b>all one color or all one shape</b>, whoever owns them.
+    Only the top piece of a stack counts.
+    You also lose if you cannot move at the start of your turn.
+    If the same position occurs three times, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
