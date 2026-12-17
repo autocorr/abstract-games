@@ -504,7 +504,8 @@ state gains `swapClosed`.
   aside.gutter
     header.page-head      title, the registry blurb, link back to the games
     .card.turn-card       players (score, AI tag, thinking dots), status,
-                          bags, move buttons, Undo, New game; while
+                          bags, move buttons, Undo, New game, Share (with no
+                          AI player); while
                           reviewing, a strip with "Back to latest"
     details Log           (open by default)
     details Setup         human or AI per player, AI think time, the game's options
@@ -561,7 +562,14 @@ The Log section, the arrow keys and Home/End move the cursor. The URL hash
 holds the options and the whole line, plus the cursor while reviewing
 (`#size=48&moves=17.23.4&at=2`), so any position can be shared as a link; an
 illegal move in a hand-edited hash truncates the line there. Copy link
-copies it.
+copies it. When the players differ from the game's default ones, the hash
+also names them, a letter per player (`players=hh`: two humans). A link's
+players apply to that page but are not saved; changing a player in Setup
+saves that player.
+
+With no AI player, the turn card's Share button sends a link to the end of
+the line (no `at`), through the system share sheet or else the clipboard,
+so two people can play by sending each other links, chance games included.
 
 ### The move log
 
