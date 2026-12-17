@@ -378,7 +378,7 @@ const game = {
     const out = [];
     for (let id = 0; id < SIZE; id++) if (s.cells[id]) out.push({ id, player: s.cells[id] });
     for (const id of s.work) {
-      if (id >= 0) out.push({ id, player: null, ...WORKER, bar: { width: 0.62, height: 0.62 } });
+      if (id >= 0) out.push({ id, player: null, ...WORKER, bar: { width: 0.8, height: 0.8 } });
     }
     return out;
   },
