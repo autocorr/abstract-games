@@ -370,6 +370,7 @@ const game = {
     if (s.work[1] < 0) return `${who}: place the second worker.`;
     if (s.first && s.turn === BLACK && !s.yielded) return `${who}: place a stone, or let White place first.`;
     if (s.step === 1 || s.first) return `${who}: place a stone.`;
+    if (!anyLot(s.board, s.cells, s.work[0], s.work[1])) return `${who}: the workers share no sight, so move one.`;
     return `${who}: move a worker, or place a stone.`;
   },
 
@@ -382,15 +383,15 @@ const game = {
     return out;
   },
 
-  // The last stone and the worker moved ringed, the winning row struck
-  // through, and while the game is on, the lots as red dots.
+  // The last stone and the worker moved ringed, the winning row ringed
+  // in red, and while the game is on, the lots as red dots.
   markers(s) {
     const out = [];
-    if (s.row) out.push({ id: s.row[0], ids: s.row, kind: "path", color: WORKER.fill, width: 0.12 });
     if (s.last) {
       if (s.last.to >= 0 && s.work.includes(s.last.to)) out.push({ id: s.last.to, kind: "ring", color: WORKER.mark });
-      if (s.last.placed >= 0) out.push({ id: s.last.placed, kind: "ring" });
+      if (s.last.placed >= 0 && !s.row) out.push({ id: s.last.placed, kind: "ring" });
     }
+    if (s.row) for (const id of s.row) out.push({ id, kind: "ring", color: WORKER.fill, size: 0.6 });
     if (!s.over && s.work[1] >= 0) {
       for (const id of lots(s.board, s.cells, s.work[0], s.work[1])) out.push({ id, kind: "dot", color: LOT });
     }
