@@ -10,7 +10,7 @@ import { renderChance } from "./chance-view.js";
 import { h, svgEl, escapeHtml, section } from "./ui/dom.js";
 import { buildSetup } from "./ui/setup.js";
 import { gamePage, px } from "./ui/page.js";
-import { loadSettings, saveSettings, readHash, writeHash } from "./ui/settings.js";
+import { loadSettings, saveSettings, readHash, writeHash, hashFor } from "./ui/settings.js";
 import { onThemeChange, themedScheme } from "./theme.js";
 import { createLogView } from "./ui/move-list.js";
 import { playAndDescribe, logEntries, groupTurns, moveLabel, stepCursor } from "./log.js";
@@ -47,7 +47,11 @@ const LOUPE_LIFT = 56;
 export function mount(game, { root = document.body } = {}) {
   const playerIds = Object.keys(game.players).map(Number);
   const settings = loadSettings(game);
-  const persist = () => saveSettings(game, settings);
+  // A link's players (e.g. two humans sharing links) apply to this page
+  // only; the saved ones change only in Setup.
+  const savedPlayers = { ...settings.players };
+  const persist = () => saveSettings(game, { ...settings, players: savedPlayers });
+  const saveHash = () => writeHash(game, settings.options, settings.players, line);
 
   // Position: everything is derived from options + the line of moves. The
   // board shows the position after line.moves[0 .. line.cursor) (see
@@ -86,12 +90,20 @@ export function mount(game, { root = document.body } = {}) {
   ui.chance = h("div", { class: "chance" });
   ui.actions = h("div", { class: "move-actions" });
   ui.undo = h("button", { class: "btn", onclick: undo }, "Undo");
+  // With no AI player (people taking turns by sending each other links),
+  // Share sends a link to the latest position.
+  ui.share = h("button", { class: "btn", hidden: true, onclick: share }, "Share");
   ui.turnCard = h("section", { class: "card turn-card", "aria-label": "Turn" },
     ui.review, ui.players, ui.status, ui.chance, ui.actions,
-    h("div", { class: "turn-buttons" }, ui.undo, h("button", { class: "btn", onclick: reset }, "New game")));
+    h("div", { class: "turn-buttons" }, ui.undo, h("button", { class: "btn", onclick: reset }, "New game"), ui.share));
 
   const setup = buildSetup(game, settings, {
-    onPlayer(p, v) { settings.players[p] = v; persist(); onPlayersChanged(); },
+    onPlayer(p, v) {
+      settings.players[p] = savedPlayers[p] = v;
+      persist();
+      saveHash();
+      onPlayersChanged();
+    },
     onAiTime(v) { settings.aiTime = v; persist(); },
     onOption(key, v) {
       start({ ...settings.options, [key]: v }, []);
@@ -155,8 +167,13 @@ export function mount(game, { root = document.body } = {}) {
   // after `at` plies. Illegal moves (e.g. from a hand-edited URL) truncate
   // the line rather than failing. The options become the saved ones, so
   // opening a link to a game on another board keeps that board in Setup.
-  function start(options, moveList, at = moveList.length) {
+  // A link's players (if it names them) apply to this page but are not saved.
+  function start(options, moveList, at = moveList.length, players = null) {
     cancelAI();
+    if (players) {
+      settings.players = { ...players };
+      for (const [p, control] of Object.entries(setup.playerControls)) control.set(settings.players[p]);
+    }
     const opts = resolveOptions(game, options);
     settings.options = opts;
     persist();
@@ -185,7 +202,7 @@ export function mount(game, { root = document.body } = {}) {
     pending = null;
     errorText = "";
     if (renderer.board !== displayed()) showBoard(renderer.rotation);
-    writeHash(settings.options, line);
+    saveHash();
     render();
     advance();
   }
@@ -219,7 +236,7 @@ export function mount(game, { root = document.body } = {}) {
     selection = [];
     pending = null;
     errorText = "";
-    writeHash(settings.options, line);
+    saveHash();
     render();
     advance();
   }
@@ -242,7 +259,7 @@ export function mount(game, { root = document.body } = {}) {
     lastInfo = info;
     selection = [];
     pending = null;
-    writeHash(settings.options, line);
+    saveHash();
     if (before) animate(game.animate(before, legal, info));
     render();
     advance();
@@ -278,6 +295,32 @@ export function mount(game, { root = document.body } = {}) {
     const humanAfter = (n) => isHumanAt(replay(game, settings.options, line.moves.slice(0, n), { board }).state);
     const target = undoTarget(line, humanAfter);
     if (target !== null) seek(target);
+  }
+
+  // Share a link to the end of the line, with the players, so the other
+  // person opens it ready to move: the system share sheet where there is
+  // one, else the clipboard.
+  async function share() {
+    const url = location.href.split("#")[0] +
+      hashFor(game, { options: settings.options, players: settings.players, moves: line.moves });
+    const label = (text) => {
+      ui.share.textContent = text;
+      setTimeout(() => { ui.share.textContent = "Share"; }, 1500);
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: game.title, url });
+      } catch (e) {
+        if (e.name !== "AbortError") label("Share failed");
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      label("Link copied");
+    } catch {
+      label("Copy failed");
+    }
   }
 
   function onPlayersChanged() {
@@ -567,6 +610,7 @@ export function mount(game, { root = document.body } = {}) {
 
     const humans = playerIds.some((p) => settings.players[p] !== "ai");
     ui.undo.disabled = !line.cursor || !humans;
+    ui.share.hidden = playerIds.length < 2 || playerIds.some((p) => settings.players[p] === "ai");
 
     renderReview();
     renderPlayers();
@@ -740,7 +784,7 @@ export function mount(game, { root = document.body } = {}) {
   // A pasted link to a different position in the same tab.
   window.addEventListener("hashchange", () => {
     const fromHash = readHash(game);
-    if (fromHash) start({ ...settings.options, ...fromHash.options }, fromHash.moves, fromHash.at);
+    if (fromHash) start({ ...settings.options, ...fromHash.options }, fromHash.moves, fromHash.at, fromHash.players);
   });
 
   // Keys step through the line: arrows by a ply, Home and End to the ends.
@@ -759,7 +803,7 @@ export function mount(game, { root = document.body } = {}) {
 
   // ---- start ----
   const fromHash = readHash(game);
-  if (fromHash) start({ ...settings.options, ...fromHash.options }, fromHash.moves, fromHash.at);
+  if (fromHash) start({ ...settings.options, ...fromHash.options }, fromHash.moves, fromHash.at, fromHash.players);
   else start(settings.options, []);
 
   // Handle for the console and future tooling.

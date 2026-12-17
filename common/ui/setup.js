@@ -73,9 +73,11 @@ export function choiceRow(label, choices, value, onChange) {
   return { node, control };
 }
 
-// Returns { node, optionControls, setPlayerNames } where optionControls maps
-// each game option key to its control, so the shell can keep them in step
-// with the position, and setPlayerNames(players) relabels the player rows.
+// Returns { node, optionControls, playerControls, setPlayerNames } where
+// optionControls maps each game option key to its control and
+// playerControls each player to theirs, so the shell can keep them in step
+// with the position (and a link's players), and setPlayerNames(players)
+// relabels the player rows.
 export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onScheme, onPieceStyle, onLabels, onDecor, onConfirm, onAid }) {
   const node = h("div", { class: "setup" });
   const optionControls = {};
@@ -83,11 +85,13 @@ export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onSch
   const scheme = game.colorSchemes && game.colorSchemes[settings.scheme];
   const players = (scheme && scheme.players) || game.players;
   const playerLabels = {};
+  const playerControls = {};
   for (const p of Object.keys(game.players).map(Number)) {
     const row = choiceRow(players[p].name,
       [{ value: "human", label: "Human" }, { value: "ai", label: "AI" }],
       settings.players[p], (v) => onPlayer(p, v));
     playerLabels[p] = row.node.querySelector(".label");
+    playerControls[p] = row.control;
     node.append(row.node);
   }
   node.append(choiceRow("AI think time", AI_TIMES.map((t) => ({ value: t, label: `${t}s` })),
@@ -136,5 +140,5 @@ export function buildSetup(game, settings, { onPlayer, onAiTime, onOption, onSch
       if (control) control.setAttribute("aria-label", named[p].name);
     }
   };
-  return { node, optionControls, setPlayerNames };
+  return { node, optionControls, playerControls, setPlayerNames };
 }
