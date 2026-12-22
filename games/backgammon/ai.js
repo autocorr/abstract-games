@@ -7,18 +7,12 @@
 //     evaluate(), and the best is played at once. (Comparing the best few
 //     by greedy rollouts gained nothing measurable.) The chosen play is
 //     remembered, so its later steps need no new search.
-//   - Equity: in a match, a result is worth the match-winning chances after
-//     it (matchWinChance, a table built assuming even games with some
-//     gammons); in a single game, a win is 1.
-//   - The cube: from rollouts, double when winning at least DOUBLE_AT of
-//     games and both a take and a drop are worth more than playing on (so
-//     not when too good, playing for a gammon); take when taking is worth
-//     at least dropping. Rollouts ignore later cube turns. Trailing against
-//     a player who needs one point, double at once; never double a cube that
-//     already wins the match.
+//   - The cube: from rollouts, judged by the match-winning chances after
+//     each result (common/match-play.js), with a fifth of games gammons.
 
 import { BAR, OFF, CHECKERS, plays, pips, step, winKind, KIND_POINTS } from "./rules.js";
 import { now } from "../../common/ai/mcts.js";
+import { obviousDouble, worthDoubling, worthTaking } from "../../common/match-play.js";
 
 const other = (p) => 3 - p;
 
@@ -103,43 +97,20 @@ export function rollout(a, b, rng) {
   return { aWins: mover === pips(me) < pips(opp), kind: "single" };
 }
 
-// ---- equity ------------------------------------------------------------------
+// ---- the cube ----------------------------------------------------------------
 
-const GAMMONS = 0.2;
-const met = new Map();
+export const GAMMONS = 0.2;
 
-// The chance of winning a match needing `a` points against `b`, with even
-// games, a fifth of them gammons (no cube, no Crawford rule).
-export function matchWinChance(a, b) {
-  if (a <= 0) return 1;
-  if (b <= 0) return 0;
-  const key = a * 64 + b;
-  if (!met.has(key)) {
-    const g = GAMMONS;
-    met.set(key, 0.5 * ((1 - g) * matchWinChance(a - 1, b) + g * matchWinChance(a - 2, b)) +
-      0.5 * ((1 - g) * matchWinChance(a, b - 1) + g * matchWinChance(a, b - 2)));
-  }
-  return met.get(key);
-}
-
-// What a game won by `winner` for `points` is worth to `p`.
-function equity(s, p, winner, points) {
-  if (s.target === 1) return winner === p ? 1 : 0;
-  const away = (q) => s.target - s.score[q] - (q === winner ? points : 0);
-  return matchWinChance(away(p), away(other(p)));
-}
-
-// Rollouts with `roller` to roll, within the budget: [{ winner, kind }].
+// Rollouts with `roller` to roll, within the budget:
+// [{ winner, times, p }].
 function results(s, roller, budget, max = Infinity) {
   const out = [];
   while (out.length < max && budget.more()) {
     const r = rollout(s.pos[roller], s.pos[other(roller)], budget.rng);
-    out.push({ winner: r.aWins ? roller : other(roller), kind: r.kind });
+    out.push({ winner: r.aWins ? roller : other(roller), times: KIND_POINTS[r.kind] });
   }
-  return out;
+  return out.map((r) => ({ ...r, p: 1 / out.length }));
 }
-
-const mean = (list, f) => list.reduce((a, x) => a + f(x), 0) / list.length;
 
 function budgetOf({ timeMs = 1000, iterations = Infinity, rng = Math.random }) {
   const deadline = now() + Math.max(0, timeMs);
@@ -149,7 +120,6 @@ function budgetOf({ timeMs = 1000, iterations = Infinity, rng = Math.random }) {
 
 // ---- decisions ---------------------------------------------------------------
 
-const DOUBLE_AT = 0.66;
 const plan = new Map();   // position key -> the remembered next step
 
 const keyOf = (s) => `${s.turn}|${s.pos[1].join(",")}|${s.pos[2].join(",")}|${s.dice.join("")}`;
@@ -173,25 +143,14 @@ export function chooseStep(s) {
 
 // Should the player to roll double? (Only asked when they may.)
 export function shouldDouble(s, opts) {
-  const p = s.turn, q = other(p);
-  const away = (x) => s.target - s.score[x];
-  if (away(p) <= s.cube) return false;        // the cube already wins the match
-  if (away(q) <= s.cube) return true;         // they win the match on any win anyway
-  const list = results(s, p, budgetOf(opts), 600);
-  if (list.length < 30) return false;
-  const wins = mean(list, (r) => (r.winner === p ? 1 : 0));
-  if (wins < DOUBLE_AT) return false;
-  const value = (cube) => mean(list, (r) => equity(s, p, r.winner, cube * KIND_POINTS[r.kind]));
-  const noDouble = value(s.cube), take = value(2 * s.cube), drop = equity(s, p, p, s.cube);
-  return Math.min(take, drop) > noDouble;
+  const obvious = obviousDouble(s);
+  if (obvious !== null) return obvious;
+  const list = results(s, s.turn, budgetOf(opts), 600);
+  return list.length >= 30 && worthDoubling(s, list, GAMMONS);
 }
 
 // Should the player doubled take? The doubler is s.turn, to roll.
 export function shouldTake(s, opts) {
-  const d = s.turn, r = other(d);
-  const drop = equity(s, r, d, s.cube);
-  const list = results(s, d, budgetOf(opts), 600);
-  if (list.length < 30) return true;
-  const take = mean(list, (x) => equity(s, r, x.winner, 2 * s.cube * KIND_POINTS[x.kind]));
-  return take >= drop;
+  const list = results(s, s.turn, budgetOf(opts), 600);
+  return list.length < 30 || worthTaking(s, list, GAMMONS);
 }
