@@ -35,6 +35,7 @@
 
 import { makeBoard, attachGrid } from "../../common/board/graph.js";
 import { DIRS6 } from "../../common/board/hex.js";
+import { attachRing, bridgeReply } from "../../common/board/hex-loops.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
 import { mcts } from "../../common/ai/mcts.js";
@@ -89,17 +90,13 @@ function buildBoard() {
   }
   const index = new Map(specs.map((c, id) => [`${c.coord.q},${c.coord.r}`, id]));
   const idAt = (q, r) => index.get(`${q},${r}`) ?? -1;
-  // ring[6 * id + d]: the neighbour in direction d (going round), or -1.
-  const ring = new Int16Array(6 * specs.length);
-  specs.forEach(({ coord: { q, r } }, id) => {
-    STEPS.forEach(([dq, dr], d) => { ring[6 * id + d] = idAt(q + dq, r + dr); });
-  });
-  const neighbours = specs.map((_, id) => [...ring.subarray(6 * id, 6 * id + 6)].filter((n) => n >= 0).sort((a, b) => a - b));
+  const neighbours = specs.map(({ coord: { q, r } }) =>
+    STEPS.map(([dq, dr]) => idAt(q + dq, r + dr)).filter((n) => n >= 0).sort((a, b) => a - b));
   const board = makeBoard(specs, { neighbours, pad: 0.05 });
   attachGrid(board, STEPS,
     (c) => (Array.isArray(c) ? c.join(",") : `${c.q},${c.r}`),
     (c, [dq, dr]) => [c.q + dq, c.r + dr]);
-  board.ring = ring;
+  attachRing(board);
   board.corners = Int16Array.from(board.cells.filter((c) => c.tags.corner).map((c) => c.id));
   // One shared (frozen) move per cell, so the AI's lists of moves stay small.
   board.moves = board.cells.map((c) => Object.freeze([c.id]));
@@ -172,20 +169,6 @@ function leader(board, cells, second) {
 }
 
 // ---- playouts ---------------------------------------------------------------
-
-// After `mover` plays x, a cell that saves a bridge of the opponent's it
-// broke into: two opponent stones round x with x and one vacant cell
-// between them. With several, one at random; -1 for none.
-function bridgeReply(ring, cells, x, mover, rng) {
-  const owner = other(mover);
-  let reply = -1, found = 0;
-  for (let d = 0; d < 6; d++) {
-    const a = ring[6 * x + d], mid = ring[6 * x + ((d + 1) % 6)], b = ring[6 * x + ((d + 2) % 6)];
-    if (a < 0 || mid < 0 || b < 0 || cells[mid] || cells[a] !== owner || cells[b] !== owner) continue;
-    if (rng() * ++found < 1) reply = mid;
-  }
-  return reply;
-}
 
 // Fills the board, the players alternating from the one to move, and
 // returns the winner. The state ends as the finished game (its cells read
