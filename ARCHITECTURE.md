@@ -80,6 +80,8 @@ common/
     square.js               square grids: chess/draughts boards and Go-style points boards
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
                             rhombusFrame for goal edges, hexHexFrame for side bands
+    hex-loops.js            the six cells round each cell of a hex board: loops of stones, and
+                            bridges to save in playouts (Havannah, Starweb, Stibro)
     cairo.js                Cairo pentagonal tiling patches; cairoCentres(r) to cut them
     honeycomb.js            Go-style points on the corners of hexagons (Projection, Rosette):
                             honeycombBoard(hexes), hexHexCentres(side)

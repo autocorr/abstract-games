@@ -15,12 +15,10 @@
 //
 // Groups are kept in a union-find over the cells, each root holding the
 // corners and sides its group touches as bits, so bridges and forks are
-// found at once. Rings: a stone x of p's can only close a loop where its
-// own stones round x come in two or more separate runs (counting off the
-// board as not p's); then a flood from each run of x's other neighbors
-// over cells not p's that fails to reach the board's rim has been
-// enclosed. A loop round cells that are all p's has, inside it, a stone of
-// p's all six of whose neighbors are p's: checked at x and its neighbors.
+// found at once. Rings round a cell not p's are found by floods
+// (common/board/hex-loops.js). A loop round cells that are all p's has,
+// inside it, a stone of p's all six of whose neighbors are p's: checked at
+// the stone just placed and its neighbors.
 //
 // Swap (pie rule, common/swap.js): at Black's first turn, Black may take
 // over White's opening stone, which becomes black; White moves next.
@@ -32,6 +30,7 @@
 
 import { makeBoard, attachGrid } from "../../common/board/graph.js";
 import { DIRS6 } from "../../common/board/hex.js";
+import { attachRing, closesLoop, loopRegion, bridgeReply } from "../../common/board/hex-loops.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
 import { shuffle } from "../../common/rng.js";
@@ -93,26 +92,17 @@ function buildBoard(size) {
   }
   const index = new Map(specs.map((c, id) => [`${c.coord.q},${c.coord.r}`, id]));
   const idAt = (q, r) => index.get(`${q},${r}`) ?? -1;
-  // ring[6 * id + d]: the neighbour in direction d (going round), or -1.
-  const ring = new Int16Array(6 * specs.length);
-  specs.forEach(({ coord: { q, r } }, id) => {
-    DIRS6.forEach(([dq, dr], d) => { ring[6 * id + d] = idAt(q + dq, r + dr); });
-  });
-  const neighbours = specs.map((_, id) => [...ring.subarray(6 * id, 6 * id + 6)].filter((n) => n >= 0).sort((a, b) => a - b));
+  const neighbours = specs.map(({ coord: { q, r } }) =>
+    DIRS6.map(([dq, dr]) => idAt(q + dq, r + dr)).filter((n) => n >= 0).sort((a, b) => a - b));
   const board = makeBoard(specs, { neighbours, pad: 0.05 });
   attachGrid(board, DIRS6,
     (c) => (Array.isArray(c) ? c.join(",") : `${c.q},${c.r}`),
     (c, [dq, dr]) => [c.q + dq, c.r + dr]);
   board.side = size;
-  board.ring = ring;
+  attachRing(board);
   board.bits = Int32Array.from(board.cells, (c) => c.tags.bits);
-  board.rim = Uint8Array.from(board.cells, (c) => (board.neighbours[c.id].length < 6 ? 1 : 0));
   board.moves = board.cells.map((c) => Object.freeze([c.id]));
   board.labels = edgeLabels(m, idAt);
-  // Scratch for floods: a stamp per cell, and a stack.
-  board.seen = new Int32Array(board.size);
-  board.stamp = 0;
-  board.stack = new Int16Array(board.size);
   return board;
 }
 
@@ -156,24 +146,6 @@ function rootOf(parent, x) {
   return x;
 }
 
-// Does a flood over cells not p's, from `start`, stay off the rim? Cells
-// are p's or not as `cells` has them.
-function enclosed(board, cells, start, p) {
-  const { seen, stack, rim, neighbours } = board;
-  const stamp = ++board.stamp;
-  let top = 0;
-  seen[start] = stamp;
-  stack[top++] = start;
-  while (top) {
-    const c = stack[--top];
-    if (rim[c]) return false;
-    for (const n of neighbours[c]) {
-      if (cells[n] !== p && seen[n] !== stamp) { seen[n] = stamp; stack[top++] = n; }
-    }
-  }
-  return true;
-}
-
 // Is c a stone of p's whose six neighbors are all p's?
 function surrounded(board, cells, c, p) {
   if (cells[c] !== p || board.rim[c]) return false;
@@ -189,24 +161,7 @@ function closesRing(board, cells, x, p) {
     const n = ring[6 * x + d];
     if (n >= 0 && surrounded(board, cells, n, p)) return true;
   }
-  // Runs of p's stones round x, off the board counting as not p's.
-  const mine = (d) => { const n = ring[6 * x + d]; return n >= 0 && cells[n] === p; };
-  let runs = 0;
-  for (let d = 0; d < 6; d++) if (mine(d) && !mine((d + 5) % 6)) runs++;
-  if (runs < 2) return false;
-  // Flood from each run of other neighbors on the board (a run that steps
-  // off the board reaches the rim at once).
-  for (let d = 0; d < 6; d++) {
-    if (mine(d) || !mine((d + 5) % 6)) continue;   // the start of a run of others
-    let offBoard = false, start = -1;
-    for (let e = d; !mine(e % 6); e++) {
-      const n = ring[6 * x + (e % 6)];
-      if (n < 0) offBoard = true;
-      else if (start < 0) start = n;
-    }
-    if (!offBoard && start >= 0 && enclosed(board, cells, start, p)) return true;
-  }
-  return false;
+  return closesLoop(board, cells, x, p);
 }
 
 // Places p's stone on x: joins its groups and returns how it wins (or null).
@@ -249,20 +204,6 @@ function winningCells(s, p) {
 }
 
 // ---- playouts ---------------------------------------------------------------
-
-// After `mover` plays x, a cell that saves a bridge of the opponent's it
-// broke into: two opponent stones round x with x and one vacant cell
-// between them. With several, one at random; -1 for none.
-function bridgeReply(ring, cells, x, mover, rng) {
-  const owner = other(mover);
-  let reply = -1, found = 0;
-  for (let d = 0; d < 6; d++) {
-    const a = ring[6 * x + d], mid = ring[6 * x + ((d + 1) % 6)], b = ring[6 * x + ((d + 2) % 6)];
-    if (a < 0 || mid < 0 || b < 0 || cells[mid] || cells[a] !== owner || cells[b] !== owner) continue;
-    if (rng() * ++found < 1) reply = mid;
-  }
-  return reply;
-}
 
 // Places stones at random, the players alternating, until one wins or the
 // board is full; returns the winner (0 for a draw).
@@ -366,17 +307,7 @@ function winningStones(s) {
 // with six of p's round it, or else a region of cells not p's off the rim.
 function enclosedRegion(board, cells, x, p) {
   for (const c of [x, ...board.neighbours[x]]) if (surrounded(board, cells, c, p)) return [c];
-  for (const start of board.neighbours[x]) {
-    if (cells[start] === p) continue;
-    const region = [start], seen = new Set(region);
-    let open = false;
-    for (let i = 0; i < region.length && !open; i++) {
-      if (board.rim[region[i]]) open = true;
-      for (const n of board.neighbours[region[i]]) if (cells[n] !== p && !seen.has(n)) { seen.add(n); region.push(n); }
-    }
-    if (!open) return region;
-  }
-  return [];
+  return loopRegion(board, cells, x, p);
 }
 
 // ---- game -------------------------------------------------------------------

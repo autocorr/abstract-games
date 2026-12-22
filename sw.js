@@ -15,6 +15,7 @@ const FILES = [
   "common/board/cairo.js",
   "common/board/goldberg.js",
   "common/board/graph.js",
+  "common/board/hex-loops.js",
   "common/board/hex.js",
   "common/board/honeycomb.js",
   "common/board/pockets.js",
