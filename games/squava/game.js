@@ -1,4 +1,4 @@
-// Squava (Néstor Romeral Andrés): Yavalath on a 5x5 square board. Make four
+// Squava (Néstor Romeral Andrés): the original Yavalath on a 5x5 square board. Make four
 // in a row without first making three. Pure: no DOM.
 //
 // Players place a mark on an empty square in turn, Cross first. Lines run along ranks, files and both diagonals. After a placement,
@@ -13,7 +13,7 @@
 // plain grid of four lines each way, a small dot by the last mark, and a
 // line struck through the marks that decided the game.
 //
-// The rules and the AI are Yavalath's: common/four-not-three.js.
+// The rules and the AI are in common/four-not-three.js, shared with Yavalath.
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";

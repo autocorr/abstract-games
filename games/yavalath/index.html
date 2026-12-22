@@ -15,8 +15,8 @@
 <template id="rules">
   <p>
     <i>Yavalath</i> was designed in 2007 by the computer program <i>Ludi</i>, written by Cameron Browne.
-    Players aim to make four in a row without first making three in a row.
-    The fact that you <i>lose</i> by making three in a row creates some real surprises!
+    Players aim to make four in a row without making three in a row along the way.
+    In the original game you lose if you make three in a row; in this version the move is not allowed.
   </p>
   <h3>To Start</h3>
   <p>
@@ -30,13 +30,16 @@
     Alternate taking turns.
     On your turn, place a stone of your color on an empty hexagon.
     Stones do not move and cannot be captured.
+    Lines run straight across the sides of the hexagons, in any of three directions.
+  </p>
+  <p>
+    <b>No threes:</b>
+    You may <i>not</i> make a line of exactly three of your stones, <b>unless the same stone also makes a line of four or more</b>.
   </p>
   <h3>Winning</h3>
   <p>
     You win if you make four or more of your stones in a row.
-    You lose, however, if you make a line of exactly three of your stones <b>without making a line of four at the same time</b>.
-    Lines run straight across the sides of the hexagons, in any of three directions.
-    If the board fills up without any lines of three or four being created then the game is a draw.
+    You lose if you have no legal move on your turn, including when the board is full.
   </p>
 </template>
 

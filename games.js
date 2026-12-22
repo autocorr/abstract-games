@@ -494,7 +494,7 @@ export const games = [
     title: "Yavalath",
     by: "Cameron Browne",
     board: "Hexagon of hexagons",
-    blurb: "Place stones to make four in a row. You lose if you make exactly three in a row, unless the same stone also makes four.",
+    blurb: "Place stones to make four in a row. You may not make exactly three in a row, unless the same stone also makes four, and you lose if you have no legal move.",
     path: "games/yavalath/",
     module: "games/yavalath/game.js",
   },

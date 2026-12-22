@@ -1,11 +1,13 @@
 // Yavalath (Cameron Browne, 2007, designed by his program Ludi): make four in
-// a row without first making three. Pure: no DOM.
+// a row without making three. Pure: no DOM.
 //
 // Board: a hexagon of hexagons, 5 on a side (61 cells). Players place a
-// stone of their colour on an empty cell in turn, Black first. After a
-// placement, the mover's longest line through the new stone (along any of
-// the three axes) decides: four or more wins at once, even if the same stone
-// also makes a three; exactly three loses. A full board is a draw.
+// stone of their colour on an empty cell in turn, Black first. The mover's
+// longest line through the new stone (along any of the three axes) decides:
+// four or more wins at once, even if the same stone also makes a three;
+// exactly three is not allowed. A player with no legal move on their turn,
+// on a full board too, loses, so there are no draws. (In the original,
+// making three is allowed but loses, and a full board is a draw.)
 // Swap (pie rule, common/swap.js): White may take over Black's opening
 // stone, and Black moves next. The goals are the same for both colours, so
 // the stones are only recoloured.
@@ -36,7 +38,7 @@ export default withSwap(fourNotThreeGame({
 
   createBoard: cachedBoards(() => "", buildBoard),
 
-  // A ring on the last stone, outlines on the line that decided the game.
+  // A ring on the last stone, outlines on the line of four that won, if one did.
   markers(s) {
     if (s.last < 0) return [];
     const out = [];
@@ -45,4 +47,5 @@ export default withSwap(fourNotThreeGame({
     return out;
   },
   piece: "stone",
+  banThree: true,
 }));
