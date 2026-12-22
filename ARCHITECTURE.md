@@ -105,8 +105,8 @@ common/
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
   pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle,
-                            centred or standing on one level, optionally haloed (Murus
-                            Gallicus, Puluc)
+                            centred or standing on one level, optionally lifted and
+                            haloed (Murus Gallicus, Puluc, GIPF, Tablero di Berona)
   pieces/slabs.js           stackImage(): stacks of square slabs seen from a low angle, with
                             Tak's standing stones and capstones (Tak, Mixtour)
   pieces/svg-image.js       svgImage(): an SVG document as a data: URL, for a piece's image
