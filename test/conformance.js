@@ -162,6 +162,7 @@ function checkGame(entry, game, mine) {
     if (game.pieceLabels !== undefined) assert.equal(typeof game.pieceLabels, "string", "pieceLabels names the labels");
     if (game.pieceLabelsDefault !== undefined) assert.ok(["on", "off"].includes(game.pieceLabelsDefault));
     if (game.optionalDecor !== undefined) assert.equal(typeof game.optionalDecor, "string", "optionalDecor names the decor");
+    if (game.markerAidDefault !== undefined) assert.ok(["on", "off"].includes(game.markerAidDefault));
     if (game.markerAid !== undefined) {
       assert.equal(typeof game.markerAid, "string", "markerAid names the aid");
       assert.ok(Array.isArray(game.aidMarkers(newGame(game, {}))), "aidMarkers gives markers");
