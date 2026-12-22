@@ -730,6 +730,16 @@ export const games = [
     module: "games/tumbleweed/game.js",
   },
   {
+    id: "tablero",
+    other: true,
+    title: "Tablero di Berona",
+    by: "James Ernest",
+    board: "6×3 square grid",
+    blurb: "Roll two dice, and with each place a token in that column of your home row, or move the stack there if your token is on top, dropping one token on each space along its path. The game ends once a player cannot use a die, and you win by topping the more valuable spaces of the center row.",
+    path: "games/tablero/",
+    module: "games/tablero/game.js",
+  },
+  {
     id: "tak",
     other: true,
     title: "Tak",

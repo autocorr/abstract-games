@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero di Berona</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    James Ernest designed <i>Tablero di Berona</i> as a dice game from the imaginary land of Carrisor.
+    Your dice choose which stacks you build and which you spread across the board, covering your opponent's tokens as you go.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    Two dice.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a board of three rows and six columns, valued 1 to 6 as the dice below the board show.
+    The row nearest White is White's <i>home row</i>, the far row is Black's, and the darker row between them is the <i>center row</i>.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the 12 white tokens (“White”) and the second player takes the 12 black tokens (“Black”), each keeping them in reserve.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, roll two dice and use each of them, in either order, to <i>place</i> a token or <i>move</i> a stack.
+    A stack is one or more tokens on a space, and it is yours to move if your token is on top.
+  </p>
+  <p>
+    <b>Place:</b> Put a token from your reserve on the space of your home row in the die's column, on top of any tokens already there.
+    If the stack there is yours, click it twice to place on it.
+  </p>
+  <p>
+    <b>Move:</b> Pick up the whole stack on the space of your home row in the die's column, if it is yours.
+    Move it one space at a time, orthogonally, and drop its bottom token on each space you enter, on top of any tokens already there, until none are left.
+    You may turn at each step, but you may not enter a space twice or return to the starting space, and you may not choose a path that leaves you stuck with tokens in hand.
+    <b>Only stacks in your home row can move.</b>
+    To move, click the stack and then each space of its path.
+  </p>
+  <p>
+    <b>Doubles:</b> If you roll a double, you may <i>take</i> instead of using the dice: return your token from the top of any stack on the board to your reserve, and then roll again for another turn.
+  </p>
+  <p>
+    <b>Bump:</b> If you cannot use one of your dice, you <i>bump</i>, and this turn is your last.
+    Your opponent has one more turn, and then the game ends.
+    You may use your dice in an order that leads to a bump, but not on a double when you could take.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    For each stack in the center row with your token on top, score the value of its column.
+    You win if you have the higher score.
+    If the scores are tied, the player with the highest single space wins.
+    If the center row is empty then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
