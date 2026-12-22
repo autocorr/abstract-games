@@ -58,6 +58,13 @@ export function freeSowable(s) {
 
 export const cornersOf = (s, player) => s.board.corners.filter((id) => caps(s, id, player)).length;
 
+// How a finished game went: { winner, times }, times 2 for a sweep (all three
+// corners) in a match. The board is full, so one player caps more corners.
+export function gameResult(s) {
+  const black = cornersOf(s, BLACK), white = cornersOf(s, WHITE);
+  return { winner: black > white ? BLACK : WHITE, times: Math.max(black, white) === s.board.corners.length ? 2 : 1 };
+}
+
 // A new checker for the mover: placed on a vacant cell or capping a stack.
 export function put(s, id) {
   s.stacks[id].push(s.turn);

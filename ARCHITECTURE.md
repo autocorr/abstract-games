@@ -653,7 +653,7 @@ doubling cube from rollouts in which both sides play so, with a small
 match-equity table (`common/match-play.js`). In a Broadcast match, `aiMove`
 decides the cube from greedy rollouts of its own (`games/broadcast/ai.js`),
 since who wins a random playout says little about who is ahead, and
-searches every other decision as in a single game.
+searches every other decision as in a single game, for the win alone.
 
 A deterministic game with a static evaluation may give `alphaBeta` hooks
 (`evaluate(s, player)`, `key(s)`, `noisy(s, move)`, `order(s, move)`,

@@ -1,6 +1,6 @@
 // The AI's doubling cube decisions in a Broadcast match. Pure: no DOM.
 //
-// They need the chance of winning the game. Random playouts, good enough for
+// The cube needs the chance of winning the game. Random playouts, good enough for
 // the search to compare moves, say little about it: a corner held late in the
 // game is easily lost to a player who aims for it, and among positions won in
 // 90% of random playouts the AI went on to win only 56%. So the rollouts here
@@ -10,7 +10,7 @@
 
 import { now } from "../../common/ai/mcts.js";
 import { obviousDouble, worthDoubling, worthTaking } from "../../common/match-play.js";
-import { BLACK, WHITE, DIE, turnOptions, sowPaths, freeSowable, cornersOf, put, sow } from "./rules.js";
+import { DIE, turnOptions, sowPaths, freeSowable, cornersOf, gameResult, put, sow } from "./rules.js";
 
 const other = (p) => 3 - p;
 
@@ -42,9 +42,9 @@ function leadAfter(s, path) {
 
 const AIMED = 6, STRAY = 3;   // paths tried a sow: to a corner (per stack), and at random
 
-// Play the game out from the start of a turn: returns the winner. Both sides
-// place on vacant corners first, sow for the best corner lead among a few
-// paths, and spend a free sow when it takes the lead and the roll cannot.
+// Play the game out from the start of a turn: returns gameResult's { winner,
+// times }. Both sides place on vacant corners first, sow for the best corner
+// lead among a few paths, and spend a free sow when it takes the lead and the roll cannot.
 export function rollout(state, rng) {
   const s = {
     board: state.board, stacks: state.stacks.map((st) => st.slice()), tops: state.tops.slice(),
@@ -80,7 +80,7 @@ export function rollout(state, rng) {
   for (;;) {
     s.dice = [die(), die()];
     const { kind, ids } = turnOptions(s);
-    if (!ids.length) return cornersOf(s, BLACK) > cornersOf(s, WHITE) ? BLACK : WHITE;
+    if (!ids.length) return gameResult(s);
     let path = null, lead = cornersOf(s, s.turn) - cornersOf(s, other(s.turn));
     if (kind === "sow") ({ path, lead } = bestSow(ids));
     if (s.free[s.turn] && lead < 1) {
@@ -105,20 +105,27 @@ export function rollout(state, rng) {
 
 const ROLLOUTS = 1000, ENOUGH = 30;
 const TRUST = 0.8;   // how far to trust a win rate's distance from even
+const SWEEPS = 0.1;  // the share of games won by a sweep: 3% on the default board, 14% on size 5
 
 // How the game may end, from rollouts within the budget, for
 // common/match-play.js; null if there was no time for enough of them.
 function results(s, { timeMs = 1000, iterations = Infinity, rng = Math.random }) {
   const deadline = now() + Math.max(0, timeMs);
   const most = Math.min(ROLLOUTS, iterations);
-  let n = 0, wins = 0;
+  const wins = { 1: 0, 2: 0 }, sweeps = { 1: 0, 2: 0 };
+  let n = 0;
   while (n < most && now() < deadline) {
-    if (rollout(s, rng) === s.turn) wins++;
+    const { winner, times } = rollout(s, rng);
+    wins[winner]++;
+    if (times === 2) sweeps[winner]++;
     n++;
   }
   if (n < ENOUGH) return null;
-  const p = 0.5 + TRUST * (wins / n - 0.5);
-  return [{ winner: s.turn, times: 1, p }, { winner: other(s.turn), times: 1, p: 1 - p }];
+  return [1, 2].flatMap((winner) => {
+    const p = 0.5 + TRUST * (wins[winner] / n - 0.5);
+    const swept = wins[winner] ? sweeps[winner] / wins[winner] : 0;
+    return [{ winner, times: 1, p: p * (1 - swept) }, { winner, times: 2, p: p * swept }];
+  });
 }
 
 // Should the player to roll double? (Only asked when they may.)
@@ -126,11 +133,11 @@ export function shouldDouble(s, opts) {
   const obvious = obviousDouble(s);
   if (obvious !== null) return obvious;
   const list = results(s, opts);
-  return !!list && worthDoubling(s, list);
+  return !!list && worthDoubling(s, list, SWEEPS);
 }
 
 // Should the player doubled take? The doubler is s.turn, to roll.
 export function shouldTake(s, opts) {
   const list = results(s, opts);
-  return !list || worthTaking(s, list);
+  return !list || worthTaking(s, list, SWEEPS);
 }

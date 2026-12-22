@@ -4,6 +4,7 @@ import game, { internals } from "../games/broadcast/game.js";
 import { newGame, resolveOptions, moveKey } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 import { mcts } from "../common/ai/mcts.js";
+import { worthDoubling } from "../common/match-play.js";
 import { rollout, shouldDouble, shouldTake } from "../games/broadcast/ai.js";
 import { seededRng } from "../common/rng.js";
 
@@ -469,7 +470,7 @@ test("match: the second player of each game may swap or double", () => {
 test("match: the Crawford game has no doubling, and 7 points win", () => {
   const s = match();
   s.score = { 1: 5, 2: 3 };
-  lastRoll(s, [1, 1, 1]);
+  lastRoll(s, [1, 1, 2]);
   roll(s, 1, 1);
   assert.equal(s.crawford, true);
   assert.match(game.turnHint(s), /Crawford/);
@@ -519,15 +520,15 @@ test("match: the cube shows its value and holder, clear of the cells", () => {
 
 test("match: the AI's cube decisions", () => {
   const opts = { timeMs: 5000, iterations: 400, rng: seededRng(3) };
-  // A full board where all corners are Black's, too tall to be sown away,
-  // and White caps nothing to sow at them.
+  // A full board all Black's: a certain sweep, too good to double, as the
+  // drop would score only 1; but doubled, White drops.
   const s = match();
   fill(s);
   for (let id = 0; id < s.board.size; id++) stack(s, id, [1]);
   Object.assign(s, { turn: 1, turns: 40, phase: "decide", free: [0, 0, 0] });
-  assert.equal(rollout(s, opts.rng), 1);
-  assert.equal(shouldDouble(s, opts), true);
-  assert.equal(mcts(game, s, opts), "double");
+  assert.deepEqual(rollout(s, opts.rng), { winner: 1, times: 2 });
+  assert.equal(shouldDouble(s, opts), false);
+  assert.equal(mcts(game, s, opts), "roll");
   game.applyMove(s, "double");
   assert.equal(shouldTake(s, opts), false);
   assert.equal(mcts(game, s, opts), "drop");
@@ -539,7 +540,27 @@ test("match: the AI's cube decisions", () => {
   assert.equal(shouldTake(even, opts), true);
   // Never a cube that already wins; always when the opponent needs one point.
   assert.equal(shouldDouble({ ...even, score: { 1: 0, 2: 6 } }, opts), false);
-  assert.equal(shouldDouble({ ...even, score: { 1: 6, 2: 0 } }, opts), true);
+  assert.equal(mcts(game, { ...even, score: { 1: 6, 2: 0 }, swapClosed: true }, opts), "double");
+  // A clear lead without sweeps is worth doubling.
+  const lead = (p) => [{ winner: 2, times: 1, p }, { winner: 1, times: 1, p: 1 - p }];
+  assert.equal(worthDoubling(even, lead(0.8)), true);
+  assert.equal(worthDoubling(even, lead(0.6)), false);
+});
+
+test("match: capping all three corners is a sweep, worth twice the cube", () => {
+  const s = match();
+  lastRoll(s, [2, 2, 2]);
+  s.cube = 2;
+  s.owner = 1;
+  game.applyMove(s, "roll:4");
+  const before = game.clone(s);
+  const info = game.applyMove(s, "roll:4");
+  assert.equal(describeMove(game, before, "roll:4", info), "rolled 4, difference 0: White wins 4 points (sweep), 0–4");
+  assert.match(game.turnHint(s), /^White won game 1 for 4 points \(a sweep\)\. Game 2/);
+  lastRoll(s, [2, 2, 2]);
+  s.cube = 2;
+  roll(s, 4, 4);
+  assert.match(game.outcomeLines(s)[0], /White wins the match 0–8, the last 4 points from a sweep/);
 });
 
 test("match: the AI plays a legal match through", () => {

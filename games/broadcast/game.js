@@ -42,8 +42,9 @@
 // "swap") before the roll, so the swap is decided without knowing the dice.
 //
 // Match (an option; see common/match-play.js): 7 points with the doubling
-// cube, each game worth the cube. The players take turns to go first, Black in
-// the first game, and the swap is offered in every game to whoever goes second.
+// cube, each game worth the cube, or twice that for a sweep, capping all three
+// scoring corners. The players take turns to go first, Black in the first game,
+// and the swap is offered in every game to whoever goes second.
 // A turn then opens with a decision ply, "roll" or "double", when the player
 // may double (never on a game's first turn), and after "double" the opponent's
 // "take" or "drop". The second player may also double at their swap decision,
@@ -61,7 +62,7 @@ import {
 import { withSwap } from "../../common/swap.js";
 import { stackDrawer } from "../../common/stacks.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
-import { BLACK, WHITE, DIE, UNSOWABLE, difference, caps, turnOptions, sowPaths, freeSowable, cornersOf, put, sow } from "./rules.js";
+import { BLACK, WHITE, DIE, UNSOWABLE, difference, caps, turnOptions, sowPaths, freeSowable, cornersOf, gameResult, put, sow } from "./rules.js";
 import { shouldDouble, shouldTake } from "./ai.js";
 
 const other = (p) => 3 - p;
@@ -198,8 +199,8 @@ function newGamePosition(s, first) {
 }
 
 // Score a finished game and start the next, unless the match is over.
-function endGame(s, winner, dropped) {
-  if (scoreGame(s, winner, 1, { dropped })) {
+function endGame(s, { winner, times }, dropped) {
+  if (scoreGame(s, winner, times, { dropped, kind: times === 2 ? "sweep" : "single" })) {
     s.over = true;
     s.winner = winner;
   } else {
@@ -209,11 +210,10 @@ function endGame(s, winner, dropped) {
 }
 
 // Once both dice are rolled: with no legal move for the roll the game is
-// over, whatever free sows are left. The board is then full, so one player
-// caps more corners. Returns the finished game's result, or null.
+// over, whatever free sows are left. Returns the finished game's result, or null.
 function checkStuck(s) {
   if (turnOptions(s).ids.length) return null;
-  return endGame(s, cornersOf(s, BLACK) > cornersOf(s, WHITE) ? BLACK : WHITE, false);
+  return endGame(s, gameResult(s), false);
 }
 
 // The phase that opens the turn of s.turn, once past any swap decision.
@@ -233,7 +233,7 @@ function apply(s, move) {
     return null;
   }
   if (s.phase === "respond") {
-    if (move === DROP) return { game: endGame(s, s.turn, true) };
+    if (move === DROP) return { game: endGame(s, { winner: s.turn, times: 1 }, true) };
     takeDouble(s);
     s.phase = "roll";
     return null;
@@ -263,7 +263,8 @@ function apply(s, move) {
 // ---- AI ----------------------------------------------------------------------
 
 // In a match, the cube has its own rules, and every other decision is searched
-// as in a single game: every win of a game counts the same.
+// as in a single game, for the win alone. (Playouts that also valued a sweep by
+// the score won no more points: they gave up wins for sweeps.)
 function aiMove(s, opts) {
   if (!isMatch(s)) return null;
   if (s.phase === "decide") return shouldDouble(s, opts) ? DOUBLE : ROLL;
@@ -298,7 +299,8 @@ function hint(s) {
 function matchHint(s) {
   if (!isMatch(s) || s.turns) return "";
   const g = s.lastGame;
-  const last = g ? `${nameOf(g.winner)} won game ${s.game - 1} for ${pointsText(g.points)}${g.dropped ? " (a dropped double)" : ""}. ` : "";
+  const how = g && (g.dropped ? " (a dropped double)" : g.kind === "sweep" ? " (a sweep)" : "");
+  const last = g ? `${nameOf(g.winner)} won game ${s.game - 1} for ${pointsText(g.points)}${how}. ` : "";
   return `${last}${gameHeading(s)}. `;
 }
 
@@ -502,7 +504,7 @@ const game = withSwap({
     };
   },
   outcomeLines(s) {
-    const match = isMatch(s) ? [`${nameOf(s.winner)} wins the match ${scoreText(s.score)}, the last ${pointsText(s.lastGame.points)} from ${s.lastGame.dropped ? "a dropped double" : "this game"}.`] : [];
+    const match = isMatch(s) ? [`${nameOf(s.winner)} wins the match ${scoreText(s.score)}, the last ${pointsText(s.lastGame.points)} from ${s.lastGame.dropped ? "a dropped double" : s.lastGame.kind === "sweep" ? "a sweep" : "this game"}.`] : [];
     if (s.lastGame.dropped) return match;
     const name = PLAYERS[s.turn].name;
     const full = s.stacks.every((st) => st.length);
