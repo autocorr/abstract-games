@@ -8,7 +8,9 @@ import {
   DECK_SIZE, HAND_SIZES, DEFAULT_HAND_SIZE, LEVELS, MAX_COLUMNS, cardName, cardText, discard, endTurn, levelFor,
   newGame, placeBogey, play, tableCount, targets,
 } from "./rules.js";
-import { CARD_STYLES, DEFAULT_CARD_STYLE, INDEX_STRIP, cardSvg } from "./cards.js";
+import {
+  CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES, cardSvg,
+} from "./cards.js";
 import { h, readStored, writeStored } from "../../common/ui/dom.js";
 import { choiceRow, namedChoices } from "../../common/ui/setup.js";
 import { gamePage, plural } from "../../common/ui/page.js";
@@ -28,6 +30,7 @@ function loadSettings() {
   for (const n of HAND_SIZES) best[n] = Number.isFinite(stored.best?.[n]) ? stored.best[n] : null;
   return {
     cards: stored.cards in CARD_STYLES ? stored.cards : DEFAULT_CARD_STYLE,
+    suitColors: SUIT_COLORS.includes(stored.suitColors) ? stored.suitColors : DEFAULT_SUIT_COLORS,
     handSize: HAND_SIZES.includes(stored.handSize) ? stored.handSize : DEFAULT_HAND_SIZE,
     best,
   };
@@ -79,6 +82,8 @@ export function mountBogey(root = document.body) {
         (v) => { settings.handSize = v; persist(); metrics = null; start(); fitTable(); }).node,
       choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
         (v) => { settings.cards = v; persist(); renderBoard(); }).node,
+      choiceRow("Suit colors", SUIT_COLOR_CHOICES, settings.suitColors,
+        (v) => { settings.suitColors = Number(v); persist(); renderBoard(); }).node,
     ],
   });
   Object.assign(ui, frame.ui);
@@ -202,11 +207,14 @@ export function mountBogey(root = document.body) {
 
   // ---- rendering ----
 
+  // A card face up, or face down for null.
+  const face = (card) => cardSvg(card, settings.cards, settings.suitColors);
+
   function cardButton(card, { onclick, disabled, selected: sel, label, extra = "" }) {
     return h("button", {
       type: "button", class: `bo-card${sel ? " selected" : ""}${extra}`, disabled, "aria-label": label,
       "aria-pressed": sel ? "true" : null, onclick,
-    }, cardSvg(card, settings.cards));
+    }, face(card));
   }
 
   function columnNode(i, colH) {
@@ -227,7 +235,7 @@ export function mountBogey(root = document.body) {
     }
     const cardH = m.w * 1.4;
     const step = col.length > 1 ? Math.min(cardH * INDEX_STRIP, (colH - cardH) / (col.length - 1)) : 0;
-    const cards = col.map((c, j) => h("div", { class: "bo-in-col", style: `top: ${j * step}px` }, cardSvg(c, settings.cards)));
+    const cards = col.map((c, j) => h("div", { class: "bo-in-col", style: `top: ${j * step}px` }, face(c)));
     const label = `Column ${i + 1}: ${col.map(cardText).join(" ")}`;
     const style = `height: ${cardH + (col.length - 1) * step}px`;
     if (isTarget) {
@@ -242,9 +250,9 @@ export function mountBogey(root = document.body) {
   function pile(label, count, { card = null, onclick = null, target = false } = {}) {
     const slot = h("div", { class: `bo-slot bo-pile${count > 1 ? " deep" : ""}${count || card ? "" : " empty"}` });
     if (card) {
-      slot.append(h("div", { class: "bo-card bogey", "aria-label": `The bogey's card: ${cardName(card)}` }, cardSvg(card, settings.cards)));
+      slot.append(h("div", { class: "bo-card bogey", "aria-label": `The bogey's card: ${cardName(card)}` }, face(card)));
     } else if (count) {
-      const inner = cardSvg(null);
+      const inner = face(null);
       if (onclick) {
         slot.append(h("button", { type: "button", class: `bo-card${target ? " target" : ""}`, disabled: !target, "aria-label": `${label}: ${plural(count, "card")}`, onclick }, inner));
       } else {

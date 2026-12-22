@@ -3,28 +3,23 @@
 //
 // Cards sit in columns with only a strip of each upper card showing, so a
 // face puts its rank and suit side by side across its top strip, with a
-// large suit below.
+// large suit below. The colors are the shared card styles of
+// common/cards/faces.js.
 
 import { svgEl } from "../../common/ui/dom.js";
-import { isRed } from "./rules.js";
+import { CARD_STYLES, DEFAULT_CARD_STYLE } from "../../common/cards/faces.js";
+
+export { CARD_STYLES, DEFAULT_CARD_STYLE, SUIT_COLORS, SUIT_COLOR_CHOICES } from "../../common/cards/faces.js";
 
 export const CARD_W = 100;
 export const CARD_H = 140;
 // The share of a card's height that shows its rank and suit.
 export const INDEX_STRIP = 0.27;
 
-const FACE = "#fdfcf8";
-const EDGE = "rgba(0, 0, 0, 0.22)";
-const BACK = "#2d4a7a";
-const BACK_EDGE = "#1b2f52";
-const BACK_LINE = "#5878ab";
+// Four suit colors by default, since each column holds a single suit.
+export const DEFAULT_SUIT_COLORS = 4;
 
-// Card styles, the first the default: the ink of each suit.
-export const CARD_STYLES = {
-  classic: { name: "Two colors", ink: (card) => (isRed(card) ? "#c62828" : "#1d1d1f") },
-  four: { name: "Four colors", ink: (card) => ({ S: "#1d1d1f", H: "#c62828", D: "#1565c0", C: "#2e7d32" })[card.suit] },
-};
-export const DEFAULT_CARD_STYLE = "classic";
+const styleOf = (key) => CARD_STYLES[key] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
 
 const LETTERS = { 1: "A", 11: "J", 12: "Q", 13: "K" };
 
@@ -42,12 +37,12 @@ function suit(s, x, y, size, color) {
 }
 
 // The face of `card` as a <g> in a CARD_W x CARD_H box at the origin.
-export function cardFace(card, styleKey = DEFAULT_CARD_STYLE) {
-  const style = CARD_STYLES[styleKey] ?? CARD_STYLES[DEFAULT_CARD_STYLE];
-  const ink = style.ink(card);
+export function cardFace(card, styleKey = DEFAULT_CARD_STYLE, suitColors = DEFAULT_SUIT_COLORS) {
+  const style = styleOf(styleKey);
+  const ink = (suitColors === 4 ? style.four : style.two)[card.suit];
   const rank = LETTERS[card.rank] ?? String(card.rank);
   const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: FACE, stroke: EDGE, "stroke-width": 2 }));
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: style.face, stroke: style.edge, "stroke-width": 2 }));
   const t = svgEl("text", {
     x: 7, y: 33, "font-family": "Inter, system-ui, sans-serif", "font-weight": 800, "font-size": 34, fill: ink,
   });
@@ -63,24 +58,25 @@ export function cardFace(card, styleKey = DEFAULT_CARD_STYLE) {
 }
 
 // A face-down card.
-export function cardBack() {
+export function cardBack(styleKey = DEFAULT_CARD_STYLE) {
+  const { back, backEdge, backLine } = styleOf(styleKey);
   const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: back, stroke: backEdge, "stroke-width": 2 }));
   let d = "";
   for (let k = -CARD_H; k < CARD_W + CARD_H; k += 12) d += `M${k} 0L${k - CARD_H} ${CARD_H}M${k - CARD_H} 0L${k} ${CARD_H}`;
   const clipId = `bo-back-${Math.random().toString(36).slice(2, 8)}`;
   const clip = svgEl("clipPath", { id: clipId });
   clip.append(svgEl("rect", { x: 8, y: 8, width: CARD_W - 16, height: CARD_H - 16, rx: 4 }));
   g.append(clip);
-  g.append(svgEl("path", { d, stroke: BACK_LINE, "stroke-width": 1.5, "clip-path": `url(#${clipId})` }));
-  g.append(svgEl("rect", { x: 8, y: 8, width: CARD_W - 16, height: CARD_H - 16, rx: 4, fill: "none", stroke: BACK_LINE, "stroke-width": 1.5 }));
+  g.append(svgEl("path", { d, stroke: backLine, "stroke-width": 1.5, "clip-path": `url(#${clipId})` }));
+  g.append(svgEl("rect", { x: 8, y: 8, width: CARD_W - 16, height: CARD_H - 16, rx: 4, fill: "none", stroke: backLine, "stroke-width": 1.5 }));
   return g;
 }
 
 // A whole <svg> for one card, face up (or face down for null).
-export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE) {
+export function cardSvg(card, styleKey = DEFAULT_CARD_STYLE, suitColors = DEFAULT_SUIT_COLORS) {
   const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: "bo-face", "aria-hidden": "true" });
-  svg.append(card ? cardFace(card, styleKey) : cardBack());
+  svg.append(card ? cardFace(card, styleKey, suitColors) : cardBack(styleKey));
   return svg;
 }
 

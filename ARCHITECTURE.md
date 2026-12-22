@@ -63,7 +63,7 @@ common/
     sandbox.css             its styles, linked by each sandbox's page
   cards/                    playing cards for the card solitaires
     faces.js                card faces and backs as SVG, in three styles (FreeCell, Spider,
-                            Golf, TriPeaks)
+                            Golf, TriPeaks); The Bogey draws its own faces in these styles
     waste.js                waste-pile solitaires (Golf, TriPeaks): rules over a layout spec
     waste-page.js           mountWasteSolitaire(): the page of a waste-pile solitaire
     waste.css               its styles, linked by each such game's page
