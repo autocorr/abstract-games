@@ -1,9 +1,9 @@
 // Match play with the doubling cube (Backgammon, Broadcast): the score, the
 // cube, the Crawford rule and the AI's cube decisions. Pure: no DOM.
 //
-// Games score the cube's value (times two or three for a gammon or a
-// backgammon, in games that have them), and the first player to `target`
-// points wins the match. The cube starts each game at 1 in the middle; either
+// Games score the cube's value (times two or three for a gammon, a
+// backgammon or the like, in games that have them), and the first
+// player to `target` points wins the match. The cube starts each game at 1 in the middle; either
 // player may double then, and afterwards only its owner, the player who last
 // took. A dropped double scores the cube's value before doubling. Crawford
 // rule: no doubling in the one game after a player first comes within one

@@ -40,24 +40,39 @@
 // may swap instead of rolling: Black's opening checker becomes White's and
 // Black rolls next. White's first turn opens with a decision ply ("keep" or
 // "swap") before the roll, so the swap is decided without knowing the dice.
+//
+// Match (an option; see common/match-play.js): 7 points with the doubling
+// cube, each game worth the cube, or twice that for a sweep, capping all three
+// scoring corners. The players take turns to go first, Black in the first game,
+// and the swap is offered in every game to whoever goes second.
+// A turn then opens with a decision ply, "roll" or "double", when the player
+// may double (never on a game's first turn), and after "double" the opponent's
+// "take" or "drop". The second player may also double at their swap decision,
+// which declines the swap. When a game ends the next one starts at once.
+//
+// The checker rules are in rules.js, and the AI's cube decisions in ai.js.
 
 import { triangleBoard, hexHexBoard, DIRS6 } from "../../common/board/hex.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
+import { mcts } from "../../common/ai/mcts.js";
+import {
+  DOUBLE, TAKE, DROP, MAX_CUBE, matchOption, newMatch, isMatch, canDouble, takeDouble, scoreGame, pointsText, scoreText, gameText, gameHeading,
+} from "../../common/match-play.js";
 import { withSwap } from "../../common/swap.js";
 import { stackDrawer } from "../../common/stacks.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { BLACK, WHITE, DIE, UNSOWABLE, difference, caps, turnOptions, sowPaths, freeSowable, cornersOf, gameResult, put, sow } from "./rules.js";
+import { shouldDouble, shouldTake } from "./ai.js";
 
-const BLACK = 1, WHITE = 2;
+const other = (p) => 3 - p;
 const PLAYERS = {
   [BLACK]: BLACK_PLAYER,
   [WHITE]: WHITE_PLAYER,
 };
-const DIE = 6;
-const KEEP = "keep";
+const KEEP = "keep", ROLL = "roll";
 const FREE = "free";
 const FREE_CHOICES = [0, 1, 2, 3, 4];
-const UNSOWABLE = DIE;   // the largest difference is DIE - 1
 const SIZES = [3, 4, 5, 6, 7, 8, 9, 10];   // hexagon 3-6
 const sizeAllowed = (size, { shape }) => shape !== "hexagon" || size <= 6;
 
@@ -90,6 +105,23 @@ function stackPieces(stacks) {
   const tall = (id) => stacks[id].length >= UNSOWABLE;
   const shown = stacks.map((st, id) => (tall(id) ? st.slice(-1) : st));
   return piles.piecesOf(shown, "shaded").map((p) => (p.bar && tall(p.id) ? { ...p, stroke: 0.025, bar: BLOCK, label: `${UNSOWABLE}+` } : p));
+}
+
+// The doubling cube of a match, in the empty top left corner of the view: in
+// the colors of the player who owns it, gray in the middle. It shows 64 until
+// first turned. Its place is given from cell 0.
+const CUBE = 0.62;   // its side, in cells
+const CUBE_COLORS = {
+  0: { fill: "#9aa3ad", mark: "#0e0f13" },
+  [BLACK]: { fill: BLACK_PLAYER.fill, mark: BLACK_PLAYER.mark, edge: "#9aa3ad" },
+  [WHITE]: { fill: WHITE_PLAYER.fill, mark: WHITE_PLAYER.mark },
+};
+function cubePiece({ board, cube, owner }) {
+  const { bounds: { minX, minY }, unit, cells: [cell] } = board;
+  return {
+    id: cell.id, player: null, ...CUBE_COLORS[owner], label: String(cube === 1 ? MAX_CUBE : cube), stroke: 0.03, shadow: false,
+    bar: { width: CUBE, height: CUBE, x: (minX - cell.x) / unit + CUBE / 2, y: (minY - cell.y) / unit + CUBE / 2, labelSize: 0.3 },
+  };
 }
 
 // The hex-hex corners that score: those in directions NE, W and SE (DIRS6).
@@ -149,101 +181,60 @@ function cornerMarks(board) {
   return segments;
 }
 
-// ---- what the roll allows --------------------------------------------------
-
-const difference = (s) => Math.abs(s.dice[0] - s.dice[1]);
-const caps = (s, id, player = s.turn) => s.stacks[id].length > 0 && s.tops[id] === player;
-
-// The mover's options for the roll: { kind: "place" | "sow" | "cap", ids }:
-// vacant cells to place on, stacks to sow, or stacks to cap. No ids: no move.
-function turnOptions(s) {
-  const k = difference(s);
-  const vacant = [], mine = [], sowable = [];
-  for (let id = 0; id < s.stacks.length; id++) {
-    if (!s.stacks[id].length) vacant.push(id);
-    else if (caps(s, id)) {
-      mine.push(id);
-      if (s.stacks[id].length === k) sowable.push(id);
-    }
-  }
-  if (k && sowable.length) return { kind: "sow", ids: sowable };
-  if (k && mine.length) return { kind: "cap", ids: mine };
-  return { kind: "place", ids: vacant };
-}
-
-// Every sowing path of `h` steps from `origin`: [origin, c1, ..., ch].
-function sowPaths(board, origin, h) {
-  const out = [];
-  const path = [origin];
-  const walk = (prev) => {
-    if (path.length > h) { out.push(path.slice()); return; }
-    const cur = path[path.length - 1];
-    for (const n of board.neighbours[cur]) {
-      if (n === prev) continue;
-      path.push(n);
-      walk(cur);
-      path.pop();
-    }
-  };
-  walk(-1);
-  return out;
-}
-
-// Stacks the mover could sow with a free sow: those they cap, one to five tall.
-function freeSowable(s) {
-  const ids = [];
-  for (let id = 0; id < s.stacks.length; id++) {
-    const h = s.stacks[id].length;
-    if (h && h < UNSOWABLE && s.tops[id] === s.turn) ids.push(id);
-  }
-  return ids;
-}
-
 const canFreeSow = (s) => !s.over && s.phase === "move" && s.free[s.turn] > 0 && freeSowable(s).length > 0;
-
-const cornersOf = (s, player) => s.board.corners.filter((id) => caps(s, id, player)).length;
 
 // ---- moves -----------------------------------------------------------------
 
-// Once both dice are rolled: with no legal move for the roll the game is
-// over, whatever free sows are left.
-function checkStuck(s) {
-  if (turnOptions(s).ids.length) return;
-  const black = cornersOf(s, BLACK), white = cornersOf(s, WHITE);
-  s.over = true;
-  s.winner = black > white ? BLACK : white > black ? WHITE : 0;
+// An empty board with `first` to roll.
+function newGamePosition(s, first) {
+  s.stacks = Array.from({ length: s.board.size }, () => []);
+  s.tops = new Uint8Array(s.board.size);
+  s.turn = first;
+  s.phase = "roll";
+  s.dice = [0, 0];
+  s.last = null;
+  s.turns = 0;
+  s.free = [0, s.freeSows, s.freeSows];
+  s.swapClosed = false;   // withSwap's: offered again each game
 }
+
+// Score a finished game and start the next, unless the match is over.
+function endGame(s, { winner, times }, dropped) {
+  if (scoreGame(s, winner, times, { dropped, kind: times === 2 ? "sweep" : "single" })) {
+    s.over = true;
+    s.winner = winner;
+  } else {
+    newGamePosition(s, s.game % 2 ? BLACK : WHITE);
+  }
+  return s.lastGame;
+}
+
+// Once both dice are rolled: with no legal move for the roll the game is
+// over, whatever free sows are left. Returns the finished game's result, or null.
+function checkStuck(s) {
+  if (turnOptions(s).ids.length) return null;
+  return endGame(s, gameResult(s), false);
+}
+
+// The phase that opens the turn of s.turn, once past any swap decision.
+const turnStart = (s) => (canDouble(s) ? "decide" : "roll");
 
 function endTurn(s) {
   s.turns++;
   s.dice = [0, 0];
-  s.phase = "roll";
-  s.turn = 3 - s.turn;
-  // White's first turn opens with the swap decision when the rule is on.
-  if (s.swapRule && s.turns === 1) s.phase = "ready";
-}
-
-// A new checker for the mover: placed on a vacant cell or capping a stack.
-function put(s, id) {
-  s.stacks[id].push(s.turn);
-  s.tops[id] = s.turn;
-}
-
-// Lift the stack, leave a new checker on its cell, then drop the lifted ones.
-function sow(s, path) {
-  const { stacks, tops } = s;
-  const lifted = stacks[path[0]];
-  stacks[path[0]] = [s.turn];
-  tops[path[0]] = s.turn;
-  for (let i = 0; i < lifted.length; i++) {
-    const id = path[i + 1];
-    stacks[id].push(lifted[i]);
-    tops[id] = lifted[i];
-  }
+  s.turn = other(s.turn);
+  // The second player's first turn opens with the swap decision when the rule is on.
+  s.phase = s.swapRule && s.turns === 1 ? "ready" : turnStart(s);
 }
 
 function apply(s, move) {
-  if (s.phase === "ready") {   // KEEP; a swap goes through swapColours
+  if (s.phase === "ready" || s.phase === "decide") {   // a swap goes through swapColours
+    s.phase = move === DOUBLE ? "respond" : "roll";
+    return null;
+  }
+  if (s.phase === "respond") {
+    if (move === DROP) return { game: endGame(s, { winner: s.turn, times: 1 }, true) };
+    takeDouble(s);
     s.phase = "roll";
     return null;
   }
@@ -251,7 +242,8 @@ function apply(s, move) {
     s.dice[s.dice[0] ? 1 : 0] = rolledValue(move);
     if (s.dice[1]) {
       s.phase = "move";
-      checkStuck(s);
+      const game = checkStuck(s);
+      if (game) return { game };
     }
     return null;
   }
@@ -268,11 +260,28 @@ function apply(s, move) {
   return { player: mover };
 }
 
+// ---- AI ----------------------------------------------------------------------
+
+// In a match, the cube has its own rules, and every other decision is searched
+// as in a single game, for the win alone. (Playouts that also valued a sweep by
+// the score won no more points: they gave up wins for sweeps.)
+function aiMove(s, opts) {
+  if (!isMatch(s)) return null;
+  if (s.phase === "decide") return shouldDouble(s, opts) ? DOUBLE : ROLL;
+  if (s.phase === "respond") return shouldTake(s, opts) ? TAKE : DROP;
+  return mcts(game, { ...game.clone(s), target: 1 }, opts);
+}
+
 // ---- text ------------------------------------------------------------------
 
+const nameOf = (p) => PLAYERS[p].name;
+
 function hint(s) {
-  const name = PLAYERS[s.turn].name;
-  if (s.phase === "ready") return `${name}: roll to play on.`;
+  const name = nameOf(s.turn);
+  const double = canDouble(s) ? `, or double to ${2 * s.cube}` : "";
+  if (s.phase === "ready") return `${name}: roll to play on${double}.`;
+  if (s.phase === "decide") return `${name}: roll${double}.`;
+  if (s.phase === "respond") return `${name} doubles to ${2 * s.cube}: ${nameOf(other(s.turn))} takes or drops (losing ${pointsText(s.cube)}).`;
   if (s.phase === "roll") return `${name} rolls the dice…`;
   if (s.phase === "free") return `${name} spends a free sow: sow any stack of yours up to five tall, leaving a checker behind.`;
   const [a, b] = s.dice;
@@ -286,7 +295,16 @@ function hint(s) {
   return `${rolled}, but caps no stack: place a checker on a vacant cell.${or}`;
 }
 
-export default withSwap({
+// Before a match game's first move: how the last game went and the score.
+function matchHint(s) {
+  if (!isMatch(s) || s.turns) return "";
+  const g = s.lastGame;
+  const how = g && (g.dropped ? " (a dropped double)" : g.kind === "sweep" ? " (a sweep)" : "");
+  const last = g ? `${nameOf(g.winner)} won game ${s.game - 1} for ${pointsText(g.points)}${how}. ` : "";
+  return `${last}${gameHeading(s)}. `;
+}
+
+const game = withSwap({
   id: "broadcast",
   title: "Broadcast",
   url: import.meta.url,
@@ -304,32 +322,38 @@ export default withSwap({
       choices: [{ value: "on", label: "On" }, { value: "off", label: "Off" }],
       default: "on",
     },
+    match: matchOption,
   },
-  moveLabels: { [KEEP]: "Roll" },
+  moveLabels: { [KEEP]: "Roll", [ROLL]: "Roll", [TAKE]: "Take", [DROP]: "Drop" },
   moveLabel(s, move) {
+    if (move === DOUBLE) return `Double to ${2 * s.cube}`;
     return move === FREE ? `Free sow (${s.free[s.turn]} left)` : null;
   },
   colorSchemes,
   optionalDecor: "Corner marks",
 
   createBoard: cachedBoards((o) => `${o.shape}/${o.size}`, buildBoard),
-  initialState(board, { swap, freeSows }) {
-    return {
+  initialState(board, { swap, freeSows, match }) {
+    const s = {
       board,
-      stacks: Array.from({ length: board.size }, () => []),   // bottom to top
-      tops: new Uint8Array(board.size),                         // owner of each top checker
+      ...newMatch(match),
+      stacks: null,           // each cell's checkers, bottom to top
+      tops: null,             // owner of each top checker
       turn: BLACK,
       phase: "roll",          // "roll" (chance, one ply per die), "move", "free" (a free sow's path),
-                              // or "ready" (White's swap decision)
-      dice: [0, 0],           // the dice of the turn in progress, 0 while unrolled
+                              // "ready" (the second player's swap decision), or in a match "decide"
+                              // (roll or double) and "respond" (the opponent takes or drops)
+      dice: null,             // the dice of the turn in progress, 0 while unrolled
       last: null,             // the last move's cells
-      turns: 0,               // turns completed
+      turns: 0,               // turns completed in this game
       swapRule: swap === "on",
       freeSows,               // the free sows each player starts with
-      free: [0, freeSows, freeSows],   // free sows left, by player
-      over: false,            // set when the player to move has no legal move
+      free: null,             // free sows left, by player
+      over: false,            // the game, or the match, is over
       winner: 0,
     };
+    newGamePosition(s, BLACK);
+    return s;
   },
   clone(s) {
     return {
@@ -339,10 +363,12 @@ export default withSwap({
       dice: s.dice.slice(),
       free: s.free.slice(),
       last: s.last && s.last.slice(),
+      score: { ...s.score },
     };
   },
   toMove(s) {
-    return s.phase === "roll" ? CHANCE : s.turn;
+    if (s.phase === "roll" && !s.over) return CHANCE;
+    return s.phase === "respond" ? other(s.turn) : s.turn;
   },
   currentPlayer(s) {
     return s.turn;
@@ -353,7 +379,9 @@ export default withSwap({
   legalMoves(s) {
     if (s.over) return [];
     if (s.phase === "roll") return rollOutcomes(DIE).map((o) => o.move);
-    if (s.phase === "ready") return [KEEP];
+    if (s.phase === "ready") return canDouble(s) ? [KEEP, DOUBLE] : [KEEP];
+    if (s.phase === "decide") return [ROLL, DOUBLE];
+    if (s.phase === "respond") return [TAKE, DROP];
     const paths = (ids) => ids.flatMap((id) => sowPaths(s.board, id, s.stacks[id].length));
     if (s.phase === "free") return paths(freeSowable(s));
     const { kind, ids } = turnOptions(s);
@@ -361,6 +389,7 @@ export default withSwap({
     return canFreeSow(s) ? [...moves, FREE] : moves;
   },
   applyMove: apply,
+  aiMove,
   // The swap: every checker changes colour (the board is symmetric), and the
   // other player rolls next.
   swapColours(s) {
@@ -368,8 +397,8 @@ export default withSwap({
       s.stacks[id] = s.stacks[id].map((p) => 3 - p);
       if (s.tops[id]) s.tops[id] = 3 - s.tops[id];
     }
-    s.turn = 3 - s.turn;
-    s.phase = "roll";
+    s.turn = other(s.turn);
+    s.phase = turnStart(s);
     s.free = [0, s.free[2], s.free[1]];
   },
   outcome(s) {
@@ -377,18 +406,19 @@ export default withSwap({
   },
 
   // Random rollouts without move lists: a sow is a random walk that never
-  // steps straight back (every cell has at least two neighbours).
+  // steps straight back (every cell has at least two neighbours). A match is
+  // played to its end, without doubling (a double already offered is taken).
   playout(s, rng) {
-    const { board, stacks } = s;
+    const { board } = s;
     const pick = (list) => list[Math.floor(rng() * list.length)];
     const die = () => 1 + Math.floor(rng() * DIE);
     while (!s.over) {
+      if (s.phase === "respond") takeDouble(s);
       // Keep any die already rolled; never swap.
-      if (s.phase === "roll" || s.phase === "ready") {
+      if (s.phase !== "move" && s.phase !== "free") {
         s.dice = [s.dice[0] || die(), die()];
         s.phase = "move";
-        checkStuck(s);
-        if (s.over) break;
+        if (checkStuck(s)) continue;
       }
       let { kind, ids } = turnOptions(s);
       // A free sow already chosen, or half the time when the roll only lets
@@ -402,7 +432,7 @@ export default withSwap({
       if (kind === "sow") {
         const path = [id];
         let prev = -1;
-        while (path.length <= stacks[id].length) {
+        while (path.length <= s.stacks[id].length) {
           const cur = path[path.length - 1];
           path.push(pick(board.neighbours[cur].filter((n) => n !== prev)));
           prev = cur;
@@ -418,7 +448,7 @@ export default withSwap({
 
   // The dice stay up at the end, showing the roll that left no move.
   chanceView(s) {
-    if (s.phase === "ready") return [];
+    if (s.phase === "ready" || s.phase === "decide" || s.phase === "respond") return [];
     const result = s.dice[1] ? `difference ${difference(s)}` : null;
     return [dicePanel(s.dice.map((v) => v || null), { title: "Dice", owner: s.turn, active: !s.over && s.phase === "roll", result })];
   },
@@ -426,7 +456,8 @@ export default withSwap({
     return [{ segments: cornerMarks(board), stroke: scheme?.cornerMarks || MARKS_LIGHT, width: MARK_WIDTH, optional: true }];
   },
   piecesOf(s) {
-    return stackPieces(s.stacks);
+    const pieces = stackPieces(s.stacks);
+    return isMatch(s) ? [...pieces, cubePiece(s)] : pieces;
   },
   // Outlines on the cells of the last move, and dots on the stacks the roll
   // lets the mover sow or cap.
@@ -446,33 +477,48 @@ export default withSwap({
     return out;
   },
   // The second die also gives the difference: "rolled 2, difference 3".
-  moveText(s, move) {
+  moveText(s, move, info) {
     if (move === KEEP) return "no swap";
+    if (move === ROLL) return "";
+    if (move === DOUBLE) return `doubles to ${2 * s.cube}`;
+    if (move === TAKE) return "takes";
+    const end = info && info.game && isMatch(s) ? gameText(info.game, nameOf) : "";
+    if (move === DROP) return `drops${end}`;
     if (move === FREE) return "free sow";
     if (typeof move !== "string" || s.phase !== "roll" || !s.dice[0]) return null;
     const b = rolledValue(move);
-    return `rolled ${b}, difference ${Math.abs(s.dice[0] - b)}`;
+    return `rolled ${b}, difference ${Math.abs(s.dice[0] - b)}${end}`;
   },
   scoreSummary(s, player) {
     const n = cornersOf(s, player);
     const corners = n === 1 ? "corner" : "corners";
     const title = `${PLAYERS[player].name} caps ${n} of the 3 corners`;
-    if (!s.freeSows) return { main: String(n), sub: corners, title };
     const f = s.free[player];
-    return { main: String(n), sub: `${f} free · ${corners}`, title: `${title}; ${f} free ${f === 1 ? "sow" : "sows"} left` };
+    const free = s.freeSows ? `${f} free · ` : "";
+    const freeTitle = s.freeSows ? `; ${f} free ${f === 1 ? "sow" : "sows"} left` : "";
+    if (!isMatch(s)) return { main: String(n), sub: `${free}${corners}`, title: `${title}${freeTitle}` };
+    const points = s.score[player];
+    return {
+      main: String(points), sub: `${free}${n} ${corners} · score`,
+      title: `${PLAYERS[player].name}: ${pointsText(points)} of ${s.target}; caps ${n} of the 3 corners${freeTitle}`,
+    };
   },
   outcomeLines(s) {
+    const match = isMatch(s) ? [`${nameOf(s.winner)} wins the match ${scoreText(s.score)}, the last ${pointsText(s.lastGame.points)} from ${s.lastGame.dropped ? "a dropped double" : s.lastGame.kind === "sweep" ? "a sweep" : "this game"}.`] : [];
+    if (s.lastGame.dropped) return match;
     const name = PLAYERS[s.turn].name;
     const full = s.stacks.every((st) => st.length);
     const why = full && !difference(s) ? `The board is full and ${name} rolled a double.` : `${name} has no legal move.`;
-    return [why, ...[BLACK, WHITE].map((p) => `${PLAYERS[p].name} caps ${cornersOf(s, p)} of the 3 corners.`)];
+    return [...match, why, ...[BLACK, WHITE].map((p) => `${PLAYERS[p].name} caps ${cornersOf(s, p)} of the 3 corners.`)];
   },
   turnHint(s) {
-    return s.over ? "" : hint(s);
+    return s.over ? "" : matchHint(s) + hint(s);
   },
 }, {
-  // Offered at White's decision before the first roll.
+  // Offered at the second player's decision before their first roll.
   offer: (s) => s.phase === "ready",
 });
+
+export default game;
 
 export const internals = { turnOptions, sowPaths, cornersOf, cornerMarks, freeSowable };
