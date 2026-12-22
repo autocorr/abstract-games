@@ -811,7 +811,6 @@ svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: 
 .search-list a:focus-visible { outline: none; }
 .search-list li:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .search-title { font-size: 15px; font-weight: 700; }
-.search-kind { font-size: 12px; color: var(--text-dim); }
 .search-empty { margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); color: var(--text-dim); font-size: 14px; }
 .landing footer { margin-top: 32px; font-size: 13px; color: var(--text-dim); }
 .game-card svg .cell:hover { filter: none; }

@@ -130,8 +130,9 @@ export function mountLanding(registry) {
 
 // ---- search ---------------------------------------------------------------
 // The search button opens a dialog listing every game by title, with its
-// board and star; typing filters the list by title, board and section, and
-// Enter (or a click) opens the first (or clicked) game. "/" opens it too.
+// star; typing filters the list by title, board, byline and section (only the
+// title is shown), and Enter (or a click) opens the first (or clicked) game.
+// "/" opens it too.
 
 const SECTION_NAMES = { original: "Original", other: "Other", solitaire: "Solitaire and puzzle", sandbox: "Sandbox" };
 // The landing-page section of a registry entry.
@@ -157,8 +158,7 @@ function mountSearch(games, href, starButton) {
   const rows = games.map((entry) => {
     const kind = SECTION_NAMES[section(entry)];
     const link = h("a", { href: href(entry) },
-      h("span", { class: "search-title" }, entry.title),
-      h("span", { class: "search-kind" }, entry.board));
+      h("span", { class: "search-title" }, entry.title));
     const node = h("li", {}, link, starButton(entry));
     return { node, link, text: `${entry.title} ${entry.board} ${byline(entry)} ${kind}`.toLowerCase() };
   });
