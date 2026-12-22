@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stibro</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Hoembla designed <i>Stibro</i> in 2024.
+    You race to close a loop of stones, but both players must always keep a group with room around it.
+    The game always ends with a loop.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagons, 5 to 10 on a side as chosen in Setup (7 by default).
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a stone of your color on an empty hexagon.
+    You may not pass.
+    Stones do not move and cannot be captured.
+  </p>
+  <p>
+    <b>Groups:</b>
+    A group is a set of connected stones of one color.
+    A single stone is also a group.
+  </p>
+  <p>
+    <b>Free groups:</b>
+    A group is <i>free</i> if (<b>1</b>) it does not touch the edge of the board, and (<b>2</b>) there are at least two hexagons between it and some enemy group that does not touch the edge either.
+    <b>After every placement, each player must have at least one free group.</b>
+    You may not place a stone that breaks this rule, even to close a loop.
+  </p>
+  <p>
+    <b>First stones:</b>
+    Black's first stone may not be on the edge.
+    White's first stone may not be on the edge either, and must have at least two hexagons between it and Black's stone.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you are first to close a loop of your stones around one or more hexagons that are empty or hold enemy stones.
+    A loop around only your own stones does not count.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

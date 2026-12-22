@@ -489,6 +489,16 @@ export const games = [
     module: "games/havannah/game.js",
   },
   {
+    id: "stibro",
+    other: true,
+    title: "Stibro",
+    by: "Hoembla",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stone each turn. You win by closing a loop around empty cells or enemy stones, but each player must always have a group that is off the edge and at least two cells away from an enemy group.",
+    path: "games/stibro/",
+    module: "games/stibro/game.js",
+  },
+  {
     id: "yavalath",
     other: true,
     title: "Yavalath",

@@ -306,6 +306,8 @@ const FILES = [
   "games/standard/index.html",
   "games/starweb/game.js",
   "games/starweb/index.html",
+  "games/stibro/game.js",
+  "games/stibro/index.html",
   "games/storisende/game.js",
   "games/storisende/index.html",
   "games/storisende/opening.js",
