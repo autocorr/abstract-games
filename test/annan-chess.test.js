@@ -44,6 +44,30 @@ test("the a-, d- and h-Pawns start on the third rank, without a double step", ()
   assert.deepEqual(movesFrom(s, "d3"), ["d4"]);
 });
 
+test("the alternate opening: every Pawn on the third rank, nothing empowered", () => {
+  const s = newGame(game, { opening: "all" });
+  for (const file of "abcdefgh") {
+    assert.equal(pieceAt(s, file + "3"), "wP");
+    assert.equal(pieceAt(s, file + "6"), "bP");
+    assert.equal(pieceAt(s, file + "2"), null);
+    assert.equal(pieceAt(s, file + "7"), null);
+    assert.deepEqual(movesFrom(s, file + "3"), [file + "4"]);
+  }
+  assert.deepEqual(movesFrom(s, "b1"), ["d2"]);
+  assert.deepEqual(movesFrom(s, "e1"), ["d2", "e2", "f2"]);
+});
+
+test("the standard opening: every Pawn on the second rank, moving as the piece behind it", () => {
+  const s = newGame(game, { opening: "standard" });
+  for (const file of "abcdefgh") {
+    assert.equal(pieceAt(s, file + "2"), "wP");
+    assert.equal(pieceAt(s, file + "7"), "bP");
+  }
+  assert.deepEqual(movesFrom(s, "a2"), ["a3", "a4", "a5", "a6", "a7"]);
+  assert.deepEqual(movesFrom(s, "d2"), ["a5", "b4", "c3", "d3", "d4", "d5", "d6", "d7", "e3", "f4", "g5", "h6"]);
+  assert.deepEqual(movesFrom(s, "e2"), ["d3", "e3", "f3"]);
+});
+
 test("at the start the Pawns in front of the King, Bishops and Knights move as those pieces", () => {
   const s = newGame(game, {});
   assert.deepEqual(movesFrom(s, "e2"), ["d2", "e3", "f3"]);

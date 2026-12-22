@@ -22,12 +22,15 @@
 //   diagonally forward.
 // - The a-, d- and h-Pawns start on the third rank, so that no piece is
 //   empowered by a Rook or Queen at the start; from there they have no
-//   double step.
+//   double step. Two alternate openings: every Pawn on the third rank, so
+//   that nothing is empowered at the start, or every Pawn on the second as
+//   in chess, so that all of them are.
 
 import { chessGame } from "../../common/chess/game.js";
 import { CAN_MOVE, CAN_CAPTURE } from "../../common/chess/movement.js";
 import {
   WHITE, other, playMove, notation, addToHand, dropMoves, slotOf, handCount, pieceCode, ownerOf, typeOf, STANDARD, STANDARD_CASTLING,
+  STANDARD_SETUP,
 } from "../../common/chess/rules.js";
 
 const PIECES = [..."NBRQ"].map((k) => STANDARD[k]);
@@ -241,16 +244,35 @@ function handValue(s, player) {
   return 100 * total;
 }
 
+const [BACK_RANK] = STANDARD_SETUP;
+// White's ranks from the first, per opening.
+const OPENINGS = {
+  standard: STANDARD_SETUP,
+  three: [
+    BACK_RANK,
+    [null, "P", "P", null, "P", "P", "P", null],
+    ["P", null, null, "P", null, null, null, "P"],
+  ],
+  all: [BACK_RANK, Array(8).fill(null), Array(8).fill("P")],
+};
+
 const game = chessGame({
   id: "annan-chess",
   title: "Annan Chess",
   url: import.meta.url,
+  options: {
+    opening: {
+      label: "Opening",
+      choices: [
+        { value: "standard", label: "Standard" },
+        { value: "three", label: "Three Pawns forward" },
+        { value: "all", label: "All Pawns forward" },
+      ],
+      default: "three",
+    },
+  },
   rules: () => RULES,
-  setup: () => [
-    ["R", "N", "B", "Q", "K", "B", "N", "R"],
-    [null, "P", "P", null, "P", "P", "P", null],
-    ["P", null, null, "P", null, null, null, "P"],
-  ],
+  setup: ({ opening }) => OPENINGS[opening],
   fiftyMoves: 0,
   repetition: 3,
   moves,
