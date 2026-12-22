@@ -650,7 +650,10 @@ Backgammon makes every decision in `aiMove` (`games/backgammon/ai.js`):
 random rollouts of a long dice game say little, so it plays the way to
 play a roll that a hand-tuned evaluation scores best, and decides the
 doubling cube from rollouts in which both sides play so, with a small
-match-equity table.
+match-equity table (`common/match-play.js`). In a Broadcast match, `aiMove`
+decides the cube from greedy rollouts of its own (`games/broadcast/ai.js`),
+since who wins a random playout says little about who is ahead, and
+searches every other decision as in a single game.
 
 A deterministic game with a static evaluation may give `alphaBeta` hooks
 (`evaluate(s, player)`, `key(s)`, `noisy(s, move)`, `order(s, move)`,

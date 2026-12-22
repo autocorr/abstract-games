@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import game, { internals } from "../games/broadcast/game.js";
 import { newGame, resolveOptions, moveKey } from "../common/engine.js";
+import { describeMove } from "../common/log.js";
+import { mcts } from "../common/ai/mcts.js";
+import { rollout, shouldDouble, shouldTake } from "../games/broadcast/ai.js";
 import { seededRng } from "../common/rng.js";
 
 const { turnOptions, sowPaths, cornersOf, cornerMarks } = internals;
@@ -28,7 +31,7 @@ function fill(s) {
 }
 
 test("board sizes depend on the shape", () => {
-  assert.deepEqual(resolveOptions(game, {}), { shape: "triangle", size: 7, freeSows: 1, swap: "on" });
+  assert.deepEqual(resolveOptions(game, {}), { shape: "triangle", size: 7, freeSows: 1, swap: "on", match: 1 });
   assert.equal(resolveOptions(game, { shape: "hexagon", size: 9 }).size, 6);
   assert.equal(resolveOptions(game, { shape: "hexagon", size: 3 }).size, 3);
 });
@@ -366,3 +369,188 @@ test("tall stacks stay within the cell", () => {
   }
 });
 
+
+// ---- match play ----
+
+const match = (swap = "off", size = 7) => newGame(game, { shape: "triangle", size, swap, freeSows: 1, match: 7 });
+
+// Fill the board and give the corners to `owners`; `turn` is about to roll.
+function lastRoll(s, owners, turn = 1) {
+  fill(s);
+  s.board.corners.forEach((id, i) => stack(s, id, [owners[i]]));
+  s.turn = turn;
+  s.turns = 40;
+  s.phase = "roll";
+}
+
+test("a single game has no cube", () => {
+  const s = tri(7);
+  roll(s, 3, 3);
+  game.applyMove(s, [4]);
+  assert.equal(game.toMove(s), 0, "White rolls at once");
+  assert.ok(game.piecesOf(s).every((p) => p.label !== "64"));
+});
+
+test("match: no doubling on a game's first turn; then roll or double, take or drop", () => {
+  const s = match();
+  assert.equal(game.toMove(s), 0);
+  roll(s, 3, 3);
+  game.applyMove(s, [4]);
+  assert.equal(game.toMove(s), 2);
+  assert.deepEqual(game.legalMoves(s), ["roll", "double"]);
+  assert.equal(game.moveLabel(s, "double"), "Double to 2");
+  game.applyMove(s, "double");
+  assert.equal(game.toMove(s), 1);
+  assert.equal(game.currentPlayer(s), 2);
+  assert.deepEqual(game.legalMoves(s), ["take", "drop"]);
+
+  const dropped = game.clone(s);
+  const info = game.applyMove(dropped, "drop");
+  assert.equal(describeMove(game, s, "drop", info), "drops: White wins 1 point, 0–1");
+  assert.deepEqual(dropped.score, { 1: 0, 2: 1 });
+  assert.deepEqual(s.score, { 1: 0, 2: 0 }, "clones keep their own score");
+  assert.ok(dropped.stacks.every((st) => !st.length));
+  assert.match(game.turnHint(dropped), /^White won game 1 for 1 point \(a dropped double\)\. Game 2, 0–1 to 7\./);
+
+  game.applyMove(s, "take");
+  assert.deepEqual([s.cube, s.owner], [2, 1]);
+  assert.equal(game.toMove(s), 0, "the doubler rolls");
+  roll(s, 3, 3);
+  game.applyMove(s, [5]);
+  assert.deepEqual(game.legalMoves(s), ["roll", "double"], "Black owns the cube");
+  game.applyMove(s, "roll");
+  roll(s, 3, 3);
+  game.applyMove(s, [6]);
+  assert.equal(game.toMove(s), 0, "White may not double");
+});
+
+test("match: a game scores the cube, and the players take turns to go first", () => {
+  const s = match();
+  lastRoll(s, [1, 1, 2]);
+  s.cube = 4;
+  s.owner = 2;
+  s.free = [0, 0, 0];
+  game.applyMove(s, "roll:2");
+  const before = game.clone(s);
+  const info = game.applyMove(s, "roll:2");
+  assert.equal(describeMove(game, before, "roll:2", info), "rolled 2, difference 0: Black wins 4 points, 4–0");
+  assert.equal(game.outcome(s), null);
+  assert.deepEqual([s.game, s.turn, s.turns, s.cube, s.owner], [2, 2, 0, 1, 0]);
+  assert.deepEqual(s.free, [0, 1, 1]);
+  assert.equal(game.toMove(s), 0);
+  lastRoll(s, [2, 1, 2]);
+  roll(s, 5, 5);
+  assert.deepEqual([s.game, s.turn], [3, 1]);
+  assert.deepEqual(s.score, { 1: 4, 2: 1 });
+});
+
+test("match: the second player of each game may swap or double", () => {
+  const s = match("on");
+  roll(s, 4, 4);
+  game.applyMove(s, [10]);
+  assert.deepEqual(game.legalMoves(s), ["keep", "double", "swap"]);
+  const doubled = game.clone(s);
+  game.applyMove(doubled, "double");
+  assert.deepEqual(game.legalMoves(doubled), ["take", "drop"], "doubling declines the swap");
+  game.applyMove(doubled, "drop");
+  assert.equal(doubled.turn, 2);
+  roll(doubled, 4, 4);
+  game.applyMove(doubled, [10]);
+  assert.equal(game.toMove(doubled), 1);
+  assert.deepEqual(game.legalMoves(doubled), ["keep", "double", "swap"], "offered to Black in game 2");
+  assert.match(game.turnHint(doubled), /White's opening becomes Black's, and White moves next/);
+  game.applyMove(doubled, "swap");
+  assert.deepEqual(doubled.stacks[10], [1]);
+  assert.deepEqual(doubled.score, { 1: 0, 2: 1 }, "the score stays");
+  assert.equal(game.toMove(doubled), 2);
+  assert.deepEqual(game.legalMoves(doubled), ["roll", "double"]);
+});
+
+test("match: the Crawford game has no doubling, and 7 points win", () => {
+  const s = match();
+  s.score = { 1: 5, 2: 3 };
+  lastRoll(s, [1, 1, 1]);
+  roll(s, 1, 1);
+  assert.equal(s.crawford, true);
+  assert.match(game.turnHint(s), /Crawford/);
+  roll(s, 3, 3);
+  game.applyMove(s, [4]);
+  assert.equal(game.toMove(s), 0, "no doubling");
+  lastRoll(s, [2, 2, 1]);
+  roll(s, 1, 1);
+  assert.equal(s.crawford, false);
+  roll(s, 3, 3);
+  game.applyMove(s, [4]);
+  assert.ok(game.legalMoves(s).includes("double"), "doubling is back");
+
+  const dropped = game.clone(s);
+  dropped.score = { 1: 3, 2: 6 };
+  game.applyMove(dropped, "double");
+  game.applyMove(dropped, "drop");
+  assert.deepEqual(game.outcome(dropped), { winner: s.turn });
+  assert.deepEqual(game.legalMoves(dropped), []);
+  assert.equal(game.outcomeLines(dropped).length, 1);
+
+  lastRoll(s, [1, 2, 1]);
+  roll(s, 6, 6);
+  assert.deepEqual(game.outcome(s), { winner: 1 });
+  assert.match(game.outcomeLines(s)[0], /Black wins the match 7–4/);
+  assert.ok(s.stacks.every((st) => st.length), "the last board stays");
+});
+
+test("match: the cube shows its value and holder, clear of the cells", () => {
+  for (const options of [{ shape: "triangle", size: 3 }, { shape: "triangle", size: 10 }, { shape: "hexagon", size: 3 }, { shape: "hexagon", size: 6 }]) {
+    const s = newGame(game, { ...options, match: 7 });
+    const cube = () => game.piecesOf(s).at(-1);
+    const { board } = s, { bar, id } = cube(), c = board.cells[id], u = board.unit;
+    const [x, y] = [c.x + bar.x * u, c.y + bar.y * u], half = (bar.width / 2) * u;
+    const [vx, vy] = board.viewBox.split(" ").map(Number);
+    assert.ok(x - half >= vx && y - half >= vy, "in view");
+    for (const cell of board.cells) for (const [px, py] of cell.poly) {
+      assert.ok(Math.abs(px - x) > half || Math.abs(py - y) > half, "off the cells");
+    }
+    assert.equal(cube().label, "64");
+    const middle = cube().fill;
+    Object.assign(s, { cube: 2, owner: 2 });
+    assert.equal(cube().label, "2");
+    assert.notEqual(cube().fill, middle);
+  }
+});
+
+test("match: the AI's cube decisions", () => {
+  const opts = { timeMs: 5000, iterations: 400, rng: seededRng(3) };
+  // A full board where all corners are Black's, too tall to be sown away,
+  // and White caps nothing to sow at them.
+  const s = match();
+  fill(s);
+  for (let id = 0; id < s.board.size; id++) stack(s, id, [1]);
+  Object.assign(s, { turn: 1, turns: 40, phase: "decide", free: [0, 0, 0] });
+  assert.equal(rollout(s, opts.rng), 1);
+  assert.equal(shouldDouble(s, opts), true);
+  assert.equal(mcts(game, s, opts), "double");
+  game.applyMove(s, "double");
+  assert.equal(shouldTake(s, opts), false);
+  assert.equal(mcts(game, s, opts), "drop");
+  // An even opening: no double, and a take.
+  const even = match();
+  roll(even, 3, 3);
+  game.applyMove(even, [12]);
+  assert.equal(shouldDouble(even, opts), false);
+  assert.equal(shouldTake(even, opts), true);
+  // Never a cube that already wins; always when the opponent needs one point.
+  assert.equal(shouldDouble({ ...even, score: { 1: 0, 2: 6 } }, opts), false);
+  assert.equal(shouldDouble({ ...even, score: { 1: 6, 2: 0 } }, opts), true);
+});
+
+test("match: the AI plays a legal match through", () => {
+  const rng = seededRng(8);
+  const s = match("on", 4);
+  for (let ply = 0; !game.outcome(s); ply++) {
+    assert.ok(ply < 5000);
+    const legal = game.legalMoves(s);
+    const move = game.toMove(s) === 0 ? legal[Math.floor(rng() * 6)] : mcts(game, s, { timeMs: 1000, iterations: 40, rng });
+    assert.ok(legal.some((m) => moveKey(m) === moveKey(move)), `illegal ${move}`);
+    game.applyMove(s, move);
+  }
+  assert.ok(s.score[s.winner] >= 7);
+});

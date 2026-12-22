@@ -113,7 +113,7 @@ export const games = [
     id: "broadcast",
     title: "Broadcast",
     board: "Triangle or hexagon of hexagons",
-    blurb: "Roll two dice: on a double, place a checker, and otherwise sow a stack you cap. You win if you cap two of the three scoring corners when the board fills.",
+    blurb: "Roll two dice: on a double, place a checker, and otherwise sow a stack you cap. You win if you cap two of the three scoring corners when the board fills. Play one game, or a 7-point match with the doubling cube.",
     path: "games/broadcast/",
     module: "games/broadcast/game.js",
     thumbnailPlies: 3,
