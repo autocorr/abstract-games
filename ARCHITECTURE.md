@@ -47,7 +47,7 @@ common/
                             piecesOf / scoreSummary / outcomeLines hooks (Nucleation, Coagulate)
   fill-scoring.js           fillScoringGame(): fill the board one stone a turn, higher score wins,
                             with komi or a two-stone swap opening (Moorings, Harbor Lights)
-  four-not-three.js         fourNotThreeGame(): four in a row wins, three first loses, over a
+  four-not-three.js         fourNotThreeGame(): four in a row wins, three loses or is barred, over a
                             flat table of a grid's lines (Yavalath, Squava)
   mancala.js                mancalaGame(spec): sowing games on two rows of houses,
                             from a rules spec (relay sowing, capture and extra-turn hooks);

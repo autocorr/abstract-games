@@ -4,24 +4,27 @@
 // Players place a piece on an empty cell in turn. After a placement, the
 // mover's longest line through the new piece decides: four or more wins at
 // once, even if the same piece also makes a three; exactly three loses. A
-// full board is a draw. The game supplies its board and display; this
-// module adds the rest of the Game contract:
+// full board is a draw. With banThree (Yavalath), a player may not make
+// exactly three instead, and a player with no legal move on their turn, on a
+// full board too, loses: there are no draws. The game supplies its board and
+// display; this module adds the rest of the Game contract:
 //
 //   export default withSwap(fourNotThreeGame({
 //     id, title, url, players, options, createBoard, ...display hooks,
 //     piece,              // "stone" or "mark", for the turn hint
+//     banThree,           // optional: true to forbid threes (see above)
 //     initialState,       // optional: extends newState(board, first)
 //   }));
 //
 // createBoard should finish with lineTable(board). The state is { board,
 // cells, turn, empty, last, over, winner }: cells holds player numbers (0
 // empty), last the most recent piece's cell (-1 before any), winner 0 for a
-// draw.
+// draw; banThree is set where threes are forbidden.
 //
 // AI: MCTS with RAVE over the cells. Playouts are not random: the mover
 // takes a winning cell when there is one, blocks the opponent's winning cell
 // when there is exactly one, and otherwise plays a random cell that does not
-// make a three (any cell, when all would). Before searching, the AI takes a
+// make a three (any cell, when all would and threes are allowed). Before searching, the AI takes a
 // winning cell, or blocks the opponent's only one if that is safe.
 
 import { swapStones } from "./swap.js";
@@ -81,6 +84,15 @@ export function winningCells(s, player) {
   return out;
 }
 
+// Whether `player` may place on the empty cell `id`.
+const allowed = (s, id, player) => !s.banThree || effect(s.board, s.cells, id, player) !== LOSE;
+
+// Whether `player` has a cell to place on.
+function canPlace(s, player) {
+  for (let id = 0; id < s.cells.length; id++) if (!s.cells[id] && allowed(s, id, player)) return true;
+  return false;
+}
+
 // Put the mover's piece on `id` and settle the game; returns its effect.
 export function place(s, id) {
   const me = s.turn;
@@ -91,7 +103,9 @@ export function place(s, id) {
   s.turn = 3 - me;
   if (result === WIN) Object.assign(s, { over: true, winner: me });
   else if (result === LOSE) Object.assign(s, { over: true, winner: 3 - me });
-  else if (!s.empty) Object.assign(s, { over: true, winner: 0 });
+  else if (s.banThree) {
+    if (!canPlace(s, s.turn)) Object.assign(s, { over: true, winner: me });
+  } else if (!s.empty) Object.assign(s, { over: true, winner: 0 });
   return result;
 }
 
@@ -113,7 +127,7 @@ export function playout(s, rng) {
       if (effect(board, cells, id, you) === WIN) { block = id; blocks++; }
     }
     if (pick < 0) {
-      if (blocks === 1) pick = block;
+      if (blocks === 1 && allowed(s, block, me)) pick = block;
       else if (safe.length) pick = safe[Math.floor(rng() * safe.length)];
       else pick = empty[Math.floor(rng() * empty.length)];
     }
@@ -138,16 +152,16 @@ export function decidingLines(s) {
 export const newState = (board, first = 1) =>
   ({ board, cells: new Uint8Array(board.size), turn: first, empty: board.size, last: -1, over: false, winner: 0 });
 
-export function fourNotThreeGame({ piece = "stone", ...spec }) {
+export function fourNotThreeGame({ piece = "stone", banThree = false, ...spec }) {
   const name = (p) => spec.players[p].name;
   return {
-    initialState: (board) => newState(board),
+    initialState: (board) => (banThree ? { ...newState(board), banThree } : newState(board)),
     clone: (s) => ({ ...s, cells: s.cells.slice() }),
     toMove: (s) => s.turn,
     legalMoves(s) {
       if (s.over) return [];
       const out = [];
-      for (let id = 0; id < s.cells.length; id++) if (!s.cells[id]) out.push(s.board.moves[id]);
+      for (let id = 0; id < s.cells.length; id++) if (!s.cells[id] && allowed(s, id, s.turn)) out.push(s.board.moves[id]);
       return out;
     },
     applyMove: (s, [id]) => ({ result: place(s, id) }),
@@ -177,6 +191,7 @@ export function fourNotThreeGame({ piece = "stone", ...spec }) {
     outcomeLines(s) {
       if (!s.over) return [];
       if (!s.winner) return ["The board is full."];
+      if (s.banThree && !decidingLines(s).length) return [`${name(3 - s.winner)} has no legal move.`];
       return s.cells[s.last] === s.winner
         ? [`${name(s.winner)} made four in a row.`]
         : [`${name(3 - s.winner)} made three in a row.`];
