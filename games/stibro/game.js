@@ -250,6 +250,7 @@ export default withSwap({
   },
   placementAid: true,
   markerAid: "Barred cells",
+  markerAidDefault: "on",
 
   createBoard: cachedBoards((o) => `${o.size}`, ({ size }) => buildBoard(size)),
   initialState(board) {
