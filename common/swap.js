@@ -20,7 +20,8 @@
 // own turn (after player 1's opening; see defaultOffer), as the string move
 // "swap". `offer(state)` can narrow when it is available; it is still
 // offered at most once. The wrapper adds `swapClosed` to the state (the
-// offer has been taken or declined).
+// offer has been taken or declined); a match of several games sets it back to
+// false as each game begins.
 
 import { CHANCE } from "./engine.js";
 
@@ -46,7 +47,6 @@ function defaultOffer(game, s) {
 export function withSwap(game, { offer = (s) => defaultOffer(game, s) } = {}) {
   if (typeof game.swapColours !== "function") throw new Error(`${game.id}: withSwap needs game.swapColours(state)`);
   const offered = (s) => !s.swapClosed && !game.outcome(s) && game.toMove(s) !== CHANCE && offer(s);
-  const [first, second] = [game.players[1].name, game.players[2].name];
   return {
     ...game,
     swap: true,
@@ -73,9 +73,10 @@ export function withSwap(game, { offer = (s) => defaultOffer(game, s) } = {}) {
     swapOffered: offered,
     turnHint(s, scheme) {
       const hint = game.turnHint ? game.turnHint(s, scheme) : "";
-      return offered(s)
-        ? `${hint} Or swap: ${first}'s opening becomes ${second}'s, and ${first} moves next.`.trim()
-        : hint;
+      if (!offered(s)) return hint;
+      const swapper = game.toMove(s);
+      const [first, second] = [game.players[3 - swapper].name, game.players[swapper].name];
+      return `${hint} Or swap: ${first}'s opening becomes ${second}'s, and ${first} moves next.`.trim();
     },
     // Custom playouts never swap; they run on the inner game.
     ...(game.playout ? { playout: (s, rng) => game.playout(s, rng) } : {}),

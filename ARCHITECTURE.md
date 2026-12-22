@@ -39,6 +39,8 @@ common/
   players.js                BLACK_PLAYER and WHITE_PLAYER, the usual entries of game.players
   bag.js                    bags of coloured marbles: draws as chance plies, refills, bagPanel()
   dice.js                   dice: rolls as chance plies, dicePanel()
+  match-play.js             matches with the doubling cube: score, cube, Crawford rule, the AI's
+                            cube decisions (Backgammon, Broadcast)
   stacks.js                 stacks of checkers drawn as piles of bars, in three styles
                             (Broadcast, Buoyancy)
   swap.js                   withSwap(game): the swap (pie) rule for any two-player game;

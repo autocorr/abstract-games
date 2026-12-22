@@ -32,6 +32,9 @@
 import { makeBoard, extendView } from "../../common/board/graph.js";
 import { CHANCE, cachedBoards } from "../../common/engine.js";
 import { rollOutcomes, rolledValue, dicePanel } from "../../common/dice.js";
+import {
+  DOUBLE, TAKE, DROP, MAX_CUBE, matchOption, newMatch, isMatch, canDouble, takeDouble, scoreGame, pointsText, scoreText, gameText, gameHeading,
+} from "../../common/match-play.js";
 import { BAR, OFF, CHECKERS, startPosition, step, legalSteps as stepsFor, diceOf, pips, winKind, KIND_POINTS } from "./rules.js";
 import { chooseStep, shouldDouble, shouldTake } from "./ai.js";
 
@@ -39,8 +42,7 @@ const WHITE = 1, BLACK = 2;
 const other = (p) => 3 - p;
 const name = (p) => (p === WHITE ? "White" : "Black");
 
-const PASS = "pass", ROLL = "roll", DOUBLE = "double", TAKE = "take", DROP = "drop";
-const MAX_CUBE = 64;
+const PASS = "pass", ROLL = "roll";
 
 // ---- board ------------------------------------------------------------------
 //
@@ -176,13 +178,6 @@ function legalSteps(s) {
   return s.steps;
 }
 
-const isMatch = (s) => s.target > 1;
-
-// May the player to move double now?
-function canDouble(s) {
-  return isMatch(s) && !s.crawford && (s.owner === 0 || s.owner === s.turn) && s.cube < MAX_CUBE;
-}
-
 function newGamePosition(s) {
   s.pos = { [WHITE]: startPosition(), [BLACK]: startPosition() };
   s.phase = "opening";
@@ -191,21 +186,14 @@ function newGamePosition(s) {
   s.dice = [];
   s.steps = null;
   s.played = [];
-  s.cube = 1;
-  s.owner = 0;
 }
 
 function initialState(board, opts) {
   const s = {
     board,
-    target: opts.match,
-    score: { [WHITE]: 0, [BLACK]: 0 },
-    game: 1,              // the game of the match being played
-    crawford: false,      // this is the Crawford game
-    crawfordDone: false,
+    ...newMatch(opts.match),
     turn: WHITE,
     winner: 0,            // of the match
-    last: null,           // the latest game's result: { winner, points, kind, dropped }
   };
   newGamePosition(s);
   return s;
@@ -230,22 +218,16 @@ function endTurn(s) {
 
 // Score a finished game and start the next, unless the match is over.
 function endGame(s, winner, kind, dropped) {
-  const points = isMatch(s) ? s.cube * KIND_POINTS[kind] : 1;
-  s.score[winner] += points;
-  s.last = { winner, points, kind, dropped, score: { ...s.score } };
-  if (s.score[winner] >= s.target) {
+  if (scoreGame(s, winner, KIND_POINTS[kind], { kind, dropped })) {
     s.winner = winner;
     s.phase = "over";
     s.turn = winner;
     s.dice = [];
     s.steps = null;
-    return s.last;
+  } else {
+    newGamePosition(s);
   }
-  s.crawford = !s.crawfordDone && s.score[winner] === s.target - 1;
-  if (s.crawford) s.crawfordDone = true;
-  s.game++;
-  newGamePosition(s);
-  return s.last;
+  return s.lastGame;
 }
 
 function applyMove(s, move) {
@@ -263,8 +245,7 @@ function applyMove(s, move) {
   }
   if (s.phase === "respond") {
     if (move === DROP) return { game: endGame(s, s.turn, "single", true) };
-    s.cube *= 2;
-    s.owner = other(s.turn);
+    takeDouble(s);
     s.phase = "roll";
     return {};
   }
@@ -385,19 +366,11 @@ function piecesOf(s, style, scheme) {
 }
 
 const diceText = (dice) => dice.join("-");
-const pointsText = (n) => `${n} point${n === 1 ? "" : "s"}`;
-const scoreText = (score) => `${score[WHITE]}–${score[BLACK]}`;
 
 // The mover's point number for a cell, as Backgammon notation writes it.
 function pointName(p, id) {
   const i = indexOf(p, id);
   return i === BAR ? "bar" : i === OFF ? "off" : String(i);
-}
-
-// Log text for the end of a game in a match.
-function gameText(g) {
-  const kind = g.kind === "single" ? "" : ` (${g.kind})`;
-  return `: ${name(g.winner)} wins ${pointsText(g.points)}${kind}, ${scoreText(g.score)}`;
 }
 
 const game = {
@@ -406,11 +379,7 @@ const game = {
   url: import.meta.url,
   players: DEFAULT_SCHEME.players,
   options: {
-    match: {
-      label: "Play",
-      choices: [{ value: 1, label: "Single game" }, { value: 7, label: "7-point match" }],
-      default: 1,
-    },
+    match: matchOption,
   },
   colorSchemes,
   schemesInText: false,
@@ -484,12 +453,12 @@ const game = {
   },
   outcomeLines(s) {
     if (!isMatch(s)) return [];
-    const g = s.last;
+    const g = s.lastGame;
     const how = g.dropped ? "a dropped double" : g.kind === "single" ? "the last game" : `a ${g.kind}`;
     return [`${name(s.winner)} wins the match ${scoreText(s.score)}, the last ${pointsText(g.points)} from ${how}.`];
   },
   moveText(before, move, info) {
-    const end = info.game && isMatch(before) ? gameText(info.game) : "";
+    const end = info.game && isMatch(before) ? gameText(info.game, name) : "";
     switch (before.phase) {
       case "opening": {
         if (before.opening.length === 0) return "";
@@ -514,8 +483,7 @@ const game = {
       case "opening": {
         const start = "the higher die moves first, playing both dice.";
         if (!isMatch(s)) return `Opening roll: ${start}`;
-        const crawford = s.crawford ? " (the Crawford game: no doubling)" : "";
-        return `Game ${s.game}, ${scoreText(s.score)} to ${s.target}${crawford}: ${start}`;
+        return `${gameHeading(s)}: ${start}`;
       }
       case "decide": return `${n}: roll, or double to ${2 * s.cube}.`;
       case "respond": return `${n} doubles to ${2 * s.cube}: ${name(other(s.turn))} takes or drops (losing ${pointsText(s.cube)}).`;

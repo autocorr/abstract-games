@@ -42,6 +42,7 @@ const FILES = [
   "common/log.js",
   "common/mahjong/art.js",
   "common/mancala.js",
+  "common/match-play.js",
   "common/offline.js",
   "common/ordo.js",
   "common/pieces/cburnett/bB.svg",

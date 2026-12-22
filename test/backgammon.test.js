@@ -5,7 +5,8 @@ import { newGame, replay, CHANCE } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 
 import { BAR, OFF, pips, winKind, plays } from "../games/backgammon/rules.js";
-import { evaluate, matchWinChance } from "../games/backgammon/ai.js";
+import { evaluate } from "../games/backgammon/ai.js";
+import { matchWinChance } from "../common/match-play.js";
 import { seededRng } from "../common/rng.js";
 
 const { WHITE, BLACK, cellOf } = internals;
@@ -216,8 +217,8 @@ test("backgammon: AI helpers", () => {
   const me = Int8Array.from([0, 0, 0, 0, 0, 0, 5, 0, 3, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0]);
   const best = plays(me, me, [3, 1]).sort((a, b) => evaluate(b.me, b.opp) - evaluate(a.me, a.opp))[0];
   assert.equal(best.me[5], 2);
-  assert.ok(Math.abs(matchWinChance(3, 3) - 0.5) < 1e-12);
-  assert.ok(matchWinChance(1, 7) > 0.8);
+  assert.ok(Math.abs(matchWinChance(3, 3, 0.2) - 0.5) < 1e-12);
+  assert.ok(matchWinChance(1, 7, 0.2) > 0.8);
   // The AI plays legal moves in a match, cube decisions included.
   const rng = seededRng(5);
   const { state: s } = replay(game, MATCH, []);
