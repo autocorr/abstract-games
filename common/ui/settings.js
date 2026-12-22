@@ -19,7 +19,7 @@ const playerIds = (game) => Object.keys(game.players).map(Number);
 // pieceStyle (a key of game.pieceStyles), decor: "on" | "off" (optional board
 // decor, see optionalDecor; off by default), confirm: "on" | "off" (Confirm
 // moves, see placementAid; off by default), aid: "on" | "off" (marker aid,
-// see markerAid; off by default) }.
+// see markerAid; off unless game.markerAidDefault says "on") }.
 export function loadSettings(game) {
   const stored = readStored(storageKey(game));
   return {
@@ -32,7 +32,7 @@ export function loadSettings(game) {
     labels: stored.labels === "on" || stored.labels === "off" ? stored.labels : game.pieceLabelsDefault || "on",
     decor: stored.decor === "on" ? "on" : "off",
     confirm: stored.confirm === "on" ? "on" : "off",
-    aid: stored.aid === "on" ? "on" : "off",
+    aid: stored.aid === "on" || stored.aid === "off" ? stored.aid : game.markerAidDefault || "off",
     pieceStyle: game.pieceStyles && stored.pieceStyle in game.pieceStyles
       ? stored.pieceStyle
       : Object.keys(game.pieceStyles || {})[0],
