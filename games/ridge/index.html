@@ -30,7 +30,10 @@
     Cells are adjacent if they share an edge.
   </p>
   <p>
-    <b>Capture:</b> Move one of your stones onto an adjacent enemy stone, and remove that stone from the board.
+    <b>Capture:</b> Slide one of your stones in a straight line onto an enemy stone, and remove that stone from the board.
+    Slide through the sides of the cells, not their corners.
+    The enemy stone may be adjacent, or any distance away if every cell between is vacant.
+    As an option, only adjacent stones may be captured.
   </p>
   <p>
     <b>Chains:</b> A <i>chain</i> is a connected path of adjacent stones, of either or both colors, that joins two opposite sides of the board.
@@ -52,10 +55,10 @@
   </p>
   <h3>Bare Chain</h3>
   <p>
-    As an option, play on until only one chain remains, no other stones are connected to it, and none of its stones can leave without breaking it.
-    That chain is the ridge.
-    If you cannot capture, move one of your stones onto an adjacent stone of your own instead, and remove that stone.
+    As an option, if you cannot capture, move one of your stones in the same way onto a stone of your own instead, and remove that stone.
     Pass only if you cannot do that either.
+    The game ends when neither player can move.
+    Only one chain is then left, with no stones to spare, and it is the ridge.
   </p>
 </template>
 

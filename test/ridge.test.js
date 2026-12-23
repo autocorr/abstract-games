@@ -11,8 +11,8 @@ const names = (s, ids) => ids.map((i) => s.board.cells[i].tags.name);
 const moves = (s) => game.legalMoves(s).map((m) => (m === "pass" ? m : names(s, m).join("-"))).sort();
 
 // A 40-cell position with stones on the named cells.
-function position({ black = [], white = [], turn = BLACK, score = "bare", own = "stuck" }) {
-  const s = newGame(game, { size: 4, score, own });
+function position({ black = [], white = [], turn = BLACK, score = "bare", own = "stuck", reach = "adjacent" }) {
+  const s = newGame(game, { size: 4, score, own, reach });
   s.cells.fill(0);
   for (const n of black) s.cells[id(s, n)] = BLACK;
   for (const n of white) s.cells[id(s, n)] = WHITE;
@@ -84,9 +84,9 @@ test("the game ends at a bare chain, and most stones in it win", () => {
 
 test("random games always end at an odd ridge, with no moves left for its stones", () => {
   const rng = seededRng(7);
-  for (const size of [4, 5, 6]) for (const own of ["stuck", "free"]) {
+  for (const size of [4, 5, 6]) for (const own of ["stuck", "free"]) for (const reach of ["slide", "adjacent"]) {
     for (let g = 0; g < 40; g++) {
-      const s = newGame(game, { size, score: "bare", own });
+      const s = newGame(game, { size, score: "bare", own, reach });
       let passes = 0;
       while (!game.outcome(s)) {
         const legal = game.legalMoves(s), move = randomMove(s, rng);
@@ -133,8 +133,8 @@ test("shortest paths that disagree go to the player who captured last", () => {
 
 test("random shortest-path games end with no captures left and an odd shortest ridge", () => {
   const rng = seededRng(11);
-  for (const size of [4, 5, 6]) for (let g = 0; g < 60; g++) {
-    const s = newGame(game, { size, score: "shortest" });
+  for (const size of [4, 5, 6]) for (const reach of ["slide", "adjacent"]) for (let g = 0; g < 40; g++) {
+    const s = newGame(game, { size, score: "shortest", reach });
     let passes = 0;
     while (!game.outcome(s)) {
       const legal = game.legalMoves(s), move = randomMove(s, rng);
@@ -150,4 +150,23 @@ test("random shortest-path games end with no captures left and an odd shortest r
     s.chain.slice(1).forEach((i, k) => assert.ok(s.board.neighbours[i].includes(s.chain[k])));
     assert.ok(s.chain.filter((i) => s.cells[i] === s.winner).length * 2 > s.chain.length);
   }
+});
+
+test("a stone slides over vacant cells to the first stone in line, enemies only", () => {
+  // From i8, down-left: h7, g6 vacant, then f5; up-left: h9.
+  const at = { black: [...BLACKS, "i8"], white: [...WHITES, "f5", "e4"], score: "shortest" };
+  assert.deepEqual(moves(position({ ...at, reach: "slide" })), ["i8-f5"]);
+  assert.deepEqual(moves(position({ ...at, reach: "adjacent" })), ["pass"]);
+  assert.deepEqual(moves(position({ ...at, black: [...at.black, "g6"], reach: "slide" })), ["g6-f5"]);   // g6 blocks i8
+  const s = position({ ...at, reach: "slide" });
+  game.applyMove(s, [id(s, "i8"), id(s, "f5")]);
+  assert.equal(s.cells[id(s, "i8")], 0);
+  assert.equal(s.cells[id(s, "f5")], BLACK);
+});
+
+test("bare chain with slides: a stone elsewhere may still take a ridge stone", () => {
+  const slide = position({ black: BLACKS, white: [...WHITES, "e8"], reach: "slide", turn: WHITE });
+  assert.deepEqual(moves(slide), ["e8-b5"]);
+  game.applyMove(slide, [id(slide, "e8"), id(slide, "b5")]);
+  assert.deepEqual(game.outcome(slide), { winner: WHITE });
 });

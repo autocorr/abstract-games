@@ -11,6 +11,9 @@
 // removed. Some chain (of stones of either color) must still join top to
 // bottom or left to right. If you cannot capture, you pass.
 //
+// Option reach "slide" (the default) lets the stone cross any number of vacant
+// cells in a straight line to the stone it takes; "adjacent" does not.
+//
 // The game ends when neither player can capture. The ridge is then a shortest
 // chain joining two opposite sides, and most stones in it wins.
 //
@@ -27,7 +30,8 @@
 // for good, so a player who cannot capture moves onto a stone of their own
 // (own "free": any time), and passes only if they cannot do that either.
 // Until the ridge is bare, some spare stone always has a neighbour to move
-// onto.
+// onto. Sliding stones can reach a bare ridge from elsewhere and recolor it,
+// so with them the game goes on until neither player can move.
 
 import { makeBoard, gridName } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -63,6 +67,15 @@ function ridgeBoard(n) {
   const on = (side) => board.cells.filter((c) => c.tags.edges.includes(side)).map((c) => c.id);
   const mask = (side) => Uint8Array.from(board.cells, (c) => (c.tags.edges.includes(side) ? 1 : 0));
   board.spans = [[on("N"), mask("S")], [on("W"), mask("E")]];
+  // Per cell, the straight lines of cells out from it, nearest first; and the
+  // same cut to the first cell, for stones that only step.
+  const at = new Map(board.cells.map((c) => [`${c.x},${c.y}`, c.id]));
+  board.lineCells = board.cells.map((c) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([dx, dy]) => {
+    const line = [];
+    for (let k = 1, id; (id = at.get(`${c.x + k * dx},${c.y + k * dy}`)) !== undefined; k++) line.push(id);
+    return line;
+  }).filter((line) => line.length));
+  board.stepCells = board.lineCells.map((lines) => lines.map((line) => line.slice(0, 1)));
   return board;
 }
 
@@ -147,11 +160,19 @@ function scoreShortest(s, last) {
   s.chain = routes[s.winner];
 }
 
-// Whether player p can capture.
-function canCapture(s, p) {
-  const foe = other(p);
+// The stones a stone on `id` can reach: the first one along each line.
+function reached(s, id) {
+  const out = [];
+  for (const line of (s.slide ? s.board.lineCells : s.board.stepCells)[id]) {
+    for (const n of line) if (s.cells[n]) { out.push(n); break; }
+  }
+  return out;
+}
+
+// Whether player p can capture; with `friends`, or move onto their own stone.
+function canCapture(s, p, friends = false) {
   for (let id = 0; id < s.cells.length; id++) {
-    if (s.cells[id] === p && s.board.neighbours[id].some((n) => s.cells[n] === foe) && canLeave(s, id)) return true;
+    if (s.cells[id] === p && reached(s, id).some((n) => friends || s.cells[n] !== p) && canLeave(s, id)) return true;
   }
   return false;
 }
@@ -161,7 +182,7 @@ function movesOnto(s, target) {
   const out = [];
   for (let id = 0; id < s.cells.length; id++) {
     if (s.cells[id] !== s.turn) continue;
-    const onto = s.board.neighbours[id].filter((n) => s.cells[n] === target);
+    const onto = reached(s, id).filter((n) => s.cells[n] === target);
     if (onto.length && canLeave(s, id)) for (const n of onto) out.push([id, n]);
   }
   return out;
@@ -185,7 +206,7 @@ function play(s, move) {
     if (s.chain.includes(from)) s.chain = findChain(s.board, s.cells, -1);
     if (s.own === "never") {
       if (!canCapture(s, other(s.turn)) && !canCapture(s, s.turn)) scoreShortest(s, s.turn);
-    } else if (isRidge(s)) {
+    } else if (s.slide ? !canCapture(s, BLACK, true) && !canCapture(s, WHITE, true) : isRidge(s)) {
       s.winner = holdsMost(s, s.chain, BLACK) ? BLACK : WHITE;
     }
   }
@@ -196,12 +217,12 @@ function play(s, move) {
 // A random move, as uniform as one of generateMoves but without testing every
 // stone: draw a move, and drop it if its stone cannot leave.
 function randomMove(s, rng) {
-  const { cells, turn, board } = s;
+  const { cells, turn } = s;
   const captures = [], friendly = [];
   for (let id = 0; id < cells.length; id++) {
     if (cells[id] !== turn) continue;
-    for (const n of board.neighbours[id]) {
-      if (!cells[n] || (cells[n] === turn && s.own === "never")) continue;
+    for (const n of reached(s, id)) {
+      if (cells[n] === turn && s.own === "never") continue;
       (cells[n] === turn && s.own !== "free" ? friendly : captures).push([id, n]);
     }
   }
@@ -230,6 +251,11 @@ const game = {
       choices: [4, 5, 6].map((n) => ({ value: n, label: `${2 * n * (n + 1)} cells` })),
       default: 5,
     },
+    reach: {
+      label: "Captures",
+      choices: [{ value: "slide", label: "Slide" }, { value: "adjacent", label: "Adjacent only" }],
+      default: "slide",
+    },
     score: {
       label: "Ridge",
       choices: [{ value: "shortest", label: "Shortest path" }, { value: "bare", label: "Bare chain" }],
@@ -255,6 +281,7 @@ const game = {
     const s = {
       board,
       own: opts.score === "bare" ? opts.own : "never",   // when you may move onto your own stones
+      slide: opts.reach === "slide",
       cells: Uint8Array.from(board.cells, (c) => (c.tags.dark ? BLACK : WHITE)),
       turn: BLACK,
       chain: null,     // a chain joining two sides; the ridge once the game is over
