@@ -836,6 +836,12 @@ mover's bag, then on white a d10 for the piece put in hand). So is Grounded Ches
 pieces whose dark-side count `allow` keeps above zero and `afterMove` checks,
 with color schemes that recolor the Cburnett pieces and name the players).
 
+Paco Ŝako captures nothing and holds two pieces on a square, so it has its
+own rules (`games/paco-sako/rules.js`) and takes only the board colors and
+piece images from here. Each link of a chain is a ply (`forcedCell` selects
+the released piece), and its AI (`ai.js`, through `aiMove`) is an alpha-beta
+search over whole turns, listing the distinct positions a turn can end in.
+
 ## Testing
 
 `npm test` runs `node --test test/*.test.js`. Because games are plain

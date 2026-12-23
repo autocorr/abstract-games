@@ -819,6 +819,16 @@ export const games = [
     path: "games/magnetic-chess/",
     module: "games/magnetic-chess/game.js",
   },
+  {
+    id: "paco-sako",
+    other: true,
+    title: "Paco Ŝako",
+    by: "Felix Albers",
+    board: "Chessboard",
+    blurb: "Chess in which pieces unite instead of capturing. Either player may move a union, or move a piece into it to release their own piece, which moves on at once and may release another. You win by uniting with the enemy King.",
+    path: "games/paco-sako/",
+    module: "games/paco-sako/game.js",
+  },
 
   // Solitaire and puzzle games: one-player games with their own page code.
   {
