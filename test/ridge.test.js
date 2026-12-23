@@ -11,8 +11,8 @@ const names = (s, ids) => ids.map((i) => s.board.cells[i].tags.name);
 const moves = (s) => game.legalMoves(s).map((m) => (m === "pass" ? m : names(s, m).join("-"))).sort();
 
 // A 40-cell position with stones on the named cells.
-function position({ black = [], white = [], turn = BLACK, score = "bare", own = "stuck", reach = "adjacent" }) {
-  const s = newGame(game, { size: 4, score, own, reach });
+function position({ black = [], white = [], turn = BLACK, score = "bare", own = "stuck", reach = "adjacent", cutoff = "stay" }) {
+  const s = newGame(game, { size: 4, score, own, reach, cutoff });
   s.cells.fill(0);
   for (const n of black) s.cells[id(s, n)] = BLACK;
   for (const n of white) s.cells[id(s, n)] = WHITE;
@@ -169,4 +169,47 @@ test("bare chain with slides: a stone elsewhere may still take a ridge stone", (
   assert.deepEqual(moves(slide), ["e8-b5"]);
   game.applyMove(slide, [id(slide, "e8"), id(slide, "b5")]);
   assert.deepEqual(game.outcome(slide), { winner: WHITE });
+});
+
+test("cut-off stones of both colors come off, and stones attached to a chain stay", () => {
+  // d5 captures away from c4: f5, e4 and g4, joined only through d5, are cut off.
+  const at = { black: [...BLACKS, "d5", "f5"], white: [...WHITES, "c4", "e4", "g4"], score: "shortest" };
+  for (const cutoff of ["stay", "remove"]) {
+    const s = position({ ...at, cutoff });
+    const move = [id(s, "d5"), id(s, "c4")];
+    const before = game.clone(s), info = game.applyMove(s, move);
+    const left = ["e4", "f5", "g4"].map((n) => s.cells[id(s, n)]);
+    assert.deepEqual(left, cutoff === "stay" ? [WHITE, BLACK, WHITE] : [0, 0, 0]);
+    assert.equal(s.cells[id(s, "c4")], BLACK);
+    assert.equal(game.moveText(before, move, info), cutoff === "stay" ? null : "d5–c4 (−3)");
+  }
+});
+
+test("removing cut-off stones: every stone is always joined to a chain, and games end", () => {
+  const rng = seededRng(5);
+  for (const size of [4, 5, 6]) for (const score of ["shortest", "bare"]) for (let g = 0; g < 30; g++) {
+    const s = newGame(game, { size, reach: "adjacent", cutoff: "remove", score });
+    while (!game.outcome(s)) {
+      const legal = game.legalMoves(s), move = randomMove(s, rng);
+      assert.ok(legal.some((m) => String(m) === String(move)));
+      game.applyMove(s, move);
+      const seen = new Set();
+      for (let i = 0; i < s.cells.length; i++) {
+        if (!s.cells[i] || seen.has(i)) continue;
+        const group = [i], edges = new Set();
+        seen.add(i);
+        for (const j of group) {
+          s.board.cells[j].tags.edges.forEach((e) => edges.add(e));
+          for (const n of s.board.neighbours[j]) if (s.cells[n] && !seen.has(n)) { seen.add(n); group.push(n); }
+        }
+        assert.ok((edges.has("N") && edges.has("S")) || (edges.has("W") && edges.has("E")));
+      }
+    }
+    assert.equal(s.chain.length % 2, 1);
+    if (score === "bare") assert.equal(s.cells.filter((v) => v).length, s.chain.length);
+  }
+});
+
+test("the cut-off option means nothing with slides", () => {
+  assert.equal(newGame(game, { size: 4, reach: "slide", cutoff: "remove" }).clear, false);
 });

@@ -14,6 +14,10 @@
 // Option reach "slide" (the default) lets the stone cross any number of vacant
 // cells in a straight line to the stone it takes; "adjacent" does not.
 //
+// With adjacent captures, option cutoff "remove" clears stones of either color
+// at the end of each turn once their group joins no two opposite sides.
+// Captures there could never touch the ridge, only use up turns.
+//
 // The game ends when neither player can capture. The ridge is then a shortest
 // chain joining two opposite sides, and most stones in it wins.
 //
@@ -33,7 +37,7 @@
 // onto. Sliding stones can reach a bare ridge from elsewhere and recolor it,
 // so with them the game goes on until neither player can move.
 
-import { makeBoard, gridName } from "../../common/board/graph.js";
+import { makeBoard, gridName, components } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { randInt } from "../../common/rng.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
@@ -42,6 +46,7 @@ const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const other = (p) => 3 - p;
 
+const CUT_COLOR = "rgba(210, 69, 59, 0.5)";   // cells just cleared of cut-off stones
 const RIDGE_COLOR = "#e0702a";   // the ridge's cells, and dots on stones that cannot leave
 
 function ridgeBoard(n) {
@@ -196,14 +201,28 @@ function generateMoves(s) {
   return all.length ? all : ["pass"];
 }
 
+// Take off the stones of every group that joins no two opposite sides;
+// returns their cells.
+function removeCutOff(s) {
+  const out = [];
+  for (const group of components(s.board, (id) => s.cells[id] !== 0)) {
+    const joins = s.board.spans.some(([starts, goal]) => group.some((id) => goal[id]) && starts.some((id) => group.includes(id)));
+    if (!joins) out.push(...group);
+  }
+  for (const id of out) s.cells[id] = 0;
+  return out;
+}
+
 function play(s, move) {
   s.moves = null;
   s.last = move;
+  s.removed = [];
   if (move !== "pass") {
     const [from, to] = move;
     s.cells[to] = s.turn;
     s.cells[from] = 0;
     if (s.chain.includes(from)) s.chain = findChain(s.board, s.cells, -1);
+    if (s.clear) s.removed = removeCutOff(s);
     if (s.own === "never") {
       if (!canCapture(s, other(s.turn)) && !canCapture(s, s.turn)) scoreShortest(s, s.turn);
     } else if (s.slide ? !canCapture(s, BLACK, true) && !canCapture(s, WHITE, true) : isRidge(s)) {
@@ -211,7 +230,7 @@ function play(s, move) {
     }
   }
   s.turn = other(s.turn);
-  return {};
+  return { removed: s.removed };
 }
 
 // A random move, as uniform as one of generateMoves but without testing every
@@ -256,6 +275,12 @@ const game = {
       choices: [{ value: "slide", label: "Slide" }, { value: "adjacent", label: "Adjacent only" }],
       default: "slide",
     },
+    cutoff: {
+      label: "Cut-off stones",
+      choices: [{ value: "stay", label: "Stay" }, { value: "remove", label: "Remove" }],
+      default: "stay",
+      inactive: (opts) => opts.reach !== "adjacent",
+    },
     score: {
       label: "Ridge",
       choices: [{ value: "shortest", label: "Shortest path" }, { value: "bare", label: "Bare chain" }],
@@ -282,11 +307,13 @@ const game = {
       board,
       own: opts.score === "bare" ? opts.own : "never",   // when you may move onto your own stones
       slide: opts.reach === "slide",
+      clear: opts.reach === "adjacent" && opts.cutoff === "remove",
       cells: Uint8Array.from(board.cells, (c) => (c.tags.dark ? BLACK : WHITE)),
       turn: BLACK,
       chain: null,     // a chain joining two sides; the ridge once the game is over
       moves: null,     // cached legal moves
       last: null,      // the last move
+      removed: [],     // cells of the cut-off stones it cleared
       winner: null,
       split: false,    // shortest chains disagreed, so the last capture decided
     };
@@ -327,11 +354,19 @@ const game = {
     return `${name} to move.`;
   },
 
+  // "e4–f5", then the number of cut-off stones cleared: "e4–f5 (−3)".
+  moveText(s, move, info) {
+    if (move === "pass" || !info || !info.removed.length) return null;
+    return `${move.map((id) => s.board.cells[id].tags.name).join("–")} (−${info.removed.length})`;
+  },
+
   markers(s) {
     const out = [];
     if (s.winner !== null) for (const id of s.chain) out.push({ id, kind: "tint", color: RIDGE_COLOR });
     if (Array.isArray(s.last)) {
-      out.push({ id: s.last[0], kind: "tint" }, { id: s.last[1], kind: "ring" });
+      out.push({ id: s.last[0], kind: "tint" });
+      if (s.cells[s.last[1]]) out.push({ id: s.last[1], kind: "ring" });
+      for (const id of s.removed) out.push({ id, kind: "tint", color: CUT_COLOR });
     }
     return out;
   },
