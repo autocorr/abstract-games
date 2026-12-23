@@ -356,6 +356,7 @@ export default {
                                     //   as the hand panels show counts;
                                     //   rotate: degrees to turn an image (180: upside down);
                                     //   opacity: 0-1 to fade an image (default opaque);
+                                    //   halo: a colour to outline an image in, e.g. a piece in hand;
                                     //   imageSize: [width, height] of an image in cells
                                     //   (default [1, 1]), e.g. a tall stack in a tall cell;
                                     //   size: disc diameter as a fraction of a cell (default 0.84);
