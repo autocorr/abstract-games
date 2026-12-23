@@ -15,7 +15,7 @@
 <template id="rules">
   <p>
     In <i>Ridge</i> by Brian Svoboda, the board begins full and every move removes a stone.
-    What remains at the end is a single chain across the board, and you win if most of it is yours.
+    At the end, the shortest chain across the board is the ridge, and you win if most of it is yours.
   </p>
   <h3>To Start</h3>
   <p>
@@ -37,19 +37,25 @@
     <b>After every move, at least one chain must remain</b>, either from top to bottom or from left to right.
   </p>
   <p>
-    <b>No captures:</b> If you cannot capture, move one of your stones onto an adjacent stone of your own instead, and remove that stone.
-    If you cannot do that either, you must pass.
-    As an option, you may move onto your own stones on any turn.
-  </p>
-  <p>
-    The game ends when only one chain remains, no other stones are connected to it, and none of its stones can leave without breaking it.
-    This chain is the <i>ridge</i>.
+    <b>Pass:</b> If you cannot capture, you must pass.
+    The game ends when neither player can capture.
   </p>
   <h3>Winning</h3>
   <p>
+    The <i>ridge</i> is the shortest chain on the board, counted in stones.
     You win if you have more stones in the ridge than your opponent.
     Stones elsewhere on the board do not count.
-    The ridge always has an odd number of stones, so there are no draws.
+  </p>
+  <p>
+    The ridge always has an odd number of stones.
+    If two chains tie for shortest and favor different players, the player who captured last wins.
+  </p>
+  <h3>Bare Chain</h3>
+  <p>
+    As an option, play on until only one chain remains, no other stones are connected to it, and none of its stones can leave without breaking it.
+    That chain is the ridge.
+    If you cannot capture, move one of your stones onto an adjacent stone of your own instead, and remove that stone.
+    Pass only if you cannot do that either.
   </p>
 </template>
 

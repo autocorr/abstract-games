@@ -7,23 +7,27 @@
 // which here means rows of one color: black for even y, white for odd. Both
 // colors have n (n + 1) stones, and a quarter turn swaps them.
 //
-// A move takes one of your stones onto an adjacent stone, which is removed.
-// Some chain (of stones of either color) must still join top to bottom or
-// left to right. You must take an enemy stone if you can; if not, you move
-// onto a stone of your own (option "own": "free" lets you do so any time);
-// if you cannot do that either, you pass. Every move removes a stone.
+// A move takes one of your stones onto an adjacent enemy stone, which is
+// removed. Some chain (of stones of either color) must still join top to
+// bottom or left to right. If you cannot capture, you pass.
 //
-// The game ends when the one chain left joining two sides is a bare path, with
-// no stone to spare. Most stones in that path, the ridge, wins.
+// The game ends when neither player can capture. The ridge is then a shortest
+// chain joining two opposite sides, and most stones in it wins.
 //
-// Why it always gets there: until then, some stone is not needed and has a
-// neighbour, either a spare stone of the path or one attached to it. That
-// stone can move, onto an enemy or a friend. (With captures alone, a clump of
-// one color can stay attached for good.)
+// Why there are no ties: a step always changes y by one and x by one, and a
+// chain runs from y = 0 to y = 2n, or x = 1 to x = 2n + 1, so a shortest one
+// has an odd number of stones. Shortest chains in the same direction hold the
+// same stones of each color where they differ: a stone not needed at the end
+// has only friends beside it, or a capture would still be possible. Two of
+// equal length in different directions (or apart, one all black and one all
+// white) can disagree, very rarely; then whoever captured last wins.
 //
-// Why there are no ties: a step always changes y by one and x by one. A bare
-// path is a shortest one, so it goes from y = 0 to y = 2n, or x = 1 to
-// x = 2n + 1, in an even number of steps: an odd number of stones.
+// Option score "bare" plays on instead until the ridge is all that is left of
+// its group, with no stone to spare. A clump of one color could stay attached
+// for good, so a player who cannot capture moves onto a stone of their own
+// (own "free": any time), and passes only if they cannot do that either.
+// Until the ridge is bare, some spare stone always has a neighbour to move
+// onto.
 
 import { makeBoard, gridName } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -99,6 +103,59 @@ function isRidge(s) {
   return !s.chain.some((id) => canLeave(s, id));
 }
 
+// A shortest chain joining two opposite sides, in either direction, with as
+// many of player p's stones as such a chain can have.
+function bestRoute(s, p) {
+  const { board, cells } = s;
+  let best = null, bestCount = 0;
+  for (const [starts, goal] of board.spans) {
+    const length = new Int16Array(board.size), count = new Int16Array(board.size);
+    const from = new Int16Array(board.size).fill(-1);
+    const queue = starts.filter((id) => cells[id]);
+    for (const id of queue) { length[id] = 1; count[id] = cells[id] === p ? 1 : 0; }
+    let end = -1;
+    for (let i = 0; i < queue.length; i++) {   // in order of length
+      const id = queue[i];
+      if (goal[id] && (end < 0 || (length[id] === length[end] && count[id] > count[end]))) end = id;
+      for (const n of board.neighbours[id]) {
+        if (!cells[n] || (length[n] && length[n] !== length[id] + 1)) continue;
+        const c = count[id] + (cells[n] === p ? 1 : 0);
+        if (!length[n]) queue.push(n);
+        else if (c <= count[n]) continue;
+        length[n] = length[id] + 1;
+        count[n] = c;
+        from[n] = id;
+      }
+    }
+    if (end < 0 || (best && (length[end] > best.length || (length[end] === best.length && count[end] <= bestCount)))) continue;
+    best = [];
+    bestCount = count[end];
+    for (let at = end; at >= 0; at = from[at]) best.push(at);
+  }
+  return best;
+}
+
+const holdsMost = (s, ids, p) => countOf(s, ids, p) * 2 > ids.length;
+
+// Shortest-path scoring, once neither player can capture: the ridge and the
+// winner. `last` captured last, which decides if shortest chains disagree.
+function scoreShortest(s, last) {
+  const routes = { [BLACK]: bestRoute(s, BLACK), [WHITE]: bestRoute(s, WHITE) };
+  const black = holdsMost(s, routes[BLACK], BLACK), white = holdsMost(s, routes[WHITE], WHITE);
+  s.split = black && white;
+  s.winner = s.split ? last : black ? BLACK : WHITE;
+  s.chain = routes[s.winner];
+}
+
+// Whether player p can capture.
+function canCapture(s, p) {
+  const foe = other(p);
+  for (let id = 0; id < s.cells.length; id++) {
+    if (s.cells[id] === p && s.board.neighbours[id].some((n) => s.cells[n] === foe) && canLeave(s, id)) return true;
+  }
+  return false;
+}
+
 // Moves of the player to move onto stones of `target`.
 function movesOnto(s, target) {
   const out = [];
@@ -112,6 +169,7 @@ function movesOnto(s, target) {
 
 function generateMoves(s) {
   const captures = movesOnto(s, other(s.turn));
+  if (s.own === "never") return captures.length ? captures : ["pass"];
   if (captures.length && s.own !== "free") return captures;
   const all = captures.concat(movesOnto(s, s.turn));
   return all.length ? all : ["pass"];
@@ -125,9 +183,10 @@ function play(s, move) {
     s.cells[to] = s.turn;
     s.cells[from] = 0;
     if (s.chain.includes(from)) s.chain = findChain(s.board, s.cells, -1);
-    if (isRidge(s)) {
-      const black = s.chain.filter((id) => s.cells[id] === BLACK).length;
-      s.winner = black > s.chain.length / 2 ? BLACK : WHITE;
+    if (s.own === "never") {
+      if (!canCapture(s, other(s.turn)) && !canCapture(s, s.turn)) scoreShortest(s, s.turn);
+    } else if (isRidge(s)) {
+      s.winner = holdsMost(s, s.chain, BLACK) ? BLACK : WHITE;
     }
   }
   s.turn = other(s.turn);
@@ -142,7 +201,8 @@ function randomMove(s, rng) {
   for (let id = 0; id < cells.length; id++) {
     if (cells[id] !== turn) continue;
     for (const n of board.neighbours[id]) {
-      if (cells[n]) (cells[n] === turn && s.own !== "free" ? friendly : captures).push([id, n]);
+      if (!cells[n] || (cells[n] === turn && s.own === "never")) continue;
+      (cells[n] === turn && s.own !== "free" ? friendly : captures).push([id, n]);
     }
   }
   for (const list of [captures, friendly]) {
@@ -170,10 +230,16 @@ const game = {
       choices: [4, 5, 6].map((n) => ({ value: n, label: `${2 * n * (n + 1)} cells` })),
       default: 5,
     },
+    score: {
+      label: "Ridge",
+      choices: [{ value: "shortest", label: "Shortest path" }, { value: "bare", label: "Bare chain" }],
+      default: "shortest",
+    },
     own: {
       label: "Move onto own stones",
       choices: [{ value: "stuck", label: "If you cannot capture" }, { value: "free", label: "Any time" }],
       default: "stuck",
+      inactive: (opts) => opts.score !== "bare",
     },
   },
   colorSchemes: {
@@ -188,13 +254,14 @@ const game = {
   initialState(board, opts) {
     const s = {
       board,
-      own: opts.own,
+      own: opts.score === "bare" ? opts.own : "never",   // when you may move onto your own stones
       cells: Uint8Array.from(board.cells, (c) => (c.tags.dark ? BLACK : WHITE)),
       turn: BLACK,
       chain: null,     // a chain joining two sides; the ridge once the game is over
       moves: null,     // cached legal moves
       last: null,      // the last move
       winner: null,
+      split: false,    // shortest chains disagreed, so the last capture decided
     };
     s.chain = findChain(board, s.cells, -1);
     return s;
@@ -228,7 +295,7 @@ const game = {
 
   turnHint(s) {
     const name = PLAYERS[s.turn].name, [move] = game.legalMoves(s);
-    if (move === "pass") return `${name} cannot move and must pass.`;
+    if (move === "pass") return `${name} cannot ${s.own === "never" ? "capture" : "move"} and must pass.`;
     if (s.own !== "free" && s.cells[move[1]] === s.turn) return `${name} cannot capture: move onto a stone of your own.`;
     return `${name} to move.`;
   },
@@ -257,11 +324,13 @@ const game = {
   outcomeLines(s) {
     if (s.winner === null) return [];
     const mine = countOf(s, s.chain, s.winner);
-    return [`${PLAYERS[s.winner].name} holds ${mine} of the ridge's ${s.chain.length} stones.`];
+    const lines = [`${PLAYERS[s.winner].name} holds ${mine} of the ridge's ${s.chain.length} stones.`];
+    if (s.split) lines.push(`Another shortest path favors ${PLAYERS[other(s.winner)].name}, but ${PLAYERS[s.winner].name} captured last.`);
+    return lines;
   },
 };
 
 export default game;
 
 // For tests.
-export const internals = { BLACK, WHITE, findChain, neededStones, isRidge, randomMove };
+export const internals = { BLACK, WHITE, findChain, neededStones, isRidge, randomMove, bestRoute, canCapture };

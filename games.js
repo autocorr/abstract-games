@@ -260,7 +260,7 @@ export const games = [
     id: "ridge",
     title: "Ridge",
     board: "Diagonal square grid",
-    blurb: "The board begins full, and each move captures an adjacent stone while keeping two opposite sides connected. When a single chain remains, you win if you have more stones in it.",
+    blurb: "The board begins full, and each move captures an adjacent stone while keeping two opposite sides connected. When no captures remain, you win if you have more stones in the shortest path between opposite sides.",
     path: "games/ridge/",
     module: "games/ridge/game.js",
   },

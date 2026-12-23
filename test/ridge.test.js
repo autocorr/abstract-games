@@ -4,15 +4,15 @@ import game, { internals } from "../games/ridge/game.js";
 import { newGame } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
 
-const { BLACK, WHITE, findChain, neededStones, randomMove } = internals;
+const { BLACK, WHITE, findChain, neededStones, randomMove, bestRoute, canCapture } = internals;
 
 const id = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const names = (s, ids) => ids.map((i) => s.board.cells[i].tags.name);
 const moves = (s) => game.legalMoves(s).map((m) => (m === "pass" ? m : names(s, m).join("-"))).sort();
 
 // A 40-cell position with stones on the named cells.
-function position({ black = [], white = [], turn = BLACK, own = "stuck" }) {
-  const s = newGame(game, { size: 4, own });
+function position({ black = [], white = [], turn = BLACK, score = "bare", own = "stuck" }) {
+  const s = newGame(game, { size: 4, score, own });
   s.cells.fill(0);
   for (const n of black) s.cells[id(s, n)] = BLACK;
   for (const n of white) s.cells[id(s, n)] = WHITE;
@@ -86,7 +86,7 @@ test("random games always end at an odd ridge, with no moves left for its stones
   const rng = seededRng(7);
   for (const size of [4, 5, 6]) for (const own of ["stuck", "free"]) {
     for (let g = 0; g < 40; g++) {
-      const s = newGame(game, { size, own });
+      const s = newGame(game, { size, score: "bare", own });
       let passes = 0;
       while (!game.outcome(s)) {
         const legal = game.legalMoves(s), move = randomMove(s, rng);
@@ -100,5 +100,54 @@ test("random games always end at an odd ridge, with no moves left for its stones
       const black = s.chain.filter((i) => s.cells[i] === BLACK).length;
       assert.equal(s.winner, black * 2 > s.chain.length ? BLACK : WHITE);
     }
+  }
+});
+
+test("shortest path: captures only, and the game ends when neither side can capture", () => {
+  // White carries the chain through c8 and d9; e8 is spare, but white among white.
+  const spare = { black: BLACKS.filter((n) => n !== "b9"), white: [...WHITES, "c8", "d9", "e8", "h3"], score: "shortest" };
+  const s = position({ ...spare, black: [...spare.black, "i4"], turn: WHITE });
+  s.cells[id(s, "a8")] = 0;
+  s.chain = findChain(s.board, s.cells, -1);
+  assert.deepEqual(moves(s), ["h3-i4"]);
+  s.turn = BLACK;
+  s.moves = null;
+  assert.deepEqual(moves(s), ["i4-h3"]);
+  game.applyMove(s, [id(s, "i4"), id(s, "h3")]);
+  assert.deepEqual(game.outcome(s), { winner: WHITE });   // d9 c8 a6 a4 a2 against b7 b5 b3 b1
+  assert.equal(s.chain.length, 9);
+  assert.ok(!s.chain.includes(id(s, "e8")));
+});
+
+test("shortest paths that disagree go to the player who captured last", () => {
+  // A black column and a white one, apart, and a last capture between i4 and h3.
+  const at = { black: ["b9", "a8", "b7", "a6", "b5", "a4", "b3", "a2", "b1", "h3"], white: ["f9", "e8", "f7", "e6", "f5", "e4", "f3", "e2", "f1", "i4"] };
+  for (const turn of [BLACK, WHITE]) {
+    const s = position({ ...at, score: "shortest", turn });
+    game.applyMove(s, turn === BLACK ? [id(s, "h3"), id(s, "i4")] : [id(s, "i4"), id(s, "h3")]);
+    assert.deepEqual(game.outcome(s), { winner: turn });
+    assert.equal(game.outcomeLines(s).length, 2);
+    assert.ok(s.chain.every((i) => s.cells[i] === turn));
+  }
+});
+
+test("random shortest-path games end with no captures left and an odd shortest ridge", () => {
+  const rng = seededRng(11);
+  for (const size of [4, 5, 6]) for (let g = 0; g < 60; g++) {
+    const s = newGame(game, { size, score: "shortest" });
+    let passes = 0;
+    while (!game.outcome(s)) {
+      const legal = game.legalMoves(s), move = randomMove(s, rng);
+      assert.ok(legal.some((m) => String(m) === String(move)));
+      if (move !== "pass") assert.notEqual(s.cells[move[1]], s.turn);
+      passes = move === "pass" ? passes + 1 : 0;
+      assert.ok(passes < 2);
+      game.applyMove(s, move);
+    }
+    assert.ok(!canCapture(s, BLACK) && !canCapture(s, WHITE));
+    assert.equal(s.chain.length % 2, 1);
+    for (const p of [BLACK, WHITE]) assert.equal(bestRoute(s, p).length, s.chain.length);
+    s.chain.slice(1).forEach((i, k) => assert.ok(s.board.neighbours[i].includes(s.chain[k])));
+    assert.ok(s.chain.filter((i) => s.cells[i] === s.winner).length * 2 > s.chain.length);
   }
 });
