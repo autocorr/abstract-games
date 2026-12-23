@@ -319,6 +319,8 @@ const FILES = [
   "games/super-halma/index.html",
   "games/swap-chess/game.js",
   "games/swap-chess/index.html",
+  "games/tablero/game.js",
+  "games/tablero/index.html",
   "games/tak/game.js",
   "games/tak/index.html",
   "games/trike/game.js",
