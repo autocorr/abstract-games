@@ -209,6 +209,8 @@ const FILES = [
   "games/hawalis/index.html",
   "games/hemisphere/game.js",
   "games/hemisphere/index.html",
+  "games/hens-and-chicks/game.js",
+  "games/hens-and-chicks/index.html",
   "games/hex/game.js",
   "games/hex/index.html",
   "games/hex/playout.js",

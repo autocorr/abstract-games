@@ -689,6 +689,16 @@ export const games = [
     module: "games/lelac/game.js",
   },
   {
+    id: "hens-and-chicks",
+    other: true,
+    title: "Hens and Chicks",
+    by: "James Ernest",
+    board: "Chessboard",
+    blurb: "Hens step or jump forward and capture what they jump, while chicks slide diagonally forward and capture by stopping beside a piece. You win by reaching your opponent's first row or capturing all of their hens.",
+    path: "games/hens-and-chicks/",
+    module: "games/hens-and-chicks/game.js",
+  },
+  {
     id: "epaminondas",
     other: true,
     title: "Epaminondas",
