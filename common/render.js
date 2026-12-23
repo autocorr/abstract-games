@@ -429,12 +429,15 @@ export function createRenderer(svg) {
         // p.rotate turns the image on the board (e.g. 180 for an upside-down
         // piece); it stays at that angle under the display rotation.
         // p.imageSize: [width, height] in cells, for an image of another
-        // shape (default [1, 1]).
+        // shape (default [1, 1]); p.offset: [dx, dy], the image's centre from
+        // the cell's, in cells (on screen, whatever the display rotation).
         const [iw, ih] = (p.imageSize || [1, 1]).map((k) => k * u);
+        const [ox, oy] = p.offset ? rotatePoint([p.offset[0] * u, p.offset[1] * u], -rotation) : [0, 0];
+        const x = c.x + ox, y = c.y + oy;
         const turn = (p.rotate || 0) - rotation;
         layers.images.appendChild(svgEl("image", {
-          href: p.image, x: c.x - iw / 2, y: c.y - ih / 2, width: iw, height: ih,
-          ...(turn ? { transform: `rotate(${turn} ${c.x} ${c.y})` } : {}),
+          href: p.image, x: x - iw / 2, y: y - ih / 2, width: iw, height: ih,
+          ...(turn ? { transform: `rotate(${turn} ${x} ${y})` } : {}),
           ...(p.opacity != null ? { opacity: p.opacity } : {}),
         }));
         // A label goes in the cell's bottom-right corner (on screen), in the
