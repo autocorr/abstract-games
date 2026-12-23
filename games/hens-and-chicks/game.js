@@ -21,8 +21,9 @@
 // if the square between is empty, and by jumping if it is not.
 //
 // You win by reaching the opponent's first rank or capturing all their hens.
-// The rules sheet does not say what happens to a player who cannot move;
-// here that player loses. As every move goes forward, a game always ends.
+// Neither the rules sheet nor Abstract Play's version says what happens to a
+// player who cannot move; here that player loses. As every move goes forward,
+// a game always ends.
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
@@ -35,14 +36,15 @@ const N = 8;
 
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 
-// Chicks are discs and hens tall triangles, both sides' pointing up, drawn a
-// full cell wide on a 45-unit square as the Cburnett pieces are.
+// Chicks are discs and hens triangles, both sides' pointing up, drawn a full
+// cell wide on a 45-unit square as the Cburnett pieces are. The triangle is
+// Roost's, raised so that it looks centred in the cell.
 function pieceImage(player, shape) {
   return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<g fill="${PLAYERS[player].fill}" stroke="#000" stroke-width="1.5" stroke-linejoin="round">${shape}</g></svg>`);
 }
 const CHICK_SHAPE = `<circle cx="22.5" cy="22.5" r="13.5"/>`;
-const HEN_SHAPE = `<polygon points="22.5,4.5 34.5,39.5 10.5,39.5"/>`;
+const HEN_SHAPE = `<polygon points="22.5,7.3 37.5,33.3 7.5,33.3"/>`;
 const IMAGES = {
   [WHITE]: pieceImage(WHITE, CHICK_SHAPE), [WHITE | HEN]: pieceImage(WHITE, HEN_SHAPE),
   [BLACK]: pieceImage(BLACK, CHICK_SHAPE), [BLACK | HEN]: pieceImage(BLACK, HEN_SHAPE),
