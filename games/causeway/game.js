@@ -226,7 +226,6 @@ const game = {
   },
 
   markerAid: "Stones that cannot leave",
-  markerAidDefault: "on",
   aidMarkers(s) {
     if (s.winner !== null) return [];
     return s.chain.filter((id) => !canLeave(s, id)).map((id) => ({ id, kind: "dot", color: CHAIN_COLOR }));
