@@ -279,6 +279,8 @@ const FILES = [
   "games/puluc/index.html",
   "games/raining-fish/game.js",
   "games/raining-fish/index.html",
+  "games/ridge/game.js",
+  "games/ridge/index.html",
   "games/roost/game.js",
   "games/roost/index.html",
   "games/rosette/game.js",

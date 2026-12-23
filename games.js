@@ -256,6 +256,14 @@ export const games = [
     module: "games/bogey-hex/game.js",
     thumbnailPlies: 1 / 2,
   },
+  {
+    id: "ridge",
+    title: "Ridge",
+    board: "Diagonal square grid",
+    blurb: "The board begins full, and each move captures an adjacent stone while keeping two opposite sides connected. When a single chain remains, you win if you have more stones in it.",
+    path: "games/ridge/",
+    module: "games/ridge/game.js",
+  },
 
   // Traditional games and games by other designers.
   {
