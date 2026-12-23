@@ -30,9 +30,10 @@ const REPEATS = 3;
 const NAMES = { Q: "Queen", R: "Rook", B: "Bishop", N: "Knight" };
 
 // A union's pieces side by side, White's on the left. A released piece
-// stands over the union it leaves, faded meanwhile, and a little above it.
-const UNION = { size: 0.74, x: 0.19, y: 0.05, faded: 0.4 };
-const RELEASED = { size: 0.9, y: 0.2 };
+// stands over the union it leaves, faded meanwhile, a little above it and
+// outlined in gold.
+const UNION = { size: 0.74, x: 0.19, y: 0.05, faded: 0.5 };
+const RELEASED = { size: 0.94, y: 0.14, halo: "#ffc62e" };
 
 function legalPlies(s) {
   return plies(s).filter((move) => {
@@ -149,7 +150,7 @@ const game = {
       const y = s.board.cells[s.at].coord.row === 7 ? RELEASED.y : -RELEASED.y;
       out.push({
         id: s.at, player: s.turn, image: pieceImage(s.turn, LETTERS[s.hand]),
-        imageSize: [RELEASED.size, RELEASED.size], offset: [0, y],
+        imageSize: [RELEASED.size, RELEASED.size], offset: [0, y], halo: RELEASED.halo,
       });
     }
     return out;
