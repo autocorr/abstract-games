@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Causeway</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Causeway</i> by Brian Svoboda, the board begins full and every move removes a stone.
+    At the end, a single chain of stones crosses the board, and you win if most of it is yours.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Fill the board with black and white stones in alternating rows, so that every stone touches only stones of the other color.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>capture</i> a stone, and then remove any stones that are <i>cut off</i>.
+  </p>
+  <p>
+    <b>Capture:</b> Move one of your stones onto an adjacent stone of either color, and remove that stone from the board.
+    Cells are adjacent if they share an edge.
+  </p>
+  <p>
+    <b>Chains:</b> A <i>chain</i> is a connected path of adjacent stones, of either or both colors, that joins two opposite sides of the board.
+    <b>After every move, at least one chain must remain</b>, either from top to bottom or from left to right.
+  </p>
+  <p>
+    <b>Cut-off stones:</b> A stone is cut off if it is not connected to a chain.
+    Remove all cut-off stones of both colors at the end of your turn.
+  </p>
+  <p>
+    If you cannot capture, you must pass.
+    The game ends when only one chain remains and none of its stones can leave without breaking it.
+    This chain is the <i>causeway</i>.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you have more stones in the causeway than your opponent.
+    The causeway always has an odd number of stones, so there are no draws.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

@@ -256,6 +256,14 @@ export const games = [
     module: "games/bogey-hex/game.js",
     thumbnailPlies: 1 / 2,
   },
+  {
+    id: "causeway",
+    title: "Causeway",
+    board: "Diagonal square grid",
+    blurb: "The board begins full, and each move captures an adjacent stone of either color while keeping two opposite sides connected. Stones cut off from the connection are removed. When a bare chain remains, you win if you have more stones in it.",
+    path: "games/causeway/",
+    module: "games/causeway/game.js",
+  },
 
   // Traditional games and games by other designers.
   {
