@@ -38,13 +38,14 @@ const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 
 // Chicks are discs and hens triangles, both sides' pointing up, drawn a full
 // cell wide on a 45-unit square as the Cburnett pieces are. The triangle is
-// Roost's, raised so that it looks centred in the cell.
+// that of common/pieces/triangles.js, its mid-height level with the discs'
+// centres.
 function pieceImage(player, shape) {
   return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
     `<g fill="${PLAYERS[player].fill}" stroke="#000" stroke-width="1.5" stroke-linejoin="round">${shape}</g></svg>`);
 }
 const CHICK_SHAPE = `<circle cx="22.5" cy="22.5" r="13.5"/>`;
-const HEN_SHAPE = `<polygon points="22.5,7.3 37.5,33.3 7.5,33.3"/>`;
+const HEN_SHAPE = `<polygon points="22.5,9.5 37.5,35.5 7.5,35.5"/>`;
 const IMAGES = {
   [WHITE]: pieceImage(WHITE, CHICK_SHAPE), [WHITE | HEN]: pieceImage(WHITE, HEN_SHAPE),
   [BLACK]: pieceImage(BLACK, CHICK_SHAPE), [BLACK | HEN]: pieceImage(BLACK, HEN_SHAPE),
