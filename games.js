@@ -257,12 +257,12 @@ export const games = [
     thumbnailPlies: 1 / 2,
   },
   {
-    id: "ridge",
-    title: "Ridge",
+    id: "causeway",
+    title: "Causeway",
     board: "Diagonal square grid",
-    blurb: "The board begins full, and each move slides a stone in a straight line to capture another while keeping two opposite sides connected. When no captures remain, you win if you have more stones in the shortest path between opposite sides.",
-    path: "games/ridge/",
-    module: "games/ridge/game.js",
+    blurb: "The board begins full, and each move captures an adjacent stone of either color while keeping two opposite sides connected. Stones cut off from the connection are removed. When a bare chain remains, you win if you have more stones in it.",
+    path: "games/causeway/",
+    module: "games/causeway/game.js",
   },
 
   // Traditional games and games by other designers.
