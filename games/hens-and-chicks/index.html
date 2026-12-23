@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hens and Chicks</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    James Ernest designed <i>Hens and Chicks</i> as a companion to <i>Fist</i>, the game in Alysa Wishingrad's novel <i>The Verdigris Pawn</i>.
+    It is a race across the board, with two kinds of pieces that capture in different ways.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on an 8×8 board.
+    Each player has six <i>hens</i>, drawn as triangles, and ten <i>chicks</i>, drawn as circles.
+    To begin, place your hens in the middle of your first row, and your chicks in its two corners and across your second row.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your hens or chicks.
+    <b>All moves go forward</b>, toward your opponent's side of the board.
+  </p>
+  <p>
+    <b>Hens:</b> Either <i>move</i> or <i>jump</i> with a hen, but not both in one turn.
+    To move, go one or two squares in a line, straight or diagonally forward, over vacant squares only.
+    To jump, hop over an adjacent piece of either color, straight or diagonally forward, onto the vacant square just beyond it.
+    You may then jump a second time, in the same or another forward direction.
+    To stop after one jump when a second is possible, click the landing square again.
+    Capture each enemy piece you jump; your own pieces stay.
+  </p>
+  <p>
+    <b>Chicks:</b> Move a chick any number of vacant squares diagonally forward.
+    Chicks cannot jump.
+    They capture by <i>pinning</i>.
+  </p>
+  <p>
+    <b>Pinning:</b> If your chick stops directly beside an enemy piece in the same row, it pins that piece.
+    A pinned chick is captured.
+    A pinned hen is captured only if another of your pieces already touches it, from above, below or the side.
+    Squares touch if they share an edge, not diagonally.
+    If your chick stops between two enemy pieces, <b>it captures neither</b>.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by (<b>1</b>) moving any one of your pieces into your opponent's first row or (<b>2</b>) capturing all of your opponent's hens.
+    You lose if you cannot move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
