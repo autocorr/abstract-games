@@ -333,6 +333,9 @@ export default {
                                     //   the selection when a move goes on so, and a click
                                     //   that would restart the selection with a whole move
                                     //   (a placement) only drops it
+  forcedCell(state),                // -> the cell every legal move starts at, which the shell
+                                    //   then selects for a human, or null: e.g. a piece that
+                                    //   must move on, on a ply of its own (Paco Ŝako)
   selectionPieces(state, selection, style, scheme), // -> pieces (as for piecesOf) drawn
                                     //   while a human's selection is in progress, e.g. a
                                     //   stack's pieces lifted and dropped so far; null for
@@ -353,11 +356,13 @@ export default {
                                     //   as the hand panels show counts;
                                     //   rotate: degrees to turn an image (180: upside down);
                                     //   opacity: 0-1 to fade an image (default opaque);
+                                    //   halo: a colour to outline an image in, e.g. a piece in hand;
                                     //   imageSize: [width, height] of an image in cells
                                     //   (default [1, 1]), e.g. a tall stack in a tall cell;
                                     //   size: disc diameter as a fraction of a cell (default 0.84);
                                     //   offset: [dx, dy], the disc's centre from the cell's, in
-                                    //   cells (board axes), e.g. checkers along a point;
+                                    //   cells (board axes), e.g. checkers along a point; or an
+                                    //   image's (on screen), e.g. two pieces sharing a square;
                                     //   shadow: false draws a disc without its drop shadow;
                                     //   bar: { width, height, x?, y?, labelSize?, labelX?, labelY? }
                                     //   draws a level rounded rectangle instead, centred (x, y)

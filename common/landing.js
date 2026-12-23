@@ -155,17 +155,19 @@ function mountSearch(games, href, starButton) {
   const empty = dialog.querySelector(".search-empty");
   button.append(searchIcon());
 
+  // Lower case without accents, so "sako" finds "Ŝako".
+  const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const rows = games.map((entry) => {
     const kind = SECTION_NAMES[section(entry)];
     const link = h("a", { href: href(entry) },
       h("span", { class: "search-title" }, entry.title));
     const node = h("li", {}, link, starButton(entry));
-    return { node, link, text: `${entry.title} ${entry.board} ${byline(entry)} ${kind}`.toLowerCase() };
+    return { node, link, text: plain(`${entry.title} ${entry.board} ${byline(entry)} ${kind}`) };
   });
   list.append(...rows.map((r) => r.node));
 
   const filter = () => {
-    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = plain(input.value).split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const r of rows) {
       r.node.hidden = !words.every((w) => r.text.includes(w));

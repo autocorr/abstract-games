@@ -107,6 +107,7 @@ export function createRenderer(svg) {
   let extra = [];    // points of decor beyond the cells, which widen the view
   let defsNode = null;
   let brickPatterns = new Map();   // mortar colour -> pattern id, for tiles with bricks
+  let haloFilters = new Map();     // colour -> the filter outlining an image in it
   const seq = ++filterSeq;
   const shadowId = `pieceShadow${seq}`;
   const hatchId = `cellHatch${seq}`;
@@ -160,6 +161,7 @@ export function createRenderer(svg) {
     const defs = svgEl("defs");
     defsNode = defs;
     brickPatterns = new Map();
+    haloFilters = new Map();
     const filter = svgEl("filter", { id: shadowId, x: "-60%", y: "-60%", width: "220%", height: "220%" });
     filter.appendChild(svgEl("feDropShadow", {
       dx: +dx.toFixed(5), dy: +dy.toFixed(5),
@@ -413,6 +415,25 @@ export function createRenderer(svg) {
   // to no player), else its player's.
   const pieceSpec = (p, players) => (p.fill ? p : players[p.player] || {});
 
+  // A filter drawing an outline of `colour` round an image's shape, made
+  // when first used on a board.
+  function haloFilter(colour, u) {
+    if (!haloFilters.has(colour)) {
+      const id = `${shadowId}-halo-${haloFilters.size}`;
+      const filter = svgEl("filter", { id, x: "-20%", y: "-20%", width: "140%", height: "140%" });
+      const merge = svgEl("feMerge");
+      merge.append(svgEl("feMergeNode", { in: "outline" }), svgEl("feMergeNode", { in: "SourceGraphic" }));
+      filter.append(
+        svgEl("feMorphology", { in: "SourceAlpha", operator: "dilate", radius: 0.035 * u, result: "wide" }),
+        svgEl("feFlood", { "flood-color": colour }),
+        svgEl("feComposite", { in2: "wide", operator: "in", result: "outline" }),
+        merge);
+      defsNode.appendChild(filter);
+      haloFilters.set(colour, `url(#${id})`);
+    }
+    return haloFilters.get(colour);
+  }
+
   // Rebuild the piece layers.
   function drawPieces(pieces, players) {
     const u = board.unit;
@@ -429,13 +450,17 @@ export function createRenderer(svg) {
         // p.rotate turns the image on the board (e.g. 180 for an upside-down
         // piece); it stays at that angle under the display rotation.
         // p.imageSize: [width, height] in cells, for an image of another
-        // shape (default [1, 1]).
+        // shape (default [1, 1]); p.offset: [dx, dy], the image's centre from
+        // the cell's, in cells (on screen, whatever the display rotation).
         const [iw, ih] = (p.imageSize || [1, 1]).map((k) => k * u);
+        const [ox, oy] = p.offset ? rotatePoint([p.offset[0] * u, p.offset[1] * u], -rotation) : [0, 0];
+        const x = c.x + ox, y = c.y + oy;
         const turn = (p.rotate || 0) - rotation;
         layers.images.appendChild(svgEl("image", {
-          href: p.image, x: c.x - iw / 2, y: c.y - ih / 2, width: iw, height: ih,
-          ...(turn ? { transform: `rotate(${turn} ${c.x} ${c.y})` } : {}),
+          href: p.image, x: x - iw / 2, y: y - ih / 2, width: iw, height: ih,
+          ...(turn ? { transform: `rotate(${turn} ${x} ${y})` } : {}),
           ...(p.opacity != null ? { opacity: p.opacity } : {}),
+          ...(p.halo ? { filter: haloFilter(p.halo, u) } : {}),
         }));
         // A label goes in the cell's bottom-right corner (on screen), in the
         // player's colours with a halo so it reads on any square.
@@ -550,7 +575,8 @@ export function createRenderer(svg) {
   // pieces:   [{ id, player, label?, image?, rotate?, fill?, mark?, size?,
   //           shadow?, bar?, stroke? }]; image is a URL drawn in place of the disc (e.g. a
   //           chess piece), without a drop shadow, turned by rotate degrees, faded to
-  //           opacity (0-1, default opaque), with any label small in the cell's
+  //           opacity (0-1, default opaque) and halo (a colour to outline
+  //           the image in), with any label small in the cell's
   //           bottom-right corner, or a badge there (text, e.g. a count held,
   //           white on orange as on the hand panels);
   //           fill and mark colour a neutral piece (player null); size is the

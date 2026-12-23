@@ -557,6 +557,9 @@ export function mount(game, { root = document.body } = {}) {
   function render() {
     const over = isOver();
     const legal = over ? [] : game.legalMoves(state);
+    // game.forcedCell: the cell every move starts at, selected for the player.
+    const forced = !over && !selection.length && game.forcedCell && isHumanTurn() ? game.forcedCell(state) : null;
+    if (forced !== null) selection = [forced];
     const extending = selection.length
       ? legal.filter((m) => Array.isArray(m) && m.length > selection.length && startsWith(m, selection))
       : [];
