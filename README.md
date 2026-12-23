@@ -50,6 +50,11 @@ palette.
 
 Wavefunction Collapse's board colors are from Lichess.
 
+Paco Ŝako's rules and move notation follow the library behind pacoplay.com,
+[kreibaum/pacosako](https://github.com/kreibaum/pacosako) by Rolf Kreibaum
+(MIT), reimplemented. Its piece drawings are © Paco Ŝako B.V., not under that
+license, and are not used here.
+
 The AI's RAVE search (`common/ai/mcts.js`) and Hex's playouts and
 pre-search (`games/hex/`) adapt techniques and parameter values from MoHex,
 the Hex engine of the [Benzene](https://github.com/cgao3/benzene-vanilla-cmake)

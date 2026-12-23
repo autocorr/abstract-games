@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paco Ŝako</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dutch artist Felix Albers created <i>Paco Ŝako</i>, “peace chess” in Esperanto.
+    No piece ever leaves the board: instead of capturing, pieces join in <i>unions</i> that both players may move.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>move</i> a piece or a <i>union</i>.
+    Pieces move as in <i>Chess</i>, except as described below.
+  </p>
+  <p>
+    <b>Unite:</b> Where a piece would capture an enemy piece in <i>Chess</i>, it joins that piece on its square instead.
+    The two pieces form a union.
+  </p>
+  <p>
+    <b>Move a union:</b> Either player may move a union, as their own piece in it moves.
+    Both pieces go together, and <b>only to an empty square</b>.
+    A Pawn moving a union only moves straight forward.
+  </p>
+  <p>
+    <b>Chains:</b> You may move a single piece into a union as if to capture there.
+    It takes the place of your piece in the union, and the piece it releases must move on at once from that square.
+    The released piece may move to an empty square, unite with an enemy piece, or enter another union and release your piece there.
+    You must be able to finish the chain.
+  </p>
+  <p>
+    <b>Kings:</b> A King moves only to empty squares and never enters a union.
+    A King that could be united with on the next turn is in <i>Ŝako</i>.
+    You need not answer Ŝako, and you may move your King into it.
+  </p>
+  <p>
+    <b>Castling:</b> Castle as in <i>Chess</i>, but not if an enemy piece could reach your King's square, the square it crosses or the square it lands on, by a chain or otherwise.
+    A Rook in a union may castle if it has not moved, and its partner goes with it.
+  </p>
+  <p>
+    <b>Pawns:</b> A Pawn on your first or second rank may move one or two squares forward.
+    After a double step from the second rank, alone or in a union, an enemy Pawn may unite <i>en passant</i>, at any point in a chain.
+    The Pawn that made the double step, with any partner, moves back to the square it passed over and is met there.
+  </p>
+  <p>
+    <b>Promotion:</b> A Pawn that reaches its last rank promotes at once to a Queen, Rook, Bishop or Knight, even in a union or during a chain.
+    If your opponent moves your Pawn there in a union, you choose its new piece at the start of your turn.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by uniting one of your pieces with the enemy King, directly or at the end of a chain.
+    The game is a draw after 50 moves each without a new union or a promotion, when the same position occurs three times, or if you have no legal move.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
