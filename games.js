@@ -707,6 +707,16 @@ export const games = [
     module: "games/hens-and-chicks/game.js",
   },
   {
+    id: "martian-chess",
+    other: true,
+    title: "Martian Chess",
+    by: "Andy Looney",
+    board: "4×8 board",
+    blurb: "You control whichever pieces stand in your half of the board, so a piece that crosses over to capture becomes your opponent's. You win if you have captured the most points when either half is empty.",
+    path: "games/martian-chess/",
+    module: "games/martian-chess/game.js",
+  },
+  {
     id: "epaminondas",
     other: true,
     title: "Epaminondas",
