@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fanorona</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Fanorona</i> is the traditional game of Madagascar, and it is also known as <i>Fandango</i>.
+    You capture by moving toward enemy pieces or away from them, and a single move can take a whole line.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points where the lines of the board cross.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+    The pieces begin on every point except the center.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your pieces along a line to an adjacent empty point.
+    Only every other point has diagonal lines.
+    <b>If any of your pieces can capture, you must capture.</b>
+  </p>
+  <p>
+    <b>Approach:</b> Move toward an enemy piece, so that it is on the very next point in the direction you moved.
+    Capture that piece.
+  </p>
+  <p>
+    <b>Withdrawal:</b> Move directly away from an enemy piece that was adjacent to yours.
+    Capture that piece.
+  </p>
+  <p>
+    <b>Lines:</b> With either capture, also take all the enemy pieces beyond the first one along the same line, up to the first empty point or piece of your own.
+    If your move is both an approach and a withdrawal, you must choose one.
+    Tap the nearest piece of the line to capture.
+  </p>
+  <p>
+    <b>Further captures:</b> After a capture, you may go on capturing with the same piece, one move at a time.
+    It may not (<b>1</b>) return to a point it has already been on this turn or (<b>2</b>) move twice in a row in the same direction.
+    You may end your turn after any capture, unless you have chosen to play with compulsory further captures.
+  </p>
+  <p>
+    If you cannot move you must pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by capturing all of your opponent's pieces.
+  </p>
+  <p>
+    The game is a draw if the same position comes up a third time with the same player to move, or if each player makes 50 moves in a row without a capture.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
