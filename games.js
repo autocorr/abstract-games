@@ -727,6 +727,16 @@ export const games = [
     module: "games/brax/game.js",
   },
   {
+    id: "blue-and-gray",
+    other: true,
+    title: "Blue and Gray",
+    by: "Henry Busch and Arthur Jaeger",
+    board: "9×9 points",
+    blurb: "Your captain follows a winding path to the center, and your guards clear its way by jumping enemy guards as in Checkers. Capturing is compulsory. You win if your captain reaches the center first.",
+    path: "games/blue-and-gray/",
+    module: "games/blue-and-gray/game.js",
+  },
+  {
     id: "epaminondas",
     other: true,
     title: "Epaminondas",
