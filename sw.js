@@ -244,6 +244,8 @@ const FILES = [
   "games/manalath/index.html",
   "games/marseillais-chess/game.js",
   "games/marseillais-chess/index.html",
+  "games/martian-chess/game.js",
+  "games/martian-chess/index.html",
   "games/match-three/game.js",
   "games/match-three/index.html",
   "games/match-three/page.js",

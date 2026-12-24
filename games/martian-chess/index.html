@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Martian Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Andy Looney designed <i>Martian Chess</i> for the Looney Labs pyramids, drawn here as stacks of coins.
+    The color of a piece means nothing: a piece belongs to whoever's half of the board it stands in, so each piece you send to attack becomes your opponent's.
+    This is the version for two players.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on half a chessboard, four squares wide and eight long.
+    A <i>canal</i> across the middle divides it into two halves.
+    To begin, each player has three <i>Pawns</i> (one coin), three <i>Drones</i> (a stack of two) and three <i>Queens</i> (a stack of three), set up in opposite corners.
+    Decide who will move first.
+    The first player takes the red half (“Red”) and the second player takes the blue half (“Blue”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of the pieces in your half.
+    <b>You control all of the pieces in your half, and only those.</b>
+    Pieces cannot jump over other pieces.
+  </p>
+  <p>
+    <b>Pawns:</b> Move a Pawn one square diagonally, in any direction.
+  </p>
+  <p>
+    <b>Drones:</b> Move a Drone one or two squares horizontally or vertically.
+  </p>
+  <p>
+    <b>Queens:</b> Move a Queen any distance in a straight line, horizontally, vertically or diagonally.
+  </p>
+  <p>
+    <b>Captures:</b> Move onto a piece in your opponent's half to capture it.
+    Your piece stays there and is now your opponent's.
+  </p>
+  <p>
+    <b>Field promotions:</b> If you have no Queens, you may move a Drone onto one of your Pawns, or a Pawn onto one of your Drones, to merge them into a Queen.
+    If you have no Drones, you may move a Pawn onto another of your Pawns to merge them into a Drone.
+  </p>
+  <p>
+    <b>No take-backs:</b> If your opponent has just moved a piece across the canal, you may not move it back to the square it came from on your next turn.
+  </p>
+  <p>
+    The game ends as soon as either half is empty.
+    It also ends if the same position comes up a third time.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Score three points for each Queen you captured, two for each Drone and one for each Pawn.
+    You win if you have the highest score.
+    If the score is tied when a half is emptied, the player who made the last move wins.
+    If it is tied when a position comes up a third time, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
