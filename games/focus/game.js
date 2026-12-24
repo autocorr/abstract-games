@@ -14,8 +14,11 @@
 // the mover's own pieces go to their reserve, the opponent's are captured,
 // out of play for good.
 //
-// You win if your opponent has no stack and no reserve on their turn. The
-// rules' fast game is an option: the first to capture six pieces wins.
+// You win if your opponent has no stack and no reserve on their turn. Options
+// change the goal: the first to capture six pieces wins (the rules' fast
+// game) or ten, though leaving the opponent without a move still wins; or
+// Hegemony, won as soon as the opponent has no stack, whatever their reserve.
+// The last two are Abstract Play's.
 //
 // The rules have no draw, though a player can run from capture for ever.
 // Here the game is drawn when a position comes up a third time with the same
@@ -34,7 +37,14 @@ import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 const WHITE = 1, BLACK = 2;
 const N = 8;
 const MAX_HEIGHT = 5;
-const FAST_GOAL = 6;
+// Each goal's captures to win (0: no such win), and whether a reserve keeps
+// a player without a stack in the game.
+const GOALS = {
+  last: { target: 0, reserveSaves: true },
+  captures6: { target: 6, reserveSaves: true },
+  captures10: { target: 10, reserveSaves: true },
+  hegemony: { target: 0, reserveSaves: false },
+};
 const QUIET_LIMIT = 100;
 
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
@@ -101,8 +111,9 @@ function generateMoves(s) {
 
 const movesFor = (s) => (s.winner !== null ? [] : (s.moves ??= generateMoves(s)));
 
-// Whether `p` could move: any stack of theirs can, by its top piece.
-const canPlay = (s, p) => s.reserve[p] > 0 || s.stacks.some((st) => topOf(st) === p);
+// Whether `p` is still in the game: they have a stack (any can move, by its
+// top piece) or, but in Hegemony, a reserve.
+const survives = (s, p) => (GOALS[s.goal].reserveSaves && s.reserve[p] > 0) || s.stacks.some((st) => topOf(st) === p);
 
 // A character per square (its stack read as binary under a leading 1),
 // then the reserves and the player to move.
@@ -140,8 +151,9 @@ function play(s, move) {
   s.moves = null;
   // A captured piece never returns, so no earlier position can recur.
   if (captured) { s.quiet = 0; s.history = []; } else s.quiet++;
-  if (s.fast && s.captured[p] >= FAST_GOAL) { s.winner = p; s.reason = "captures"; }
-  else if (!canPlay(s, s.turn)) { s.winner = p; s.reason = "stuck"; }
+  const { target, reserveSaves } = GOALS[s.goal];
+  if (target && s.captured[p] >= target) { s.winner = p; s.reason = "captures"; }
+  else if (!survives(s, s.turn)) { s.winner = p; s.reason = reserveSaves ? "stuck" : "hegemony"; }
   else {
     const key = positionKey(s);
     s.history.push(key);
@@ -157,7 +169,8 @@ function play(s, move) {
 // farther; a piece in it counts for its owner if they hold the stack (it can
 // come free or go to their reserve), and against the owner if not. A reserve
 // piece is worth most: it can take any stack.
-const VALUE = { stack: 60, height: 15, own: 30, prisoner: 10, reserve: 230, captured: 40, fastCaptured: 180 };
+const VALUE = { stack: 60, height: 15, own: 30, prisoner: 10, reserve: 230,
+  captured: { last: 40, captures6: 180, captures10: 110, hegemony: 40 } };
 
 function evaluate(s, player) {
   let v = 0;
@@ -170,7 +183,7 @@ function evaluate(s, player) {
   }
   const opp = other(player);
   return v + VALUE.reserve * (s.reserve[player] - s.reserve[opp]) +
-    (s.fast ? VALUE.fastCaptured : VALUE.captured) * (s.captured[player] - s.captured[opp]);
+    VALUE.captured[s.goal] * (s.captured[player] - s.captured[opp]);
 }
 
 // How much a move takes at once: the height of an opposing stack it lands
@@ -205,7 +218,12 @@ const game = {
   options: {
     goal: {
       label: "Win by",
-      choices: [{ value: "last", label: "Last to move" }, { value: "fast", label: `${FAST_GOAL} captures` }],
+      choices: [
+        { value: "last", label: "Last to move" },
+        { value: "captures6", label: "6 captures" },
+        { value: "captures10", label: "10 captures" },
+        { value: "hegemony", label: "Hegemony" },
+      ],
       default: "last",
     },
   },
@@ -223,14 +241,14 @@ const game = {
         : String((((col - 1) >> 1) + row) % 2 ? BLACK : WHITE))),
       reserve: [0, 0, 0],
       captured: [0, 0, 0],   // opposing pieces each player has taken
-      fast: opts.goal === "fast",
+      goal: opts.goal,  // a key of GOALS
       turn: WHITE,
       quiet: 0,         // plies since a capture
       history: [],      // position keys since then
       moves: null,      // cached legal moves for the player to move
       last: null,       // the last move
       winner: null,     // null while on, 0 drawn, else the winner
-      reason: null,     // "stuck", "captures", "repeated" or "quiet"
+      reason: null,     // "stuck", "hegemony", "captures", "repeated" or "quiet"
     };
     s.history.push(positionKey(s));
     return s;
@@ -288,14 +306,16 @@ const game = {
   scoreSummary(s, player) {
     const stacks = s.stacks.filter((st) => topOf(st) === player).length;
     const captured = s.captured[player], reserve = `${s.reserve[player]} in reserve`;
-    return s.fast
-      ? { main: String(captured), sub: `${plural(stacks, "stack")}, ${reserve}`, title: `Pieces captured (${FAST_GOAL} to win)` }
+    const { target } = GOALS[s.goal];
+    return target
+      ? { main: String(captured), sub: `${plural(stacks, "stack")}, ${reserve}`, title: `Pieces captured (${target} to win)` }
       : { main: String(stacks), sub: `${captured} captured, ${reserve}`, title: "Stacks controlled, single pieces included" };
   },
 
   outcomeLines(s) {
     switch (s.reason) {
       case "stuck": return [`${PLAYERS[other(s.winner)].name} has no stack to move and no reserve.`];
+      case "hegemony": return [`${PLAYERS[s.winner].name} controls every stack.`];
       case "captures": return [`${PLAYERS[s.winner].name} captured ${plural(s.captured[s.winner], "piece")}.`];
       case "repeated": return ["The same position came up a third time."];
       case "quiet": return [`Each player made ${QUIET_LIMIT / 2} moves in a row without a capture.`];

@@ -84,14 +84,35 @@ test("a player with only a reserve is still in the game", () => {
   assert.equal(game.legalMoves(s).length, SIZE);
 });
 
-test("the shorter game is won by the sixth capture", () => {
+test("a capture game is won by the sixth or tenth capture", () => {
   const setup = { b4: "2221", f4: "22", c6: "2" };
-  for (const [goal, winner] of [["fast", WHITE], ["last", null]]) {
-    const s = position(setup, { goal, captured: [5, 0] });
+  for (const [goal, before, winner] of [
+    ["captures6", 4, null], ["captures6", 5, WHITE], ["captures10", 5, null], ["captures10", 9, WHITE], ["last", 9, null], ["hegemony", 9, null],
+  ]) {
+    const s = position(setup, { goal, captured: [before, 0] });
     game.applyMove(s, move(s, "b4", "f4"));
-    assert.equal(s.captured[WHITE], 6);
-    assert.equal(s.winner, winner);
+    assert.equal(s.captured[WHITE], before + 1);
+    assert.equal(s.winner, winner, `${goal} from ${before}`);
+    assert.equal(s.reason, winner ? "captures" : null);
   }
+});
+
+test("a capture game is also won by leaving the opponent without a move", () => {
+  const s = position({ d4: "1", d5: "2" }, { goal: "captures10" });
+  game.applyMove(s, move(s, "d4", "d5"));
+  assert.equal(s.winner, WHITE);
+  assert.equal(s.reason, "stuck");
+});
+
+test("Hegemony is won once the opponent has no stack, whatever their reserve", () => {
+  const s = position({ d4: "1", d5: "2" }, { goal: "hegemony", reserve: [0, 3] });
+  game.applyMove(s, move(s, "d4", "d5"));
+  assert.equal(s.winner, WHITE);
+  assert.equal(s.reason, "hegemony");
+  assert.deepEqual(game.legalMoves(s), []);
+  const t = position({ d4: "1", d5: "2", c6: "2" }, { goal: "hegemony" });
+  game.applyMove(t, move(t, "d4", "d5"));
+  assert.equal(game.outcome(t), null);
 });
 
 test("a position's third occurrence is a draw", () => {
