@@ -121,6 +121,8 @@ const FILES = [
   "games/bogey/index.html",
   "games/bogey/page.js",
   "games/bogey/rules.js",
+  "games/brax/game.js",
+  "games/brax/index.html",
   "games/broadcast/ai.js",
   "games/broadcast/game.js",
   "games/broadcast/index.html",

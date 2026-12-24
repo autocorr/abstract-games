@@ -717,6 +717,16 @@ export const games = [
     module: "games/martian-chess/game.js",
   },
   {
+    id: "brax",
+    other: true,
+    title: "Brax",
+    by: "Frederic Denham",
+    board: "9×9 points",
+    blurb: "Move one point along any line, or two along lines of your own color, and capture by moving onto enemy pieces. When you threaten a capture, you may call “Brax” to force your opponent to answer it.",
+    path: "games/brax/",
+    module: "games/brax/game.js",
+  },
+  {
     id: "epaminondas",
     other: true,
     title: "Epaminondas",
