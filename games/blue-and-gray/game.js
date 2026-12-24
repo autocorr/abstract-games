@@ -1,6 +1,7 @@
 // Blue and Gray, by Henry Busch and Arthur Jaeger (US patent 726,023, 1903),
-// also known as Cats and Dogs (The Book of Classic Board Games, Klutz Press,
-// 1991). Rules after Sid Sackson, A Gamut of Games (1969). Pure: no DOM.
+// after the rules in The Book of Classic Board Games (Klutz Press, 1991),
+// where it is Cats and Dogs. Sid Sackson had revived it in A Gamut of Games
+// (1969). Pure: no DOM.
 //
 // Played on the points of a 9 x 9 grid. Each side has a captain, in the
 // middle of its home row, and 17 guards on the rest of its first two rows. A
@@ -18,7 +19,7 @@
 // Capturing is compulsory, before any other move (a captain's included), and
 // a guard must jump on while it can, but a player may choose any route.
 //
-// The first captain to reach the center wins. By Sackson's rules, if both
+// The first captain to reach the center wins. By the book, if both
 // captains are blocked and neither player can break the impasse, the captain
 // farther along its path wins. The sources leave it to the players to agree
 // on that; here it is an impasse when a position comes up a third time, or
