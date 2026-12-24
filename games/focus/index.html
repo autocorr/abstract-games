@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Sid Sackson designed <i>Focus</i> in 1963 and included it in <i>A Gamut of Games</i> (1969).
+    It won the Spiel des Jahres in 1981, and it is also known as <i>Domination</i>.
+    Taller stacks move farther, but whoever has the top piece controls the whole stack.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a chessboard without the three squares in each corner.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+    Each player has 18 pieces, which begin on the central 6×6 squares.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>move</i> a stack or place a piece from your <i>reserve</i>.
+    A single piece also counts as a stack.
+  </p>
+  <p>
+    <b>Move:</b> Choose a stack with your color on top, and lift one or more pieces off the top of it.
+    You may lift the whole stack.
+    <b>Move the lifted pieces exactly as many squares as there are pieces in your hand.</b>
+    Move in a straight line, orthogonally but not diagonally.
+    You may pass over other stacks, which are not affected.
+    Any pieces left behind stay where they are, and belong to whoever is now on top.
+  </p>
+  <p>
+    <b>Stacking:</b> You may finish on an empty square or on any stack.
+    If you finish on a stack, put your pieces on top of it without changing their order.
+  </p>
+  <p>
+    <b>Captures:</b> A stack may hold at most five pieces.
+    If you make a taller one, remove pieces from the bottom until five are left.
+    Pieces of your own color go to your reserve.
+    Your opponent’s pieces are captured, and are out of the game.
+  </p>
+  <p>
+    <b>Reserve:</b> Instead of moving a stack, place one piece from your reserve on any square, either empty or on top of any stack.
+    The limit of five still applies.
+  </p>
+  <p>
+    To move, tap a stack and then the square to move to.
+    The distance decides how many pieces you lift.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your opponent cannot play on their turn, having no stack to move and no reserve.
+  </p>
+  <p>
+    <b>Captures:</b> In the shorter games, you also win by being the first to capture six or ten pieces.
+  </p>
+  <p>
+    <b>Hegemony:</b> In this game, you win as soon as your opponent controls no stacks, even if they have pieces in reserve.
+  </p>
+  <p>
+    The game is a draw if the same position comes up a third time with the same player to move, or if each player makes 50 moves in a row without a capture.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

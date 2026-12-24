@@ -187,6 +187,8 @@ const FILES = [
   "games/filament/boards.js",
   "games/filament/game.js",
   "games/filament/index.html",
+  "games/focus/game.js",
+  "games/focus/index.html",
   "games/freecell/cards.js",
   "games/freecell/game.js",
   "games/freecell/index.html",
