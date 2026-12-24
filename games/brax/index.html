@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brax</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Frederic Denham of New York designed <i>Brax</i> in 1889.
+    The lines of its board come in two colors, and your pieces move farther along your own.
+    You can also call “Brax” to force your opponent to answer a threat.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points where the lines of the board cross.
+    Half of the lines are white and half are red.
+    Decide who will move first.
+    The first player takes the seven white pieces (“White”) and the second player takes the seven red pieces (“Red”).
+    Each player's pieces begin on the diamonds of their color.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move one of your pieces along the lines, in any direction.
+  </p>
+  <p>
+    <b>Moving:</b> Move one point along a line of either color, or two points along lines of your own color.
+    A two-point move may be straight or bent, but <b>both lines must be your color</b>.
+    You may not move onto or past one of your own pieces.
+  </p>
+  <p>
+    <b>Captures:</b> Move onto an enemy piece to capture it.
+    A two-point move captures an enemy piece on each point it reaches, so it can capture two.
+    Capturing is optional.
+  </p>
+  <p>
+    <b>Brax:</b> If you threaten to capture an enemy piece after your move, you may call “Brax.”
+    The threat need not come from the piece you just moved.
+    Your opponent must then either (<b>1</b>) move a threatened piece to a point where it is not threatened, or (<b>2</b>) capture a piece that threatens one of theirs.
+    If several pieces are threatened, your opponent chooses which to move.
+    If neither answer is possible, they must still move a threatened piece if they can.
+  </p>
+  <p>
+    You may not call “Brax” if you have only one piece left, or if you have two and your opponent has one.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you capture all of the enemy pieces.
+    If each player has one piece left, the game is a draw once both have made five more moves.
+    It is also a draw if the same position comes up a third time.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
