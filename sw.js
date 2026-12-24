@@ -114,6 +114,8 @@ const FILES = [
   "games/berolina-chess/index.html",
   "games/bivalent/game.js",
   "games/bivalent/index.html",
+  "games/blue-and-gray/game.js",
+  "games/blue-and-gray/index.html",
   "games/bogey-hex/game.js",
   "games/bogey-hex/index.html",
   "games/bogey/cards.js",

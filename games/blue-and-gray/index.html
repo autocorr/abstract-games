@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blue and Gray</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Henry Busch and Arthur Jaeger of New York patented <i>Blue and Gray</i> in 1903.
+    Sid Sackson revived it in <i>A Gamut of Games</i> (1969), and it is also known as <i>Cats and Dogs</i>.
+    Your guards capture as in <i>Checkers</i>, but your goal is to clear a winding path for your captain.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points where the lines of the board cross.
+    Decide who will move first.
+    The first player takes the blue pieces (“Blue”) and the second player takes the gray pieces (“Gray”).
+    Each player has one <i>captain</i>, marked with a star, and 17 <i>guards</i>.
+    The pieces begin on each player's first two rows, with the captain in the middle of the first row.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, move your captain or one of your guards.
+    <b>If any of your guards can capture, you must capture.</b>
+  </p>
+  <p>
+    <b>Captain:</b> Move your captain one step forward along the path of your color, provided the next point is empty.
+    A captain may not move backward or leave its path.
+    It cannot capture or be captured.
+  </p>
+  <p>
+    <b>Guards:</b> Move a guard one step along a line, in any direction, to an empty point.
+    Guards may move along both captains' paths, which are the only diagonal lines.
+    They may not enter the red point in the center.
+  </p>
+  <p>
+    <b>Captures:</b> Jump a guard over an adjacent enemy guard, straight along a line, to the empty point just beyond.
+    Remove the enemy guard from the board.
+    If the same guard can then jump again, in any direction, it must do so.
+    When you have several captures to choose from, you may make any of them.
+  </p>
+  <p>
+    If you cannot move you must pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your captain reaches the center first.
+  </p>
+  <p>
+    <b>Impasse:</b> The game also ends if (<b>1</b>) the same position comes up a third time or (<b>2</b>) each player makes 50 moves in a row without a capture or a captain's move.
+    You then win if your captain is farther along its path than your opponent's.
+    If the captains are equally far along then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
