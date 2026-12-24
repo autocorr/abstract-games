@@ -63,7 +63,7 @@ test("you move only the pieces in your half, and a piece that crosses changes ha
   assert.ok(game.legalMoves(s).every((m) => m[0] >= 16));
 });
 
-test("captures score the piece's pips for the mover", () => {
+test("captures score the piece's points for the mover", () => {
   const s = position("Pb4 Pa1 Qc5 Dd8 Pa8");
   assert.equal(play(s, "b4", "c5"), "b4×c5 (Queen)");
   assert.deepEqual(s.scores, [0, 3, 0]);
@@ -141,7 +141,7 @@ test("the player to move always has a move, and points and pieces add up", () =>
       const moves = game.legalMoves(s);
       assert.ok(moves.length);
       game.applyMove(s, moves[Math.floor(rng() * moves.length)]);
-      // Merging keeps the pips, so they only pass from the board to scores.
+      // Merging keeps the points, so they only pass from the board to scores.
       assert.equal(s.cells.reduce((a, v) => a + v, 0) + s.scores[RED] + s.scores[BLUE], 36);
     }
   }

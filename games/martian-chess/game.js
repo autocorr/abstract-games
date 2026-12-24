@@ -29,10 +29,10 @@
 
 import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
-import { svgImage } from "../../common/pieces/svg-image.js";
+import { coinStack } from "../../common/pieces/coins.js";
 
 const RED = 1, BLUE = 2;
-const PAWN = 1, DRONE = 2, QUEEN = 3;   // also their points and pips
+const PAWN = 1, DRONE = 2, QUEEN = 3;   // also their points and coins
 const COLS = 4, ROWS = 8, SIZE = COLS * ROWS;
 const NAMES = { [PAWN]: "Pawn", [DRONE]: "Drone", [QUEEN]: "Queen" };
 
@@ -76,25 +76,10 @@ const SETUP = [
   [0, PAWN, PAWN, DRONE],
 ];
 
-// A pyramid standing on the square, seen from a little above: two faces,
-// the lit one with its pips along the base. All pieces look alike whoever
-// has them, as their color means nothing.
-function pyramid(type) {
-  const k = { [PAWN]: 0.56, [DRONE]: 0.78, [QUEEN]: 1 }[type];
-  const at = (x, y) => `${(22.5 + (x - 22.5) * k).toFixed(2)},${(22.5 + (y - 22.5) * k).toFixed(2)}`;
-  const face = (fill, ...points) => `<polygon points="${points.join(" ")}" fill="${fill}"/>`;
-  // Pips along a line parallel to the lit face's base, from (8,35) to (27,41).
-  const pips = Array.from({ length: type }, (_, i) => {
-    const t = (i - (type - 1) / 2) * 5 / k;
-    const [cx, cy] = at(18.4 + t, 33.2 + t * 6 / 19).split(",");
-    return `<circle cx="${cx}" cy="${cy}" r="1.5"/>`;
-  }).join("");
-  return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45" viewBox="0 0 45 45">` +
-    `<g stroke="#1d1f24" stroke-width="1.4" stroke-linejoin="round">` +
-    face("#fbfaf5", at(22.5, 3), at(8, 35), at(27, 41)) + face("#b9b6ab", at(22.5, 3), at(27, 41), at(37, 33)) +
-    `</g><g fill="#1d1f24">${pips}</g></svg>`);
-}
-const IMAGES = { [PAWN]: pyramid(PAWN), [DRONE]: pyramid(DRONE), [QUEEN]: pyramid(QUEEN) };
+// A piece is a stack of as many coins as its points. All are ivory whoever
+// has them, as a piece's color means nothing: the board's halves show whose
+// it is.
+const IMAGES = [null, ...[PAWN, DRONE, QUEEN].map((n) => coinStack(Array(n).fill("white")))];
 
 // counts[type] of the pieces in p's half; counts[0] is their total.
 function countPieces(cells, p) {
