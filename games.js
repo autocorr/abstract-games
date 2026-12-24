@@ -727,6 +727,16 @@ export const games = [
     module: "games/brax/game.js",
   },
   {
+    id: "focus",
+    other: true,
+    title: "Focus",
+    by: "Sid Sackson",
+    board: "8×8 board without corners",
+    blurb: "Move a stack you top, or pieces off the top of it, exactly as many squares as the pieces you move, stacking on whatever you land on. Pieces beyond five come off the bottom, captured or kept in reserve. You win if your opponent cannot move.",
+    path: "games/focus/",
+    module: "games/focus/game.js",
+  },
+  {
     id: "blue-and-gray",
     other: true,
     title: "Blue and Gray",
