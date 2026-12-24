@@ -23,7 +23,7 @@
 // captains are blocked and neither player can break the impasse, the captain
 // farther along its path wins. The sources leave it to the players to agree
 // on that; here it is an impasse when a position comes up a third time, or
-// after 40 moves by each side without a capture or a captain's move. Captains
+// after 50 moves by each side without a capture or a captain's move. Captains
 // level at an impasse draw. The sources don't say who moves first (here it is
 // Blue), nor what a player with no move does (here they pass).
 //
@@ -38,7 +38,7 @@ const BLUE = 1, GRAY = 2;
 const CAPTAIN = 4;         // bit set on a captain's cell value
 const N = 9, SIZE = N * N;
 const CENTER = (SIZE - 1) / 2;
-const QUIET_LIMIT = 80;    // plies without a capture or a captain's move
+const QUIET_LIMIT = 100;   // plies without a capture or a captain's move
 
 const PLAYERS = {
   [BLUE]: { name: "Blue", fill: "#2457c5", mark: "#ffffff" },
