@@ -9,10 +9,14 @@ import { CROWN, DECK, SUITS, isAce, isPersonality } from "./deck.js";
 export const CARD_W = 100;
 export const CARD_H = 140;
 
-const FACE = "#ffffff";
-const EDGE = "rgba(0, 0, 0, 0.3)";
-const INK = "#231f20";
-const BAND = "#5b3a78";
+// The colors of a face in each UI theme: `paper` is what the art's white
+// becomes (its colors are multiplied by it), and `line` frames the art.
+const LIGHT = {
+  face: "#ffffff", edge: "rgba(0, 0, 0, 0.3)", ink: "#231f20", band: "#5b3a78", line: "#231f20", paper: null, suitOpacity: 1,
+};
+const DARK = {
+  face: "#262b34", edge: "#4a5160", ink: "#e9e6df", band: "#6a4691", line: "#0d0f12", paper: "#cfcbc1", suitOpacity: 0.92,
+};
 const BACK = "#3b3350";
 const BACK_EDGE = "#241f33";
 const BACK_LINE = "#8f82b3";
@@ -49,35 +53,51 @@ function text(x, y, str, size, fill, extra = {}) {
 }
 
 // The rank, centered at the top of the left column.
-function rankMark(card) {
+function rankMark(card, ink) {
   if (card.rank === CROWN) {
     return svgEl("path", {
-      d: "M5 13L10.5 22L16 9L21.5 22L27 13L24.5 34H7.5Z", fill: FACE, stroke: INK, "stroke-width": 3.2, "stroke-linejoin": "round",
+      d: "M5 13L10.5 22L16 9L21.5 22L27 13L24.5 34H7.5Z", fill: "none", stroke: ink, "stroke-width": 3.2, "stroke-linejoin": "round",
     });
   }
-  return text(16, 35, isAce(card) ? "A" : String(card.rank), 36, INK);
+  return text(16, 35, isAce(card) ? "A" : String(card.rank), 36, ink);
 }
 
 // The face of `card` as a <g> in a CARD_W x CARD_H box at the origin. With
 // `band`, a personality's name stands in a colored band, for games that
-// treat personalities apart.
-export function cardFace(card, { band = false } = {}) {
+// treat personalities apart. `dark` draws it for the dark theme: a dark card
+// with light marks, the art's white softened.
+export function cardFace(card, { band = false, dark = false } = {}) {
+  const { face, edge, ink, band: bandColor, line, paper, suitOpacity } = dark ? DARK : LIGHT;
+  const suit = (s, x, y, size) => {
+    const node = image(suitUrl(s), x, y, size, size);
+    if (suitOpacity < 1) node.setAttribute("opacity", suitOpacity);
+    return node;
+  };
   const g = svgEl("g");
-  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: FACE, stroke: EDGE, "stroke-width": 2 }));
-  g.append(rankMark(card));
-  card.suits.forEach((s, i) => g.append(image(suitUrl(s), 3, 41 + i * 29, 26, 26)));
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: face, stroke: edge, "stroke-width": 2 }));
+  g.append(rankMark(card, ink));
+  card.suits.forEach((s, i) => g.append(suit(s, 3, 41 + i * 29, 26)));
   if (isAce(card)) {
-    g.append(image(suitUrl(card.suits[0]), 34, 40, 60, 60));
+    g.append(suit(card.suits[0], 34, 40, 60));
     return g;
   }
   const art = illustrationUrl(card);
   if (art) {
-    g.append(image(art, ART.x, ART.y, ART.w, ART.h));
-    g.append(svgEl("rect", { x: ART.x, y: ART.y, width: ART.w, height: ART.h, fill: "none", stroke: INK, "stroke-width": 1 }));
+    const box = { x: ART.x, y: ART.y, width: ART.w, height: ART.h };
+    const picture = image(art, ART.x, ART.y, ART.w, ART.h);
+    if (paper) {
+      picture.setAttribute("style", "mix-blend-mode: multiply");
+      const panel = svgEl("g", { style: "isolation: isolate" });
+      panel.append(svgEl("rect", { ...box, fill: paper }), picture);
+      g.append(panel);
+    } else {
+      g.append(picture);
+    }
+    g.append(svgEl("rect", { ...box, fill: "none", stroke: line, "stroke-width": 1 }));
   }
   const banded = band && isPersonality(card);
-  if (banded) g.append(svgEl("path", { d: "M2 112H98V130A8 8 0 0 1 90 138H10A8 8 0 0 1 2 130Z", fill: BAND }));
-  g.append(text(50, 129.5, card.name, card.name.length > 10 ? 11.5 : 14, banded ? "#ffffff" : INK, { "font-weight": 650 }));
+  if (banded) g.append(svgEl("path", { d: "M2 112H98V130A8 8 0 0 1 90 138H10A8 8 0 0 1 2 130Z", fill: bandColor }));
+  g.append(text(50, 129.5, card.name, card.name.length > 10 ? 11.5 : 14, banded ? "#ffffff" : ink, { "font-weight": 650 }));
   return g;
 }
 
