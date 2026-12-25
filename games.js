@@ -1007,6 +1007,17 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "adaman",
+    other: true,
+    title: "Adaman",
+    by: "P.D. Magnus",
+    board: "Decktet of 36 cards",
+    blurb: "Discard resources that share a suit with a card to control it, matching or beating its rank. Other cards you control become resources in turn. You win by controlling all eleven personalities, before six of them gather in the palace.",
+    path: "games/adaman/",
+    module: "games/adaman/game.js",
+    solitaire: true,
+  },
+  {
     id: "mahjong-solitaire",
     other: true,
     title: "Mahjong Solitaire",
