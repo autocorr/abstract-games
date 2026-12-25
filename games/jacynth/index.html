@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jacynth</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The city and the hand. page.js sets the sizes: a card, and the
+     gap. */
+  .ja-wrap {
+    width: auto;
+    display: grid;
+    justify-content: center;
+    justify-items: center;
+    gap: calc(var(--ja-gap, 5px) * 2);
+    touch-action: manipulation;
+  }
+  .ja-wrap.beside { grid-template-columns: auto auto; column-gap: calc(var(--ja-gap, 5px) * 4); }
+  .ja-city {
+    position: relative;
+    width: calc(6 * var(--ja-cell, 60px) + 5 * var(--ja-gap, 5px));
+    height: calc(6 * var(--ja-cell, 60px) + 5 * var(--ja-gap, 5px));
+  }
+  .ja-cell {
+    position: absolute;
+    left: calc(var(--col) * (var(--ja-cell, 60px) + var(--ja-gap, 5px)));
+    top: calc(var(--row) * (var(--ja-cell, 60px) + var(--ja-gap, 5px)));
+    width: var(--ja-cell, 60px);
+    height: var(--ja-cell, 60px);
+  }
+  .ja-cell, .ja-held { box-sizing: border-box; padding: 0; border: 0; background: none; border-radius: 8%; -webkit-tap-highlight-color: transparent; }
+  .ja-empty { border: 1px dashed var(--line-strong); opacity: 0.55; }
+  .ja-space { border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); cursor: pointer; }
+  .ja-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); cursor: pointer; }
+  .ja-card:disabled { cursor: default; }
+  .ja-face { display: block; width: 100%; height: 100%; transition: filter 0.12s ease; }
+  .ja-card.last { outline: 2px solid var(--accent); }
+  .ja-card.trying, .ja-card.selected { outline: 3px solid var(--accent); z-index: 1; }
+  .ja-card.off .ja-face { filter: brightness(0.6) saturate(0.5); }
+  .ja-claim { opacity: 0.28; stroke-width: 3; transition: opacity 0.12s ease; }
+  .ja-card.claimable:focus-visible .ja-claim { opacity: 0.8; }
+  .ja-owner { fill: none; stroke-width: 4; }
+
+  .ja-side { display: grid; grid-template-columns: auto auto; gap: calc(var(--ja-gap, 5px) * 2) var(--ja-gap, 5px); align-content: center; }
+  .ja-hand { display: flex; gap: var(--ja-gap, 5px); width: calc(3 * var(--ja-cell, 60px) + 2 * var(--ja-gap, 5px)); height: var(--ja-cell, 60px); }
+  .beside .ja-hand { flex-direction: column; width: var(--ja-cell, 60px); height: calc(3 * var(--ja-cell, 60px) + 2 * var(--ja-gap, 5px)); }
+  .ja-held { display: block; flex: none; width: var(--ja-cell, 60px); height: var(--ja-cell, 60px); }
+  .ja-back { border: 2px dashed var(--line-strong); cursor: pointer; }
+  .ja-label { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--text-dim); }
+  .ja-label i { width: 9px; height: 9px; border-radius: 50%; background: var(--token); }
+  .ja-label.active { color: var(--text); }
+  .ja-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .beside .ja-foot { flex-direction: column; align-items: stretch; }
+  .ja-deck { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-align: center; text-transform: uppercase; color: var(--text-dim); }
+  .ja-actions { display: flex; gap: var(--ja-gap, 5px); }
+  .beside .ja-actions { flex-direction: column; }
+  .ja-foot .btn { min-width: 84px; }
+  .beside .ja-foot .btn { min-width: 0; }
+  .ja-actions .btn { justify-content: center; padding-block: 5px; }
+
+  .ja-pips { display: inline-flex; gap: 3px; align-self: center; }
+  .ja-pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--token); }
+  .ja-pips i.spent { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .player-row .score-main { min-width: 1.6em; text-align: right; }
+  .ja-credit { font-size: 12px; color: var(--text-dim); }
+
+  .ja-card.dealt { animation: ja-deal 0.3s ease backwards; }
+  @keyframes ja-deal { from { opacity: 0; transform: scale(0.85); } }
+  @media (hover: hover) {
+    .ja-hand .ja-card:hover:not(:disabled, .selected) { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+    .ja-space:hover { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+    .ja-card.claimable:hover .ja-claim { opacity: 0.8; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ja-face, .ja-claim { transition: none; }
+    .ja-card.dealt { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    P.D. Magnus designed <i>Jacynth</i> for his <i>Decktet</i>, a deck of cards from another world.
+    It is among the oldest of cities, and you want its streets under your influence.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    The basic Decktet has 36 cards in six suits: Moons, Suns, Waves, Leaves, Wyrms and Knots.
+    Aces are rank 1 and Crowns are rank 10, each with one suit.
+    The cards of ranks 2 to 9 have two suits each.
+    You also have four influence <i>tokens</i> of your color.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The city is a grid of six by six spaces, and begins with a few cards dealt face up.
+    You each have a hand of three cards, kept face up for both of you to see.
+    Violet goes first.
+  </p>
+  <p>
+    <b>Starting Cards:</b> In the <i>Razeway</i>, six cards run from corner to corner.
+    In the <i>Towers</i>, four cards stand apart.
+    In the <i>Old City</i>, six cards are scattered, one in each row and column.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On your turn, <i>play</i> a card, then <i>claim</i> with a token if you wish, then <i>draw</i> a card.
+  </p>
+  <p>
+    <b>Play:</b> Place a card from your hand on an empty space directly above, below, left or right of a card in the city.
+  </p>
+  <p>
+    <b>Claim:</b> Put one of your tokens on any card in the city, even one you did not play.
+    The card must not have a token already.
+    <b>You cannot claim a card if your opponent controls any district it is in.</b>
+    Tokens never move.
+  </p>
+  <p>
+    <b>Draw:</b> Draw a card from the deck. Once the deck is empty, play on without drawing.
+  </p>
+  <p>
+    <b>Districts:</b> A <i>district</i> is a group of cards that share a suit, joined along their edges.
+    A card with two suits is in two districts, one for each.
+    A single card can be a district.
+  </p>
+  <p>
+    <b>Control:</b> You control a district if you have a token on one of its cards.
+    When districts join and both players have tokens there, <b>the token on the highest ranked card controls it.</b>
+    Your tokens do not add together.
+  </p>
+  <p>
+    The game ends when the city is full.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Score 1 point for each card in each district you control. A card counts twice if you control both of its districts.
+    The higher score wins.
+  </p>
+  <p class="ja-credit">
+    Card art © 2008–10 P.D. Magnus, from the <a href="http://www.decktet.com/">Decktet</a>, resized and laid out anew under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+  </p>
+</template>
+
+<script type="module">
+  import { mountJacynth } from "./page.js";
+  window.app = mountJacynth();
+</script>
+</body>
+</html>
