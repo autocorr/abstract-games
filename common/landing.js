@@ -56,6 +56,29 @@ async function thumbnail(entry, svg) {
   renderer.draw({ pieces: shown, players: game.players, markers });
 }
 
+// How far ahead of the viewport thumbnails load: two screens above and below.
+const THUMBNAIL_MARGIN = "200% 0px";
+
+// Returns load(svg, draw), which calls draw() once `svg` comes near the
+// viewport, so a game's code and art are fetched only if its card may be
+// seen. Cards in a collapsed section wait until it opens. A card keeps its
+// thumbnail's square meanwhile (base.css), so nothing moves when it is drawn.
+function whenNear() {
+  const waiting = new Map();
+  const observer = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      waiting.get(target)?.();
+      waiting.delete(target);
+    }
+  }, { rootMargin: THUMBNAIL_MARGIN });
+  return (svg, draw) => {
+    waiting.set(svg, draw);
+    observer.observe(svg);
+  };
+}
+
 // Fill the landing page: cards for `games` in the lists of the sections
 // #original, #other and #solitaire, links to the starred ones in #favorites,
 // the Theme control in #theme, the search dialog (#search, #search-dialog)
@@ -92,6 +115,7 @@ export function mountLanding(registry) {
     return star;
   };
 
+  const loadNear = whenNear();
   for (const entry of games) {
     const svg = svgEl("svg", { "aria-hidden": "true" });
     // The title's link covers the whole card (base.css), so the star button
@@ -104,7 +128,7 @@ export function mountLanding(registry) {
           starButton(entry)),
         h("div", { class: "byline" }, byline(entry)),
         h("p", {}, entry.blurb))));
-    thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err));
+    loadNear(svg, () => thumbnail(entry, svg).catch((err) => console.error(`thumbnail for ${entry.id}:`, err)));
   }
 
   // The starred games' titles, by title; hidden while there are none.
