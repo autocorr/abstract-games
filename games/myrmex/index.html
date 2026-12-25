@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Myrmex</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="../../common/cards/table.css">
+<link rel="stylesheet" href="../../common/cards/spider-page.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  .my-credit { font-size: 12px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Greg James designed <i>Myrmex</i> for the <i>Decktet</i>, P.D. Magnus's deck of cards from another world.
+    You are a worker ant, sorting what the colony brings in.
+    It plays like <i>Spider</i>, but most cards have two suits, and can be sorted into either.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    A deck of 60 cards made from two Decktets, in six suits: Moons, Suns, Waves, Leaves, Wyrms and Knots.
+    Each suit has one Ace and one Crown.
+    The cards of ranks 2 to 9 have two suits each, and there are two copies of every one.
+    The ranks run Crown, 9, 8 down to 2, then Ace.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Shuffle the cards and deal 32 of them face down into eight columns of four.
+    Turn the last card of each column face up.
+    The other 28 cards form the stock.
+    For an easier game, deal all 32 cards face up.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    <b>Moving:</b> You may move the last card of a column onto the last card of another column that is one rank higher, in any suit.
+    Any card may move to an empty column.
+  </p>
+  <p>
+    <b>Runs:</b> Cards in falling rank, each one lower than the card above it, may move together as one card if they share a suit.
+    <b>One suit must be on all of them.</b>
+    For example, the Castle (7 of Suns and Knots), the Penitent (6 of Suns and Wyrms) and the Discovery (5 of Suns and Waves) form a run of Suns, and may move onto any 8.
+  </p>
+  <p>
+    <b>Turning up:</b> Whenever the last card of a column is face down, turn it face up.
+  </p>
+  <p>
+    <b>Dealing:</b> At any time, you may deal eight cards from the stock, one face up onto each column, even an empty one.
+    The fourth and last deal has only four cards, for the first four columns.
+  </p>
+  <p>
+    <b>Taking off:</b> When a column ends in a whole run from Crown to Ace that shares a suit, take it off the table.
+  </p>
+  <p>
+    <b>Controls:</b> Tap a card to move it, with the cards below it, to the best place; tap it again to try the next place.
+    Drag cards to choose the place yourself.
+    Tap the stock to deal.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win once all six suits are off the table.
+    The game ends early if the stock is empty and you cannot move.
+    One to five suits are then a partial win, and none a total loss.
+  </p>
+  <p class="my-credit">
+    Card art © 2008–10 P.D. Magnus, from the <a href="http://www.decktet.com/">Decktet</a>, resized, cropped and laid out anew under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+  </p>
+</template>
+
+<script type="module">
+  import { mountMyrmex } from "./page.js";
+  window.app = mountMyrmex();
+</script>
+</body>
+</html>

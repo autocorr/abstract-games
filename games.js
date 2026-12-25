@@ -1039,6 +1039,17 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "myrmex",
+    other: true,
+    title: "Myrmex",
+    by: "Greg James",
+    board: "Two Decktets, 60 cards",
+    blurb: "Build down by rank in any suit across eight columns, as in Spider, but most cards have two suits. Cards in sequence move together only if one suit is on all of them. You win by sorting all 60 cards into six runs from Crown to Ace, one in each suit.",
+    path: "games/myrmex/",
+    module: "games/myrmex/game.js",
+    solitaire: true,
+  },
+  {
     id: "mahjong-solitaire",
     other: true,
     title: "Mahjong Solitaire",
