@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adaman</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: the palace, the capital and the resources, in rows of five.
+     page.js sets the card width and the gap. */
+  .ad-wrap { width: auto; display: flex; flex-direction: column; align-items: center; gap: var(--ad-gap, 10px); touch-action: manipulation; }
+  .ad-label {
+    display: flex;
+    justify-content: space-between;
+    height: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .ad-row-count { font-variant-numeric: tabular-nums; }
+  .ad-row-count.ad-warn { color: #e0603a; }
+  .ad-row { display: flex; gap: var(--ad-gap, 10px); }
+  .ad-slot { flex: none; width: var(--ad-w, 100px); aspect-ratio: 5 / 7; }
+  .ad-empty { border: 2px dashed var(--line-strong); border-radius: calc(var(--ad-w, 100px) * 0.08); box-sizing: border-box; }
+  /* The sixth personality: the row closes up to fit it. */
+  .ad-palace.crowded .ad-slot + .ad-slot { margin-left: calc((var(--ad-w, 100px) + var(--ad-gap, 10px)) / -5); }
+  .ad-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: calc(var(--ad-w, 100px) * 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .ad-face { display: block; width: 100%; height: 100%; border-radius: inherit; transition: filter 0.12s ease; }
+  .ad-card:disabled { cursor: default; }
+  .ad-card.beyond .ad-face { filter: brightness(0.62) saturate(0.6); }
+  .ad-dark .ad-card.beyond .ad-face { filter: brightness(0.6) saturate(0.45); }
+  .ad-card.marked { outline: 3px dashed var(--accent); outline-offset: 1px; }
+  .ad-card.selected { outline: 3px solid var(--accent); outline-offset: 1px; transform: translateY(-4px); }
+  .ad-card.dealt { animation: ad-deal 0.3s ease 0.12s backwards; }
+  @keyframes ad-deal { from { opacity: 0; transform: translateY(-10px); } }
+  @media (hover: hover) {
+    .ad-card:hover:not(:disabled, .selected) { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transform: translateY(-2px); }
+  }
+  .ad-wrap.finished .ad-face { filter: brightness(0.85); }
+  .ad-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); min-height: 40px; margin-top: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    .ad-card, .ad-face { transition: none; }
+    .ad-card.dealt { animation: none; }
+  }
+
+  .ad-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .ad-stat { display: flex; flex-direction: column; gap: 2px; }
+  .ad-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .ad-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ad-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  /* The eleven personalities, in color once controlled. */
+  .ad-people { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; margin: var(--space-2) 0; }
+  .ad-person {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: #fff top center / 145% auto no-repeat;
+    filter: grayscale(1);
+    opacity: 0.35;
+  }
+  .ad-dark .ad-person { background-color: #cfcbc1; background-blend-mode: multiply; }
+  .ad-person.held { filter: none; opacity: 1; }
+  .ad-credit { font-size: 12px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    P.D. Magnus designed <i>Adaman</i> for the <i>Decktet</i>, his deck of cards from another world.
+    You are the heir to the throne, scheming to hurry things along by bringing everyone who matters under your control.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    The basic Decktet has 36 cards in six suits: Moons, Suns, Waves, Leaves, Wyrms and Knots.
+    Aces are rank 1 and Crowns are rank 10, each with one suit.
+    The cards of ranks 2 to 9 have two suits each.
+    Eleven cards are <i>personalities</i>, with their names in a purple band.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Five cards are dealt face up in a row, the <i>capital</i>.
+    Five more are dealt below it, your <i>resources</i>.
+    A personality dealt to your resources goes to the <i>palace</i>, the row above the capital, and another card is dealt in its place.
+    A deal that is lost before your first turn is dealt again.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On your turn, <i>control</i> a card in the palace or the capital by discarding one or more of your resources.
+  </p>
+  <p>
+    <b>Cost:</b> Each card you discard must share a suit with the card you control, but the discards need not share a suit with each other.
+    Their ranks must add up to at least its rank.
+    You may discard more than you need.
+  </p>
+  <p>
+    <b>Personalities:</b> A personality you control leaves play and counts toward your goal.
+  </p>
+  <p>
+    <b>Other cards:</b> Any other card you control joins your resources, for you to discard on a later turn.
+  </p>
+  <p>
+    <b>Refill:</b> After your turn, the capital is dealt back up to five cards, and then your resources.
+    As before, <b>personalities dealt to your resources go to the palace.</b>
+    Once the deck is empty, play on with the cards you have.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you control all eleven personalities.
+    You lose if (<b>1</b>) you cannot control any card, or (<b>2</b>) a sixth personality comes to the palace.
+  </p>
+  <p>
+    Your score is the total rank of the personalities you control, 66 for all eleven.
+    If you win, add the ranks of the resources you have left.
+    If you lose to a sixth personality in the palace, your score is 0.
+  </p>
+  <p class="ad-credit">
+    Card art © 2008–10 P.D. Magnus, from the <a href="http://www.decktet.com/">Decktet</a>, resized and laid out anew under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+  </p>
+</template>
+
+<script type="module">
+  import { mountAdaman } from "./page.js";
+  window.app = mountAdaman();
+</script>
+</body>
+</html>
