@@ -112,13 +112,16 @@ export function cardFace(card, { band = false, dark = false } = {}) {
 // suits as on a face, the whole art beside them, and no name.
 export const SQUARE = 100;
 const SQUARE_ART = { x: 36, y: 4, width: 59.4, height: 92 };
-// The middles of the suits on a square card, one below the other, and
-// their size, for pages that mark them.
-export const squareSuitAt = (i) => ({ x: 18, y: 52 + i * 30, size: 27 });
+// The middle and the size of a square card's suit `i` (0 or 1), for drawing
+// it and for pages that mark it: in a column under the rank, or on a
+// `minimal` card in the top and bottom left corners.
+export const squareSuitAt = (i, { minimal = false } = {}) =>
+  (minimal ? { x: 25, y: 25 + i * 50, size: 36 } : { x: 18, y: 52 + i * 30, size: 27 });
 
 // The square face of `card` as an <svg> with class `cls`; null is a card
-// face down.
-export function squareSvg(card, { cls = "dk-square", dark = false } = {}) {
+// face down. A `minimal` card has no art, only its suits and, in the top
+// right corner, its rank.
+export function squareSvg(card, { cls = "dk-square", dark = false, minimal = false } = {}) {
   const svg = svgEl("svg", { viewBox: `0 0 ${SQUARE} ${SQUARE}`, class: cls, "aria-hidden": "true" });
   if (!card) {
     svg.append(svgEl("rect", { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
@@ -129,7 +132,7 @@ export function squareSvg(card, { cls = "dk-square", dark = false } = {}) {
   const { face, edge, ink, line, paper, suitOpacity } = dark ? DARK : LIGHT;
   svg.append(svgEl("rect", { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8, fill: face, stroke: edge, "stroke-width": 2 }));
   const mark = rankMark(card, ink);
-  mark.setAttribute("transform", "translate(2 -2)");
+  mark.setAttribute("transform", minimal ? "translate(55 1.5) scale(1.1)" : "translate(2 -2)");
   svg.append(mark);
   const suit = (s, x, y, size) => {
     const node = image(suitUrl(s), x - size / 2, y - size / 2, size, size);
@@ -137,9 +140,10 @@ export function squareSvg(card, { cls = "dk-square", dark = false } = {}) {
     return node;
   };
   card.suits.forEach((s, i) => {
-    const { x, y, size } = squareSuitAt(i);
+    const { x, y, size } = squareSuitAt(i, { minimal });
     svg.append(suit(s, x, y, size));
   });
+  if (minimal) return svg;
   if (isAce(card)) {
     svg.append(suit(card.suits[0], 65.5, 50, 54));
     return svg;
