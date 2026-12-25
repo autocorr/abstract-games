@@ -21,6 +21,8 @@ const FILES = [
   "common/board/pockets.js",
   "common/board/square.js",
   "common/cards/faces.js",
+  "common/cards/spider-page.css",
+  "common/cards/spider-page.js",
   "common/cards/table.css",
   "common/cards/table.js",
   "common/cards/waste-page.js",

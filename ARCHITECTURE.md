@@ -70,12 +70,15 @@ common/
     waste-page.js           mountWasteSolitaire(): the page of a waste-pile solitaire
     waste.css               its styles, linked by each such game's page
     waste-thumbnail.js      its landing-page thumbnail
+    spider-page.js          mountSpiderPage(): the page of a solitaire like Spider
+    spider-page.css         its styles, linked by each such game's page after table.css
     table.js                tableau solitaires (Klondike, FreeCell, Shenzhen, Spider): cardDrag()
                             to drag cards to a pile, cardRects() and slideCards() to animate moves
     table.css               their shared styles (tb- classes), linked by each such game's page
   decktet/                  the Decktet's basic deck (art CC BY-NC-SA, not MIT; see its README)
     deck.js                 its 36 cards: names, ranks, suits, types (no DOM)
-    faces.js                card faces and back as SVG around the art, preloadArt()
+    faces.js                card faces (whole, square, or stacked in columns) and back as SVG
+                            around the art, preloadArt()
     emblems.js              emblemCard(): simplified cards with no pictures, for thumbnails
     art/                    the illustrations and suit symbols (WebP)
   board/
@@ -776,6 +779,9 @@ Klondike, FreeCell, Shenzhen and Spider keep their own rules, layout and
 rendering, but share their interaction (`common/cards/table.js`: tap, drag
 to the nearest pile that takes the cards, slide cards from where they were)
 and styles (`common/cards/table.css`, whose `tb-` classes they all use).
+Spider's page itself is `mountSpiderPage()` in `common/cards/spider-page.js`,
+for any game of dealt columns, runs taken off and a stock dealt onto the
+columns: a game gives its rules module, card faces and Setup rows.
 
 ## Word lists
 

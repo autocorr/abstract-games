@@ -1,0 +1,25 @@
+/* Spider's kind of solitaire, after table.css: the columns, then a bar of the
+   runs taken off, Undo and the stock. spider-page.js sets --tb-columns, and
+   --tb-done-w and --tb-stock-w in card widths. */
+.tb-table { grid-template-columns: repeat(var(--tb-columns, 10), var(--tb-w, 60px)); }
+.tb-slot.flash { animation: tb-flash 0.9s ease; }
+@keyframes tb-flash { 0%, 50% { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+
+.tb-bar { margin-top: calc(var(--tb-gap, 6px) * 1.5); height: calc(var(--tb-w, 60px) * 1.4); }
+.tb-done, .tb-stock { position: relative; height: 100%; flex: none; }
+.tb-done { width: calc(var(--tb-w, 60px) * var(--tb-done-w, 3)); }
+.tb-stock {
+  width: calc(var(--tb-w, 60px) * var(--tb-stock-w, 2));
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb-stock:disabled { cursor: default; }
+.tb-stock .tb-slot, .tb-done .tb-slot { position: absolute; top: 0; }
+.tb-stock .tb-slot { right: 0; }
+.tb-pile-card { position: absolute; top: 0; width: var(--tb-w, 60px); aspect-ratio: 5 / 7; }
+.tb-bar .btn { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .tb-slot.flash { animation: none; } }

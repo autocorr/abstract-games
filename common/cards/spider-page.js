@@ -1,59 +1,66 @@
-// Spider: the page. Builds the usual game page layout (the ten columns with
-// the runs taken off, Undo and the stock under them on the left; the gutter
-// with the turn card, Setup and Rules on the right) around the rules in
-// rules.js.
+// Spider's kind of solitaire: the page. Builds the usual game page layout (the
+// columns with the runs taken off, Undo and the stock under them on the left;
+// the gutter with the turn card, Setup and Rules on the right) around a game's
+// own rules and cards.
 //
 // Play is by tap or drag. Tapping a card moves it and the cards below it to
-// the best place (see targets() in rules.js); tapping it again at once moves
-// it on to the next place instead. Dragging chooses the place. Tapping a card
-// that cannot be lifted moves the run at the end of its column. Moves
-// animate from where the cards were, so a tap shows where they went.
+// the best place (the first of the rules' targets()); tapping it again at
+// once moves it on to the next place instead. Dragging chooses the place.
+// Tapping a card that cannot be lifted moves the run at the end of its
+// column. Moves animate from where the cards were, so a tap shows where they
+// went.
 
-import {
-  COLUMNS, DEFAULT_SUITS, RUNS, SUIT_COUNTS, canDeal, canLift, canMove, cardName, deal, deals, move, newGame,
-  runStart, targets,
-} from "./rules.js";
-import {
-  ASPECT, BACK_STRIP, CARD_STYLES, DEFAULT_CARD_STYLE, DEFAULT_SUIT_COLORS, INDEX_STRIP, SUIT_COLORS, SUIT_COLOR_CHOICES, cardSvg,
-} from "./cards.js";
-import { h, readStored, writeStored } from "../../common/ui/dom.js";
-import { choiceRow, namedChoices } from "../../common/ui/setup.js";
-import { gamePage, reducedMotion } from "../../common/ui/page.js";
-import { cardDrag, slide, shake } from "../../common/cards/table.js";
+import { h, readStored, writeStored } from "../ui/dom.js";
+import { gamePage, reducedMotion } from "../ui/page.js";
+import { cardDrag, slide, shake } from "./table.js";
 
-const ID = "spider";
-const TITLE = "Spider";
-const STORAGE_KEY = `abstract-games:${ID}`;
 const MAX_CARD_W = 96;
 const MIN_CARD_W = 24;
 const MOVE_MS = 190;
 const DEAL_STAGGER_MS = 35;
-const FAN = 0.28;              // the overlap of the stock's and the runs' cards, in card widths
+const FAN = 0.28;              // the step between the stock's cards, in card widths
 
-function loadSettings() {
-  const stored = readStored(STORAGE_KEY);
+// The wins and the fewest moves in a win, for each of `variants`, from what a
+// page of this kind stored.
+export function loadRecords(stored, variants) {
   const wins = {};
   const best = {};
-  for (const n of SUIT_COUNTS) {
-    wins[n] = Number.isFinite(stored.wins?.[n]) ? stored.wins[n] : 0;
-    best[n] = Number.isFinite(stored.best?.[n]) ? stored.best[n] : null;
+  for (const v of variants) {
+    wins[v] = Number.isFinite(stored.wins?.[v]) ? stored.wins[v] : 0;
+    best[v] = Number.isFinite(stored.best?.[v]) ? stored.best[v] : null;
   }
-  return {
-    // Earlier versions had four-color styles of their own.
-    cards: stored.cards in CARD_STYLES ? stored.cards : stored.cards === "nightFour" ? "night" : DEFAULT_CARD_STYLE,
-    suitColors: SUIT_COLORS.includes(stored.suitColors) ? stored.suitColors
-      : stored.cards === "four" || stored.cards === "nightFour" ? 4 : DEFAULT_SUIT_COLORS,
-    suits: SUIT_COUNTS.includes(stored.suits) ? stored.suits : DEFAULT_SUITS,
-    wins,
-    best,
-  };
+  return { wins, best };
 }
 
-
-// ---- mount ----
-
-export function mountSpider(root = document.body) {
-  const settings = loadSettings();
+// Mount the page of the game `id`. It supplies:
+//   rules        its rules module: COLUMNS, RUNS, DEALS, canDeal, canLift, canMove,
+//                deal, deals, move, runStart and targets, as in
+//                games/spider/rules.js; a state has columns, stock, done,
+//                moves and won
+//   load(stored) its settings from what was stored, with those of
+//                loadRecords()
+//   newGame(settings)       a new game's state
+//   variant(s)              the key of the wins and best that `s` counts for
+//   bestTitle               what "Best" means
+//   cardName(card)          a card in words
+//   face(card, settings)    a card as an <svg class="tb-face">; null: its back
+//   runCard(done)           the card that shows a run taken off
+//   runFan       how much of it shows beside the next one, in card widths
+//                (default: as in the stock)
+//   aspect, backStrip, indexStrip   a card's height in widths, and how much
+//                of its height a card shows, face down and face up, under
+//                the next card of its column
+//   deepest      [down, up]: the column of face-down and face-up cards that
+//                the cards are sized to fit at full step
+//   setupRows(settings, { save, start, redraw })   the Setup rows
+//   statusNodes(s)          what the turn card says before a win (optional)
+export function mountSpiderPage({
+  id: ID, title: TITLE, rules, load, newGame, variant, bestTitle, cardName, face: drawFace, runCard, runFan = FAN,
+  aspect: ASPECT, backStrip: BACK_STRIP, indexStrip: INDEX_STRIP, deepest, setupRows, statusNodes = () => [],
+}, root = document.body) {
+  const { COLUMNS, RUNS, DEALS, canDeal, canLift, canMove, deal, deals, move, runStart, targets } = rules;
+  const STORAGE_KEY = `abstract-games:${ID}`;
+  const settings = load(readStored(STORAGE_KEY));
   const persist = () => writeStored(STORAGE_KEY, settings);
 
   let s = null;              // the rules state
@@ -69,6 +76,9 @@ export function mountSpider(root = document.body) {
   ui.stock = h("button", { type: "button", class: "tb-stock", onclick: onDeal });
   ui.bar = h("div", { class: "tb-bar" }, ui.done, ui.undo, ui.stock);
   ui.tableWrap = h("div", { class: "board-wrap tb-wrap" }, ui.table, ui.bar);
+  ui.tableWrap.style.setProperty("--tb-columns", COLUMNS);
+  ui.tableWrap.style.setProperty("--tb-done-w", 1 + (RUNS - 1) * runFan);
+  ui.tableWrap.style.setProperty("--tb-stock-w", 1 + (DEALS - 1) * FAN);
   ui.layer = h("div", { class: "tb-layer", "aria-hidden": "true" });
 
   const stat = (label) => {
@@ -85,28 +95,16 @@ export function mountSpider(root = document.body) {
     ui.status,
     h("div", { class: "turn-buttons" }, h("button", { class: "btn", onclick: () => start() }, "New game")));
 
-  // Four suit colors only differ from two in a four-suit deal, so the row is
-  // off for the others.
-  const suitColorsRow = choiceRow("Suit colors", SUIT_COLOR_CHOICES,
-    settings.suitColors, (v) => { settings.suitColors = Number(v); persist(); renderBoard(); });
-  const syncSuitColors = () => suitColorsRow.control.disable(() => settings.suits !== 4);
-  syncSuitColors();
   const frame = gamePage({
     id: ID, title: TITLE, root, board: ui.tableWrap, turnCard: ui.turnCard, after: [ui.layer],
-    setupRows: [
-      choiceRow("Suits dealt", SUIT_COUNTS.map((n) => ({ value: n, label: String(n) })), settings.suits,
-        (v) => { settings.suits = Number(v); persist(); syncSuitColors(); start(); }).node,
-      choiceRow("Cards", namedChoices(CARD_STYLES), settings.cards,
-        (v) => { settings.cards = v; persist(); renderBoard(); }).node,
-      suitColorsRow.node,
-    ],
+    setupRows: setupRows(settings, { save: persist, start, redraw: renderBoard }),
   });
   Object.assign(ui, frame.ui);
 
   // ---- play ----
 
   function start() {
-    s = newGame(Math.random, { suits: settings.suits });
+    s = newGame(settings);
     history = [];
     cycle = null;
     drag.cancel();
@@ -188,9 +186,9 @@ export function mountSpider(root = document.body) {
   }
 
   function recordWin() {
-    settings.wins[s.suits]++;
-    const best = settings.best[s.suits];
-    if (best === null || s.moves < best) settings.best[s.suits] = s.moves;
+    const v = variant(s);
+    settings.wins[v]++;
+    if (settings.best[v] === null || s.moves < settings.best[v]) settings.best[v] = s.moves;
     persist();
   }
 
@@ -253,7 +251,7 @@ export function mountSpider(root = document.body) {
     const r = ui.done.getBoundingClientRect();
     const w = metrics?.w ?? r.width;
     const k = Math.max(0, Math.min(RUNS - 1, s.done.length - 1));
-    return new DOMRect(r.left + k * w * FAN, r.top, w, w * ASPECT);
+    return new DOMRect(r.left + k * w * runFan, r.top, w, w * ASPECT);
   }
 
   // Slide each card from where `snap` saw it to where it is now: cards new to
@@ -312,7 +310,7 @@ export function mountSpider(root = document.body) {
     return { d, u };
   }
 
-  const face = (card) => cardSvg(card, settings.cards, settings.suitColors);
+  const face = (card) => drawFace(card, settings);
 
   // The column height: room for the longest column at full step (and at
   // least a few cards more than the deal), up to the height there is.
@@ -368,8 +366,8 @@ export function mountSpider(root = document.body) {
     if (!n) ui.stock.append(h("div", { class: "tb-slot" }));
     ui.stock.disabled = !n || s.won;
     ui.stock.setAttribute("aria-label", n ? `Deal (${n} left)` : "Stock empty");
-    ui.done.replaceChildren(...s.done.map((suit, k) =>
-      h("div", { class: "tb-pile-card", style: `left: ${k * w * FAN}px` }, face({ suit, rank: 13 }))));
+    ui.done.replaceChildren(...s.done.map((run, k) =>
+      h("div", { class: "tb-pile-card", style: `left: ${k * w * runFan}px` }, face(runCard(run)))));
     if (!s.done.length) ui.done.append(h("div", { class: "tb-slot" }));
     ui.undo.disabled = !history.length;
   }
@@ -397,16 +395,16 @@ export function mountSpider(root = document.body) {
     renderBoard();
     ui.runs.value.replaceChildren(String(s.done.length), h("small", {}, ` / ${RUNS}`));
     ui.moves.value.textContent = String(s.moves);
-    ui.wins.value.textContent = String(settings.wins[s.suits]);
-    const best = settings.best[s.suits];
+    ui.wins.value.textContent = String(settings.wins[variant(s)]);
+    const best = settings.best[variant(s)];
     ui.best.value.textContent = best === null ? "—" : String(best);
-    ui.best.node.title = "Fewest moves in a win with this many suits";
+    ui.best.node.title = bestTitle;
     ui.status.replaceChildren(...(s.won
       ? [h("div", { class: "verdict" }, h("b", {}, `You win in ${s.moves} moves!`))]
-      : []));
+      : statusNodes(s)));
   }
 
-  // ---- layout: the largest cards that fit ten across ----
+  // ---- layout: the largest cards that fit the columns across ----
 
   function measure() {
     const { wide, w: availW, h: roomH } = frame.room(ui.tableWrap, { frameless: true });
@@ -414,9 +412,10 @@ export function mountSpider(root = document.body) {
     if (availW <= 0 || availH <= 0) return null;
     const gap = Math.round(Math.max(3, Math.min(10, availW / 90)));
     const byW = (availW - (COLUMNS - 1) * gap) / COLUMNS;
-    // Room for a column of five face-down cards and nine face-up ones at full
-    // step, with the bar of the runs, Undo and the stock under it.
-    const depth = ASPECT * (1 + 5 * BACK_STRIP + 8 * INDEX_STRIP);
+    // Room for the deepest column at full step, with the bar of the runs, Undo
+    // and the stock under it.
+    const [down, up] = deepest;
+    const depth = ASPECT * (1 + down * BACK_STRIP + (up - 1) * INDEX_STRIP);
     const byH = (availH - 2 * gap) / (depth + ASPECT);
     const w = Math.floor(Math.max(MIN_CARD_W, Math.min(MAX_CARD_W, byW, byH)));
     const cardH = w * ASPECT;
@@ -444,5 +443,8 @@ export function mountSpider(root = document.body) {
     deal: onDeal,
     undo: onUndo,
     reset: start,
+    // Start from the state `next` (for trying out positions).
+    load(next) { start(); s = next; render(); },
+    redraw: renderBoard,
   };
 }
