@@ -8,7 +8,7 @@
 // The page gets a single classic inline script (no imports, data: URLs,
 // import maps or workers), as sandboxed viewers may block those; the AI
 // searches on the main thread, so the page pauses while it thinks. The
-// Cburnett chess pieces are inlined as data URLs; other image files a game
+// Cburnett chess pieces and the Decktet's pictures are inlined as data URLs; other image files a game
 // loads by URL are not, except literal new URL("*.svg", import.meta.url)
 // ones; literal new URL("*.gz", import.meta.url) data files (the word lists)
 // become base64 data URLs. The landing page bundles every registered game's module for its
@@ -141,6 +141,16 @@ function load(rel) {
     const from = "new URL(`../pieces/cburnett/${name}.svg`, import.meta.url).href";
     if (!src.includes(from)) throw new Error("bundle.mjs: chess piece URLs changed; update the inlining");
     src = src.replace(from, `${JSON.stringify(urls)}[name]`);
+  }
+  if (rel === "common/decktet/faces.js") {
+    // So are the Decktet's pictures.
+    const dir = path.join(root, "common/decktet/art");
+    const urls = Object.fromEntries(fs.readdirSync(dir).map((f) => [
+      path.parse(f).name, "data:image/webp;base64," + fs.readFileSync(path.join(dir, f)).toString("base64"),
+    ]));
+    const from = "new URL(`./art/${name}.webp`, import.meta.url).href";
+    if (!src.includes(from)) throw new Error("bundle.mjs: Decktet picture URLs changed; update the inlining");
+    src = src.replace(from, () => `(${JSON.stringify(urls)})[name]`);
   }
   if (rel === "common/landing.js") {
     // Every game's module is bundled (below): read it from the registry.

@@ -1,0 +1,105 @@
+// Decktet cards drawn as SVG around the deck's own art (see README.md). The
+// printed cards have small corner marks, which are lost on a phone, so a face
+// here gives the rank and suits a wide column on the left, with the art
+// beside it and the name below.
+
+import { svgEl } from "../ui/dom.js";
+import { CROWN, DECK, SUITS, isAce, isPersonality } from "./deck.js";
+
+export const CARD_W = 100;
+export const CARD_H = 140;
+
+const FACE = "#ffffff";
+const EDGE = "rgba(0, 0, 0, 0.3)";
+const INK = "#231f20";
+const BAND = "#5b3a78";
+const BACK = "#3b3350";
+const BACK_EDGE = "#241f33";
+const BACK_LINE = "#8f82b3";
+
+// The art is 1000 x 1550 on the printed card.
+const ART = { x: 31, y: 5, w: 65, h: 65 * 1.55 };
+
+const artUrl = (name) => new URL(`./art/${name}.webp`, import.meta.url).href;
+export const suitUrl = (suit) => artUrl(`suit-${suit}`);
+// A card's illustration, or null: Aces show their suit, and the Darkness is
+// blank by design.
+export const illustrationUrl = (card) => (isAce(card) || card.id === "darkness" ? null : artUrl(card.id));
+
+// Fetch every picture, so that cards show at once when they are dealt.
+// Returns the images, for the page to hold on to.
+export function preloadArt() {
+  return [...SUITS.map(suitUrl), ...DECK.map(illustrationUrl)].filter(Boolean).map((src) => {
+    const img = new Image();
+    img.src = src;
+    return img;
+  });
+}
+
+const image = (href, x, y, width, height) =>
+  svgEl("image", { href, x, y, width, height, preserveAspectRatio: "xMidYMid slice" });
+
+function text(x, y, str, size, fill, extra = {}) {
+  const t = svgEl("text", {
+    x, y, "text-anchor": "middle", "font-family": "Inter, system-ui, sans-serif", "font-weight": 800,
+    "font-size": size, fill, ...extra,
+  });
+  t.textContent = str;
+  return t;
+}
+
+// The rank, centered at the top of the left column.
+function rankMark(card) {
+  if (card.rank === CROWN) {
+    return svgEl("path", {
+      d: "M5 13L10.5 22L16 9L21.5 22L27 13L24.5 34H7.5Z", fill: FACE, stroke: INK, "stroke-width": 3.2, "stroke-linejoin": "round",
+    });
+  }
+  return text(16, 35, isAce(card) ? "A" : String(card.rank), 36, INK);
+}
+
+// The face of `card` as a <g> in a CARD_W x CARD_H box at the origin. With
+// `band`, a personality's name stands in a colored band, for games that
+// treat personalities apart.
+export function cardFace(card, { band = false } = {}) {
+  const g = svgEl("g");
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: FACE, stroke: EDGE, "stroke-width": 2 }));
+  g.append(rankMark(card));
+  card.suits.forEach((s, i) => g.append(image(suitUrl(s), 3, 41 + i * 29, 26, 26)));
+  if (isAce(card)) {
+    g.append(image(suitUrl(card.suits[0]), 34, 40, 60, 60));
+    return g;
+  }
+  const art = illustrationUrl(card);
+  if (art) {
+    g.append(image(art, ART.x, ART.y, ART.w, ART.h));
+    g.append(svgEl("rect", { x: ART.x, y: ART.y, width: ART.w, height: ART.h, fill: "none", stroke: INK, "stroke-width": 1 }));
+  }
+  const banded = band && isPersonality(card);
+  if (banded) g.append(svgEl("path", { d: "M2 112H98V130A8 8 0 0 1 90 138H10A8 8 0 0 1 2 130Z", fill: BAND }));
+  g.append(text(50, 129.5, card.name, card.name.length > 10 ? 11.5 : 14, banded ? "#ffffff" : INK, { "font-weight": 650 }));
+  return g;
+}
+
+// A face-down card.
+export function cardBack() {
+  const g = svgEl("g");
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
+  g.append(svgEl("rect", { x: 9, y: 9, width: CARD_W - 18, height: CARD_H - 18, rx: 4, fill: "none", stroke: BACK_LINE, "stroke-width": 2 }));
+  // Six rings, for the six suits.
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    g.append(svgEl("circle", {
+      cx: 50 + 17 * Math.sin(a), cy: 70 - 17 * Math.cos(a), r: 17, fill: "none", stroke: BACK_LINE, "stroke-width": 2,
+    }));
+  }
+  return g;
+}
+
+// A whole <svg> for one card, face up (or face down for null), with class
+// `cls` for the page's styles.
+export function cardSvg(card, { cls = "dk-face", ...options } = {}) {
+  const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: cls, "aria-hidden": "true" });
+  svg.append(card ? cardFace(card, options) : cardBack());
+  return svg;
+}
