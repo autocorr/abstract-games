@@ -186,6 +186,7 @@ const FILES = [
   "games/fano330-r-morris/index.html",
   "games/fanorona/game.js",
   "games/fanorona/index.html",
+  "games/fanorona/opening.js",
   "games/filament/boards.js",
   "games/filament/game.js",
   "games/filament/index.html",

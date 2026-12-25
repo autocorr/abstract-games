@@ -4,8 +4,9 @@ import game, { internals } from "../games/fanorona/game.js";
 import { newGame, moveKey } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";
 import { seededRng } from "../common/rng.js";
+import { offers, pack, OFFERS } from "../games/fanorona/opening.js";
 
-const { WHITE, BLACK, QUIET_LIMIT, positionKey } = internals;
+const { WHITE, BLACK, QUIET_LIMIT, positionKey, base } = internals;
 const at = (name) => (Number(name[1]) - 1) * 9 + name.charCodeAt(0) - 97;
 const mv = (...names) => names.map(at);
 
@@ -17,7 +18,7 @@ function position(white, black, { turn = WHITE, further = "optional" } = {}) {
   s.counts = { [WHITE]: white.length, [BLACK]: black.length };
   s.turn = turn;
   s.moves = null;
-  s.seen = [positionKey(s)];
+  s.seen = { key: positionKey(s), before: null };
   return s;
 }
 const keys = (s) => game.legalMoves(s).map(moveKey).sort();
@@ -146,4 +147,72 @@ test("Fanorona: the AI finds a two-step win", () => {
   assert.deepEqual(search(), mv("a1", "a2"));
   game.applyMove(s, search());
   assert.deepEqual(search(), mv("a2", "b2"));
+});
+
+// ---- the pie offer ----
+
+// Play whole turns of the first legal capture, ending each as soon as it may.
+function offered(opts = {}) {
+  const s = newGame(game, { pie: "3", ...opts });
+  while (s.turns < 3) {
+    assert.equal(game.toMove(s), WHITE);
+    assert.ok(!game.legalMoves(s).includes("swap"));
+    game.applyMove(s, s.chain && game.legalMoves(s).includes("stop") ? "stop" : game.legalMoves(s)[0]);
+  }
+  return s;
+}
+
+test("Fanorona: no swap without the pie offer", () => {
+  const s = newGame(game, {});
+  while (s.turns < 3) game.applyMove(s, s.chain ? "stop" : game.legalMoves(s)[0]);
+  assert.ok(!game.legalMoves(s).includes("swap"));
+});
+
+test("Fanorona: the first player makes three turns, then Black may swap", () => {
+  for (const further of ["optional", "compulsory"]) {
+    const s = offered({ further });
+    assert.equal(game.toMove(s), BLACK);
+    assert.ok(game.legalMoves(s).includes("swap"));
+    const before = [...s.cells], counts = s.counts;
+    const declined = game.clone(s);
+    game.applyMove(declined, game.legalMoves(declined)[0]);
+    assert.ok(!game.legalMoves(declined).includes("swap"));
+    game.applyMove(s, "swap");
+    // Turned half round, colors exchanged, White to move.
+    assert.deepEqual([...s.cells], before.reverse().map((p) => p && 3 - p));
+    assert.deepEqual(s.counts, { [WHITE]: counts[BLACK], [BLACK]: counts[WHITE] });
+    assert.equal(game.toMove(s), WHITE);
+    assert.ok(!game.legalMoves(s).includes("swap"));
+  }
+});
+
+test("Fanorona: the swap keeps the setup's shape", () => {
+  const s = newGame(game, {}), start = [...s.cells];
+  base.swapColours(s);
+  assert.deepEqual([...s.cells], start);
+});
+
+test("Fanorona: the AI swaps a bad position for Black and keeps a good one", () => {
+  assert.equal(offers(base, newGame(base, { pie: "3" })).length, 724);
+  // Offers that one side won in every one of 8 or 9 self-play games.
+  const list = offers(base, newGame(base, { pie: "3", further: "compulsory" }));
+  const answer = (i) => {
+    const s = game.clone(list[i].state);
+    s.swapClosed = false;
+    return mcts(game, s, { timeMs: 1e6, iterations: 500, rng: seededRng(1) });
+  };
+  for (const i of [154, 220]) assert.equal(answer(i), "swap");
+  for (const i of [188, 203]) assert.notEqual(answer(i), "swap");
+});
+
+test("Fanorona: the AI offers listed positions", () => {
+  for (const further of ["optional", "compulsory"]) {
+    const possible = new Set(offers(base, newGame(base, { pie: "3", further })).map((o) => pack(o.state.cells)));
+    for (const key of OFFERS[further].trim().split(/\s+/)) assert.ok(possible.has(key), key);
+    for (let seed = 1; seed <= 3; seed++) {
+      const rng = seededRng(seed), s = newGame(game, { pie: "3", further });
+      while (s.turns < 3) game.applyMove(s, mcts(game, s, { timeMs: 0, iterations: 1, rng }));
+      assert.ok(OFFERS[further].includes(pack(s.cells)));
+    }
+  }
 });

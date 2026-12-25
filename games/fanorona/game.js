@@ -24,6 +24,12 @@
 // borders an empty point) nor define a draw (here a position's third
 // occurrence, or 50 moves by each side without a capture).
 //
+// Pie offer (common/swap.js, optional, off by default): the first player plays
+// White's, Black's and White's opening turns, then the second player (Black)
+// may swap. Swapping turns the board half round and exchanges its colors, so
+// that the players keep their colors and sides, and White moves next. The AI
+// handles the offer in opening.js.
+//
 // Each step of a turn is a ply: [from, to], or [from, to, taken] where both
 // captures are possible, `taken` being the nearest piece of the line to
 // capture. "stop" ends a turn that could go on; "pass" is for having no move.
@@ -32,6 +38,8 @@ import { squareBoard } from "../../common/board/square.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { mcts } from "../../common/ai/mcts.js";
+import { withSwap, swapStones, SWAP } from "../../common/swap.js";
+import { openingMove } from "./opening.js";
 
 const WHITE = 1, BLACK = 2;
 const ROWS = 5;
@@ -39,6 +47,7 @@ const QUIET_LIMIT = 100;   // plies without a capture
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const TRAIL = "#2f7d4f", TAKEN = "#c8322b";
 
+const OFFER_TURNS = 3;     // turns the first player plays in a pie offer
 const PIECE_SIZE = 0.74;    // small enough to show the lines between pieces
 
 const other = (p) => 3 - p;
@@ -59,6 +68,9 @@ const createBoard = cachedBoards(({ cols }) => cols, ({ cols }) => {
       if (to >= 0 && (d === 1 || d === 3)) board.lines.push([x, y, board.cells[to].x, board.cells[to].y]);
     }
   }
+  // What a piece's place is worth to the AI (see evaluate).
+  board.placeValue = board.cells.map(({ coord: { col, row }, tags }) =>
+    (tags.dark ? 8 : 0) - 2 * Math.max(Math.abs(col - (cols - 1) / 2) / 2, Math.abs(row - 2)));
   return board;
 });
 
@@ -127,15 +139,35 @@ function captureOf(s, move) {
   return { kind: approach ? "A" : "W", taken, dir: d };
 }
 
-const positionKey = (s) => String.fromCharCode(s.turn, ...s.cells);
+// The position as a short string: ten points to a character, in base 3.
+function positionKey(s) {
+  const { cells } = s;
+  let key = "", packed = s.turn;
+  for (let id = 0; id < cells.length; id++) {
+    packed = packed * 3 + cells[id];
+    if (id % 10 === 8) {
+      key += String.fromCharCode(packed);
+      packed = 0;
+    }
+  }
+  return key + String.fromCharCode(packed);
+}
+
+// s.seen is a linked list, so that the search can add to it without copying.
+function occurrences(seen, key) {
+  let n = 0;
+  for (let at = seen; at; at = at.before) if (at.key === key) n++;
+  return n;
+}
 
 function endTurn(s) {
   s.chain = null;
   s.moves = null;
   s.turn = other(s.turn);
+  s.turns++;
   const key = positionKey(s);
-  s.seen = [...s.seen, key];
-  if (s.seen.filter((k) => k === key).length >= 3) s.reason = "repeated";
+  s.seen = { key, before: s.seen };
+  if (s.quiet >= 8 && occurrences(s.seen, key) >= 3) s.reason = "repeated";
   else if (s.quiet >= QUIET_LIMIT) s.reason = "quiet";
   if (s.reason) s.winner = 0;
 }
@@ -169,7 +201,7 @@ function play(s, move) {
     return { taken };
   }
   s.quiet = 0;
-  s.seen = [];
+  s.seen = null;
   s.counts = { ...s.counts, [other(p)]: s.counts[other(p)] - taken.length };
   if (!s.counts[other(p)]) {
     s.chain = null;
@@ -182,6 +214,21 @@ function play(s, move) {
   return { taken };
 }
 
+// The pie offer: the first player plays Black's first turn too.
+const offering = (s) => s.pie && s.turns < OFFER_TURNS;
+const toMove = (s) => (offering(s) && s.winner === null ? WHITE : s.turn);
+
+function swapColours(s) {
+  const turned = (id) => s.cells.length - 1 - id;
+  s.cells = s.cells.slice().reverse();
+  swapStones(s);
+  s.counts = { [WHITE]: s.counts[BLACK], [BLACK]: s.counts[WHITE] };
+  s.trail = s.trail.map(turned);
+  s.taken = s.taken.map(turned);
+  s.seen = { key: positionKey(s), before: null };
+  s.moves = null;
+}
+
 // ---- the AI --------------------------------------------------------------
 
 // Pieces, worth more the fewer there are; then points with diagonals and near
@@ -190,17 +237,15 @@ function evaluate(s, player) {
   const { board, cells, counts } = s;
   const lead = counts[WHITE] - counts[BLACK], total = counts[WHITE] + counts[BLACK];
   let v = 100 * lead + (1200 * lead) / total;
-  const mid = (board.cols - 1) / 2;
   const chased = lead > 0 ? BLACK : WHITE;
   const close = lead && total <= 14;
   let gap = 0;
   for (let id = 0; id < cells.length; id++) {
     const p = cells[id];
     if (!p) continue;
-    const { coord: { col, row }, tags } = board.cells[id];
-    const place = (tags.dark ? 8 : 0) - 2 * Math.max(Math.abs(col - mid) / 2, Math.abs(row - 2));
-    v += p === WHITE ? place : -place;
+    v += p === WHITE ? board.placeValue[id] : -board.placeValue[id];
     if (!close || p === chased) continue;
+    const { col, row } = board.cells[id].coord;
     for (let q = 0; q < cells.length; q++) {
       if (cells[q] !== chased) continue;
       const c = board.cells[q].coord;
@@ -215,7 +260,7 @@ const isCapture = (s, move) => typeof move !== "string" && (s.chain !== null || 
 
 // ---- the game ------------------------------------------------------------
 
-const game = {
+const base = {
   id: "fanorona",
   title: "Fanorona",
   url: import.meta.url,
@@ -226,6 +271,11 @@ const game = {
       label: "Further captures",
       choices: [{ value: "optional", label: "Optional" }, { value: "compulsory", label: "Compulsory" }],
       default: "optional",
+    },
+    pie: {
+      label: "Pie offer",
+      choices: [{ value: "off", label: "Off" }, { value: "3", label: "3 moves" }],
+      default: "off",
     },
   },
   colorSchemes: {
@@ -250,17 +300,19 @@ const game = {
       cells,
       turn: WHITE,
       compulsory: opts.further === "compulsory",
+      pie: opts.pie === "3",
+      turns: 0,         // turns played, by either side
       counts: { [WHITE]: each, [BLACK]: each },
       chain: null,      // { at, dir }: the piece that may capture on, and its last direction
       trail: [],        // the points of this turn's piece so far, or of the last turn's
       taken: [],        // the points it captured on
       quiet: 0,         // turns since a capture
-      seen: [],         // position keys since then
+      seen: null,       // the positions since then: { key, before }
       moves: null,      // cached legal moves
       winner: null,     // null while on, 0 drawn, else the winner
       reason: null,     // "captured", "repeated" or "quiet"
     };
-    s.seen = [positionKey(s)];
+    s.seen = { key: positionKey(s), before: null };
     return s;
   },
 
@@ -268,9 +320,8 @@ const game = {
     return { ...s, cells: s.cells.slice() };
   },
 
-  toMove(s) {
-    return s.turn;
-  },
+  toMove,
+  swapColours,
 
   legalMoves(s) {
     return s.winner === null ? movesFor(s) : [];
@@ -313,13 +364,14 @@ const game = {
   // "a1–a2", or with a capture by approach or withdrawal "d3–e3A", "f2–e3W".
   moveText(s, move) {
     if (move === "stop") return "";
-    if (move === "pass") return null;
+    if (typeof move === "string") return null;
     const [from, to] = move.map((id) => s.board.cells[id].tags.name);
     return `${from}–${to}${captureOf(s, move).kind}`;
   },
 
   turnHint(s) {
-    const name = PLAYERS[s.turn].name, [first] = movesFor(s);
+    const name = PLAYERS[toMove(s)].name, [first] = movesFor(s);
+    if (offering(s) && s.turn === BLACK) return `${name} moves ${s.chain ? "the" : "a"} black piece, for the pie offer.`;
     if (s.chain) return s.compulsory ? `${name} must capture again.` : `${name} may capture again.`;
     if (first === "pass") return `${name} cannot move and must pass.`;
     return isCapture(s, first) ? `${name} must capture.` : `${name} to move.`;
@@ -341,20 +393,25 @@ const game = {
   // A turn's later steps get less time than its first, so that a long
   // capture doesn't keep the opponent waiting.
   aiMove(s, { timeMs, iterations, rng }) {
+    if (offering(s) || (this.swapOffered && this.swapOffered(s))) {
+      return openingMove(base, s, { timeMs: s.chain ? timeMs / 4 : timeMs, iterations, rng });
+    }
     return s.chain ? mcts({ ...this, aiMove: undefined }, s, { timeMs: timeMs / 4, iterations, rng }) : null;
   },
 
   alphaBeta: {
     evaluate,
     key: (s) => (s.chain
-      ? String.fromCharCode(s.turn, ...s.cells, s.chain.at, s.chain.dir, ...s.trail.slice().sort((a, b) => a - b))
+      ? positionKey(s) + String.fromCharCode(s.chain.at, s.chain.dir, ...s.trail.slice().sort((a, b) => a - b))
       : positionKey(s)),
     noisy: isCapture,
     order: (s, move) => (typeof move === "string" ? 0 : captureOf(s, move).taken.length),
   },
 };
 
+const game = withSwap(base, { offer: (s) => s.pie && s.turns === OFFER_TURNS && s.turn === BLACK && !s.chain });
+
 export default game;
 
 // For tests.
-export const internals = { WHITE, BLACK, QUIET_LIMIT, positionKey, evaluate };
+export const internals = { WHITE, BLACK, QUIET_LIMIT, positionKey, evaluate, base };
