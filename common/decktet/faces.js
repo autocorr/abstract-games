@@ -108,19 +108,49 @@ export function cardFace(card, { band = false, dark = false } = {}) {
   return g;
 }
 
-// A square card, for games that lay cards out in a tight grid: the rank and
-// suits as on a face, the whole art beside them, and no name.
-export const SQUARE = 100;
-const SQUARE_ART = { x: 36, y: 4, width: 59.4, height: 92 };
-// The middle and the size of a square card's suit `i` (0 or 1), for drawing
-// it and for pages that mark it: in a column under the rank, or on a
-// `minimal` card in the top and bottom left corners.
-export const squareSuitAt = (i, { minimal = false } = {}) =>
-  (minimal ? { x: 25, y: 25 + i * 50, size: 36 } : { x: 18, y: 52 + i * 30, size: 27 });
+// A square card, for games that lay cards out in a tight grid: half of the
+// art, softened, fills it, with the suits on white discs in the left corners
+// and the rank in the top right one. A margin of 7 is left clear of marks,
+// for a page to outline the card.
+const SQUARE = 100;
+
+// The art shows a scene each way up, 280 x 434 in all. A square
+// card takes a square from the top one, or from the bottom one on these cards,
+// whose top one is upside down.
+const HALF = { x: 30, size: 213, top: 2, bottom: 219 };
+const BOTTOM_UP = new Set([
+  "battle", "betrayal", "calamity", "castle", "chance-meeting", "discovery", "end", "journey", "market", "mill",
+  "mountain", "windfall",
+]);
+const VEIL = 0.55;   // how far the half art fades toward the paper
+
+let clips = 0;       // for ids: each half-art card clips its picture
+function halfArt(card, paper) {
+  const id = `dk-clip-${++clips}`;
+  const clip = svgEl("clipPath", { id });
+  const box = { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8 };
+  clip.append(svgEl("rect", box));
+  const scale = SQUARE / HALF.size;
+  const top = BOTTOM_UP.has(card.id) ? HALF.bottom : HALF.top;
+  const g = svgEl("g", { "clip-path": `url(#${id})` });
+  g.append(
+    image(illustrationUrl(card), -HALF.x * scale, -top * scale, 280 * scale, 434 * scale),
+    svgEl("rect", { ...box, fill: paper || "#ffffff", opacity: VEIL }));
+  const out = svgEl("g");
+  out.append(clip, g);
+  return out;
+}
+
+// The rank in white with a dark edge, to stand on the art.
+function outlinedRank(card) {
+  const edge = { stroke: "#16161a", "stroke-linejoin": "round", "paint-order": "stroke" };
+  return card.rank === CROWN
+    ? svgEl("path", { d: "M58 14L63.5 24L70 9L76.5 24L82 14L79.5 38H60.5Z", transform: "translate(3 2)", fill: "#ffffff", ...edge, "stroke-width": 5.5 })
+    : text(73, 38.5, isAce(card) ? "A" : String(card.rank), 37, "#ffffff", { ...edge, "stroke-width": 6 });
+}
 
 // The square face of `card` as an <svg> with class `cls`; null is a card
-// face down. A `minimal` card has no art, only its suits and, in the top
-// right corner, its rank.
+// face down. A `minimal` card has the same marks, larger, and no art.
 export function squareSvg(card, { cls = "dk-square", dark = false, minimal = false } = {}) {
   const svg = svgEl("svg", { viewBox: `0 0 ${SQUARE} ${SQUARE}`, class: cls, "aria-hidden": "true" });
   if (!card) {
@@ -129,27 +159,27 @@ export function squareSvg(card, { cls = "dk-square", dark = false, minimal = fal
     svg.append(rings(50, 13));
     return svg;
   }
-  const { face, edge, ink, line, paper, suitOpacity } = dark ? DARK : LIGHT;
+  const { face, edge, ink, paper, suitOpacity } = dark ? DARK : LIGHT;
   svg.append(svgEl("rect", { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8, fill: face, stroke: edge, "stroke-width": 2 }));
-  const mark = rankMark(card, ink);
-  mark.setAttribute("transform", minimal ? "translate(55 1.5) scale(1.1)" : "translate(2 -2)");
-  svg.append(mark);
-  const suit = (s, x, y, size) => {
-    const node = image(suitUrl(s), x - size / 2, y - size / 2, size, size);
-    if (suitOpacity < 1) node.setAttribute("opacity", suitOpacity);
-    return node;
-  };
-  card.suits.forEach((s, i) => {
-    const { x, y, size } = squareSuitAt(i, { minimal });
-    svg.append(suit(s, x, y, size));
-  });
-  if (minimal) return svg;
-  if (isAce(card)) {
-    svg.append(suit(card.suits[0], 65.5, 50, 54));
+  const suit = (s, x, y, size) => image(suitUrl(s), x - size / 2, y - size / 2, size, size);
+  if (minimal) {
+    const mark = rankMark(card, ink);
+    mark.setAttribute("transform", "translate(54 2.5) scale(1.1)");
+    svg.append(mark);
+    card.suits.forEach((s, i) => {
+      const node = suit(s, 27, 27 + i * 46, 35);
+      node.setAttribute("opacity", suitOpacity);
+      svg.append(node);
+    });
     return svg;
   }
-  const art = illustrationUrl(card);
-  if (art) svg.append(artPanel(art, SQUARE_ART, line, paper));
+  if (isAce(card)) svg.append(suit(card.suits[0], 61, 65, 50));
+  else if (illustrationUrl(card)) svg.append(halfArt(card, paper));
+  svg.append(outlinedRank(card));
+  card.suits.forEach((s, i) => {
+    const y = 24.5 + i * 51;
+    svg.append(svgEl("circle", { cx: 24.5, cy: y, r: 16.5, fill: "#ffffff" }), suit(s, 24.5, y, 27));
+  });
   return svg;
 }
 
