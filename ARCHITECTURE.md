@@ -27,7 +27,7 @@ common/
                             onThemeChange(), themedScheme() for schemes with dark colours
   theme-init.js             classic script in each page head: applies the saved theme before paint
   landing.js                mountLanding(entries): the landing page's collapsible sections of
-                            cards, thumbnails, favorite stars (starred games also linked by
+                            cards, thumbnails (loaded as they near the viewport), favorite stars (starred games also linked by
                             title under Favorites, saved site-wide), the search dialog, Theme
                             and Cache
   offline.js                cacheSite(): the landing page's Cache link; registers sw.js, stores a copy
