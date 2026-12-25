@@ -808,6 +808,17 @@ export const games = [
     module: "games/tablero/game.js",
   },
   {
+    id: "santorini",
+    other: true,
+    title: "Santorini",
+    by: "Gordon Hamilton",
+    board: "5×5 square grid",
+    blurb: "Move one of your two workers a square, climbing at most one level, then build a tile or a dome next to it. You win by climbing to the third level of a tower.",
+    thumbnailPlies: 0.9,
+    path: "games/santorini/",
+    module: "games/santorini/game.js",
+  },
+  {
     id: "tak",
     other: true,
     title: "Tak",

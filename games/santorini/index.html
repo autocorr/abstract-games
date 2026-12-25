@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santorini</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Gordon Hamilton, a Canadian mathematician, designed <i>Santorini</i>, named after the Greek island of white houses and domes.
+    This is the plain game of his 2007 edition, without the powers of gods and heroes.
+    You climb the towers that both players build, so every tile you add may serve your opponent too.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The 5×5 board begins empty.
+    Decide who will move first.
+    The first player takes the two white cubes (“White”) and the second player takes the two black cylinders (“Black”).
+    These are your <i>workers</i>.
+    White places both workers on any squares, then Black places both on empty squares.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>move</i> one of your workers and then <i>build</i> with the same worker.
+  </p>
+  <p>
+    <b>Move:</b> Step to one of the eight neighboring squares, provided it holds no worker or dome.
+    You may climb <b>at most one level</b>, or drop down any number.
+  </p>
+  <p>
+    <b>Build:</b> Add a tile to a square neighboring the worker you moved, provided it holds no worker or dome.
+    You may build on the square your worker just left.
+    A tower is at most three tiles high, and building on the third puts a <i>dome</i> on top instead, which closes the square for the rest of the game.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win at once if you move a worker up to the third level.
+    You lose if you cannot move on your turn.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
