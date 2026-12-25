@@ -1018,6 +1018,17 @@ export const games = [
     solitaire: true,
   },
   {
+    id: "aucteraden",
+    other: true,
+    title: "Aucteraden",
+    by: "Jack Neal",
+    board: "Decktet of 36 cards",
+    blurb: "Buy cards from a market of three with chips of their suits, and place them in a tableau of four by four. Each card dealt removes the market cards that share a suit with it. You score for the longest rising chain of cards in each suit, and win with 40 points.",
+    path: "games/aucteraden/",
+    module: "games/aucteraden/game.js",
+    solitaire: true,
+  },
+  {
     id: "mahjong-solitaire",
     other: true,
     title: "Mahjong Solitaire",
