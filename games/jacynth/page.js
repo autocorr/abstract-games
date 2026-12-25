@@ -337,8 +337,8 @@ export function mountJacynth(root = document.body) {
   // and the bottom half for the lower one.
   function outline(owners) {
     const line = (d, p) => svgEl("path", { class: "ja-owner", d, stroke: game.players[p].fill });
-    const top = "M3.5 50V10A6.5 6.5 0 0 1 10 3.5H90A6.5 6.5 0 0 1 96.5 10V50";
-    const bottom = "M3.5 50V90A6.5 6.5 0 0 0 10 96.5H90A6.5 6.5 0 0 0 96.5 90V50";
+    const top = "M2 50V9A7 7 0 0 1 9 2H91A7 7 0 0 1 98 9V50";
+    const bottom = "M2 50V91A7 7 0 0 0 9 98H91A7 7 0 0 0 98 91V50";
     return owners.length ? [line(top, owners[0]), line(bottom, owners.at(-1))] : [];
   }
 
