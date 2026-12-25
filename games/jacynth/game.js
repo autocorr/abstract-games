@@ -73,6 +73,10 @@ export default {
     },
   },
 
+  // How the page draws the cards; "minimal" leaves out the art.
+  pieceStyles: { art: { name: "Art" }, minimal: { name: "Minimal" } },
+  pieceStylesLabel: "Cards",
+
   createBoard: () => board,
 
   initialState(b, opts) {

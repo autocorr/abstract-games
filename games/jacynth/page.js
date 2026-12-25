@@ -39,6 +39,8 @@ const PLAYERS = [1, 2];
 const name = (p) => game.players[p].name;
 const capitalize = (str) => str[0].toUpperCase() + str.slice(1);
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
+// Where a token stands on a card, in each card style.
+const TOKEN_AT = { art: { x: 66, y: 50 }, minimal: { x: 72, y: 73 } };
 const EMPTY = { card: null, cell: null, token: null };
 
 export function mountJacynth(root = document.body) {
@@ -87,6 +89,7 @@ export function mountJacynth(root = document.body) {
       advance();
     },
     onAiTime(v) { settings.aiTime = v; persist(); },
+    onPieceStyle(v) { settings.pieceStyle = v; persist(); render(); },
     onOption(key, v) { start({ ...settings.options, [key]: v }, []); },
   });
   ui.log = createLogView({
@@ -283,7 +286,8 @@ export function mountJacynth(root = document.body) {
     return null;
   }
 
-  const face = (card) => squareSvg(card === null ? null : DECK[card], { cls: "ja-face", dark: isDark() });
+  const minimal = () => settings.pieceStyle === "minimal";
+  const face = (card) => squareSvg(card === null ? null : DECK[card], { cls: "ja-face", dark: isDark(), minimal: minimal() });
 
   function renderCity(now, d) {
     const claiming = ready() && s.left[s.turn] > 0;
@@ -294,6 +298,7 @@ export function mountJacynth(root = document.body) {
     const place = (c) => `--col: ${c % SIZE}; --row: ${SIZE - 1 - Math.floor(c / SIZE)}`;
     const where = (c) => `row ${SIZE - Math.floor(c / SIZE)}, column ${(c % SIZE) + 1}`;
     const spaces = myTurn() && trying.card !== null ? new Set(openCells(s.cards)) : new Set();
+    const spot = TOKEN_AT[settings.pieceStyle];
     const nodes = [];
     for (let i = 0; i < CELLS; i++) {
       const c = (SIZE - 1 - Math.floor(i / SIZE)) * SIZE + (i % SIZE);   // reading order
@@ -309,11 +314,11 @@ export function mountJacynth(root = document.body) {
       const owners = SUITS_OF[card].map((_, k) => d.owner[d.at[c * 2 + k]]);
       owners.forEach((owner, k) => {
         if (!owner) return;
-        const { x, y } = squareSuitAt(k);
-        svg.append(svgEl("circle", { cx: x, cy: y, r: 14, fill: "none", stroke: game.players[owner].fill, "stroke-width": 4 }));
+        const { x, y, size } = squareSuitAt(k, { minimal: minimal() });
+        svg.append(svgEl("circle", { cx: x, cy: y, r: size / 2 + 0.5, fill: "none", stroke: game.players[owner].fill, "stroke-width": 4 }));
       });
       if (now.tokens[c]) svg.append(token(now.tokens[c]));
-      else if (claimable) svg.append(svgEl("circle", { class: "ja-claim", cx: 66, cy: 50, r: 17, fill: game.players[s.turn].fill, stroke: "#ffffff" }));
+      else if (claimable) svg.append(svgEl("circle", { class: "ja-claim", cx: spot.x, cy: spot.y, r: 17, fill: game.players[s.turn].fill, stroke: "#ffffff" }));
       const off = marks && ![0, 1].some((k) => marks.has(d.at[c * 2 + k]));
       const held = SUITS_OF[card].map((_, k) => `${SUIT_NAMES[DECK[card].suits[k]]} ${owners[k] ? name(owners[k]) : "open"}`).join(", ");
       nodes.push(h("button", {
@@ -327,10 +332,11 @@ export function mountJacynth(root = document.body) {
   }
 
   const token = (p) => {
+    const { x: cx, y: cy } = TOKEN_AT[settings.pieceStyle];
     const g = svgEl("g", { class: "ja-token" });
     g.append(
-      svgEl("circle", { cx: 66, cy: 50, r: 21, fill: game.players[p].fill, stroke: "#ffffff", "stroke-width": 4 }),
-      svgEl("circle", { cx: 66, cy: 50, r: 13, fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.65 }));
+      svgEl("circle", { cx, cy, r: 21, fill: game.players[p].fill, stroke: "#ffffff", "stroke-width": 4 }),
+      svgEl("circle", { cx, cy, r: 13, fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.65 }));
     return g;
   };
 
