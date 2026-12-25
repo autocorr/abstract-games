@@ -1,9 +1,8 @@
-// Jacynth's AI. MCTS over the Game would see the opponent's hand and the
-// tree would be very wide, so the game makes its own choice (aiMove): it
-// lists whole turns (a card, a space and a token), keeps those that look
-// best at once, and plays each out many times. Before every round of
-// playouts the cards the player cannot see are dealt afresh, to the
-// opponent's hand and the deck; every turn then faces the same deals.
+// Jacynth's AI. An MCTS tree over the Game would be very wide, so the
+// game makes its own choice (aiMove): it lists whole turns (a card, a space
+// and a token), keeps those that look best at once, and plays each out many
+// times. The deck is shuffled before every round of playouts, and every turn
+// then faces the same deck.
 // The half that does worst is dropped as the time passes.
 
 import { shuffle } from "../../common/rng.js";
@@ -12,7 +11,8 @@ import { CELLS, RANK, SUITS_OF, openCells, survey } from "./city.js";
 const KEPT = 40;             // turns that get playouts
 const TOKENS_TRIED = 3;      // the best places for a token, for each card played
 const POINTS_SCALE = 7;      // a lead of this many points is a 73% win
-const SAMPLES = 4;           // cards tried for each move of a playout
+const SAMPLES = 4;           // plays tried for each move of a playout
+const REPLY_SAMPLES = 16;    // and for its first, from a hand that is known
 const now = () => performance.now();
 
 // Working space for survey(), overwritten by each look().
@@ -51,12 +51,13 @@ const keepValue = (s, p, later) => (s.left[p] > later ? 0 : Math.min(6, 2 + 0.4 
 // drawn from its end.
 function playOut(s, p, rng, openNow) {
   let open = openNow;
+  let samples = REPLY_SAMPLES;
   for (let who = p; s.hands[who].length; who = 3 - who) {
     const hand = s.hands[who];
     let best = -Infinity;
     let bestCard = 0;
     let bestCell = 0;
-    for (let k = 0; k < SAMPLES; k++) {
+    for (let k = 0; k < samples; k++) {
       const i = Math.floor(rng() * hand.length);
       const c = open[Math.floor(rng() * open.length)];
       s.cards[c] = hand[i];
@@ -64,6 +65,7 @@ function playOut(s, p, rng, openNow) {
       s.cards[c] = -1;
       if (v > best) { best = v; bestCard = i; bestCell = c; }
     }
+    samples = SAMPLES;
     s.cards[bestCell] = hand[bestCard];
     hand.splice(bestCard, 1);
     if (s.left[who]) {
@@ -119,9 +121,6 @@ function turns(s, p) {
 export function chooseMove(state, { timeMs = 1000, iterations = Infinity, rng = Math.random } = {}) {
   const p = state.turn;
   const foe = 3 - p;
-  // What p does not see, in a fixed order, so nothing leaks through it.
-  const unseen = [...state.deck, ...state.hands[foe]].sort((a, b) => a - b);
-  const foeCards = state.hands[foe].length;
   const base = {
     cards: state.cards.slice(), tokens: state.tokens.slice(), left: state.left.slice(),
     hands: state.hands.map((h) => h.slice()), deckSize: state.deck.length, turn: p, phase: state.phase,
@@ -131,15 +130,14 @@ export function chooseMove(state, { timeMs = 1000, iterations = Infinity, rng = 
   const rounds = Math.max(1, Math.ceil(Math.log2(field.length)));
   const s = { ...base, hands: [[], [], []], deck: [] };
   let played = 0;
-  let deals = 0;
 
-  // One playout of turn t against the deal `hidden`.
-  const tryTurn = (t, hidden) => {
+  // One playout of turn t against `deck`.
+  const tryTurn = (t, deck) => {
     s.cards.set(base.cards);
     s.tokens.set(base.tokens);
     for (const q of [1, 2]) s.left[q] = base.left[q];
-    s.deck = hidden.slice(foeCards);
-    s.hands[foe] = hidden.slice(0, foeCards);
+    s.deck = deck.slice();
+    s.hands[foe] = base.hands[foe].slice();
     s.hands[p] = base.hands[p].filter((c) => c !== t.card);
     if (t.card !== null) s.cards[t.cell] = t.card;
     if (t.token >= 0) { s.tokens[t.token] = p; s.left[p]--; }
@@ -156,12 +154,11 @@ export function chooseMove(state, { timeMs = 1000, iterations = Infinity, rng = 
     // Each round has an equal share of the time.
     const until = start + ((deadline - start) * r) / rounds;
     const most = (iterations * r) / rounds;
-    let whole = false;       // every turn left has met every deal
+    let whole = false;       // every turn left has met every deck
     while (now() < until && played < most) {
-      const hidden = shuffle(unseen.slice(), rng);
-      for (const t of field) t.sum += tryTurn(t, hidden);
+      const deck = shuffle(state.deck.slice(), rng);
+      for (const t of field) t.sum += tryTurn(t, deck);
       played += field.length;
-      deals++;
       whole = true;
     }
     if (!whole) continue;

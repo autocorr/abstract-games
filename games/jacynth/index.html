@@ -10,8 +10,8 @@
 <link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
 <script src="../../common/theme-init.js"></script>
 <style>
-  /* The city and the hand. page.js sets the sizes: a card in the city, one
-     in the hand, and the gap. */
+  /* The city and the hand. page.js sets the sizes: a card, and the
+     gap. */
   .ja-wrap {
     width: auto;
     display: grid;
@@ -46,14 +46,21 @@
   .ja-card.claimable:focus-visible .ja-claim { opacity: 0.8; }
   .ja-owner { fill: none; stroke-width: 4; }
 
-  .ja-side { display: grid; grid-template: "hand actions" auto "hand label" auto / auto auto; gap: 4px var(--space-3); align-items: center; }
-  .beside .ja-side { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--space-2); }
-  .ja-hand { grid-area: hand; display: flex; gap: var(--ja-gap, 5px); min-height: var(--ja-held, 70px); }
-  .beside .ja-hand { flex-direction: column; align-items: center; min-height: calc(3 * var(--ja-held, 70px) + 2 * var(--ja-gap, 5px)); }
-  .ja-held { display: block; flex: none; width: var(--ja-held, 70px); height: var(--ja-held, 70px); }
+  .ja-side { display: grid; grid-template-columns: auto auto; gap: calc(var(--ja-gap, 5px) * 2) var(--ja-gap, 5px); align-content: center; }
+  .ja-hand { display: flex; gap: var(--ja-gap, 5px); width: calc(3 * var(--ja-cell, 60px) + 2 * var(--ja-gap, 5px)); height: var(--ja-cell, 60px); }
+  .beside .ja-hand { flex-direction: column; width: var(--ja-cell, 60px); height: calc(3 * var(--ja-cell, 60px) + 2 * var(--ja-gap, 5px)); }
+  .ja-held { display: block; flex: none; width: var(--ja-cell, 60px); height: var(--ja-cell, 60px); }
   .ja-back { border: 2px dashed var(--line-strong); cursor: pointer; }
-  .ja-label { grid-area: label; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-align: center; text-transform: uppercase; color: var(--text-dim); }
-  .ja-actions { grid-area: actions; display: flex; flex-direction: column; gap: 4px; min-width: 84px; }
+  .ja-label { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--text-dim); }
+  .ja-label i { width: 9px; height: 9px; border-radius: 50%; background: var(--token); }
+  .ja-label.active { color: var(--text); }
+  .ja-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .beside .ja-foot { flex-direction: column; align-items: stretch; }
+  .ja-deck { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-align: center; text-transform: uppercase; color: var(--text-dim); }
+  .ja-actions { display: flex; gap: var(--ja-gap, 5px); }
+  .beside .ja-actions { flex-direction: column; }
+  .ja-foot .btn { min-width: 84px; }
+  .beside .ja-foot .btn { min-width: 0; }
   .ja-actions .btn { justify-content: center; padding-block: 5px; }
 
   .ja-pips { display: inline-flex; gap: 3px; align-self: center; }
@@ -93,7 +100,7 @@
   <h3>To Start</h3>
   <p>
     The city is a grid of six by six spaces, and begins with a few cards dealt face up.
-    You each hold three cards, hidden from the other player.
+    You each have a hand of three cards, kept face up for both of you to see.
     Violet goes first.
   </p>
   <p>

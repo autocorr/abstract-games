@@ -1012,7 +1012,7 @@ export const games = [
     title: "Jacynth",
     by: "P.D. Magnus",
     board: "6×6 grid, Decktet of 36 cards",
-    blurb: "Play cards from a hidden hand into a six by six city, where neighboring cards that share a suit form districts. Four tokens each claim districts, and when two districts join, the token on the higher card controls both. You score a point for each card in your districts.",
+    blurb: "Play cards from an open hand into a six by six city, where neighboring cards that share a suit form districts. Four tokens each claim districts, and when two districts join, the token on the higher card controls both. You score a point for each card in your districts.",
     path: "games/jacynth/",
     module: "games/jacynth/game.js",
   },

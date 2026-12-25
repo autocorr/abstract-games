@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import game from "../games/jacynth/game.js";
 import { CELLS, districts, mayClaim, openCells } from "../games/jacynth/city.js";
 import { DECK } from "../common/decktet/deck.js";
-import { CHANCE, moveKey, newGame, sampleChance } from "../common/engine.js";
+import { CHANCE, newGame, sampleChance } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
 
 const card = (id) => DECK.findIndex((c) => c.id === id);
@@ -102,20 +102,34 @@ test("the city fills with the whole deck, with equal turns", () => {
   }
 });
 
-test("the log does not tell what was drawn", () => {
+test("draws stay out of the log", () => {
   const s = dealt({}, seededRng(2));
   assert.equal(game.moveText({ ...s, phase: "draw" }, "draw:3"), "");
 });
 
-test("the AI does not see the opponent's hand", () => {
-  for (const seed of [3, 4, 5]) {
-    const s = dealt({}, seededRng(seed));
-    const swapped = game.clone(s);
-    swapped.hands[2] = s.deck.slice(0, 3);
-    swapped.deck = [...s.hands[2], ...s.deck.slice(3)];
-    const pick = (state) => game.aiMove(state, { timeMs: Infinity, iterations: 400, rng: seededRng(9) });
-    assert.equal(moveKey(pick(s)), moveKey(pick(swapped)));
+test("the AI allows for the card in the opponent's hand", () => {
+  // With one card each and no tokens left, the opponent's reply is forced.
+  let mattered = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const rng = seededRng(seed);
+    const s = dealt({}, rng);
+    while (s.phase !== "play" || s.deck.length || s.hands[1].length + s.hands[2].length > 2) {
+      const legal = game.legalMoves(s);
+      game.applyMove(s, legal[Math.floor(rng() * legal.length)]);
+    }
+    if (s.left[1] || s.left[2]) continue;
+    const lead = (move) => {
+      const end = game.clone(s);
+      game.applyMove(end, move);
+      game.applyMove(end, game.legalMoves(end)[0]);
+      const { scores } = districts(end.cards, end.tokens);
+      return scores[1] - scores[2];
+    };
+    const leads = game.legalMoves(s).map(lead);
+    if (leads[0] !== leads.at(-1)) mattered++;
+    assert.equal(lead(game.aiMove(s, { timeMs: Infinity, iterations: 20, rng })), Math.max(...leads));
   }
+  assert.ok(mattered > 3);
 });
 
 test("the AI beats random play", () => {

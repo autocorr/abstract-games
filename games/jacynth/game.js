@@ -1,5 +1,5 @@
 // Jacynth, by P.D. Magnus, for two players: the rules as a Game (see
-// ARCHITECTURE.md), with a page of its own (page.js), since hands are hidden.
+// ARCHITECTURE.md), with a page of its own (page.js) for the hands, which are open.
 //
 // A turn is up to three plies: "play:<card>:<cell>", then [cell] to put a
 // token there or "pass" (skipped when no token can be placed), then the
@@ -153,7 +153,7 @@ export default {
   },
 
   // Each card is played once, so its name says enough. Draws stay out of the
-  // log: they are the drawing player's secret.
+  // log, which would grow twice as long.
   moveText(before, move) {
     if (before.phase === "token") {
       return move === "pass" ? "" : `token on ${DECK[before.cards[move[0]]].name}`;
@@ -166,6 +166,5 @@ export default {
   piecesOf: (s) => Array.from(s.tokens).flatMap((player, id) => (player ? [{ id, player }] : [])),
   scoreSummary: (s, p) => ({ main: districts(s.cards, s.tokens).scores[p] }),
 
-  // The AI's own search, which looks only at what the player to move can see.
   aiMove: chooseMove,
 };

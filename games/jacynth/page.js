@@ -1,5 +1,5 @@
 // Jacynth: the page. The usual game page layout around the rules in game.js:
-// the city and the player's hand on the left, the gutter with the turn card,
+// the city and both hands on the left, the gutter with the turn card,
 // Log, Setup and Rules on the right.
 //
 // Tap a card in the hand, then a space, to try it there; then, if you like, a
@@ -7,9 +7,8 @@
 // do, and Play plays it. With no card being tried, tapping a card in the city
 // shows its districts.
 //
-// Hands are hidden: only the human player's is shown, and with two humans
-// each hand stays face down until its player asks to see it. There is no
-// Undo, since a turn ends by drawing a card; the Log steps back to look.
+// Both hands are open. There is no Undo, since a turn ends by drawing a card;
+// the Log steps back to look.
 
 import game, { TOKENS, parsePlay } from "./game.js";
 import { CELLS, SIZE, SUITS_OF, districts, mayClaim, openCells } from "./city.js";
@@ -32,8 +31,6 @@ const DRAW_MS = 450;          // a pause before a card is drawn
 const NARROW_RESERVE_PX = 16;
 const MAX_CELL = 130;
 const MIN_CELL = 34;
-const HAND_SCALE = 1.25;      // a card in the hand, against one in the city
-const BUTTONS_PX = 100;       // the buttons and label in the hand's column
 
 const PLAYERS = [1, 2];
 const name = (p) => game.players[p].name;
@@ -56,7 +53,6 @@ export function mountJacynth(root = document.body) {
   let result = null;          // the outcome at the end of the line
   let trying = EMPTY;         // the turn being put together
   let looked = null;          // the city cell whose districts are shown
-  let revealed = null;        // with two humans: the player whose hand is shown
   let thinking = false;
   let generation = 0;         // outdated searches and timers check this
   let timer = null;
@@ -65,10 +61,13 @@ export function mountJacynth(root = document.body) {
   // ---- DOM ----
   const ui = {};
   ui.city = h("section", { class: "ja-city", "aria-label": "The city" });
-  ui.handLabel = h("div", { class: "ja-label" });
-  ui.hand = h("section", { class: "ja-hand", "aria-label": "Hand" });
+  ui.hands = PLAYERS.map((p) => h("section", { class: "ja-hand", "aria-label": `${name(p)}'s hand` }));
+  ui.labels = PLAYERS.map((p) => h("div", { class: "ja-label", style: `--token: ${game.players[p].fill}` }, h("i"), name(p)));
+  ui.deck = h("div", { class: "ja-deck" });
   ui.actions = h("div", { class: "ja-actions" });
-  ui.wrap = h("div", { class: "board-wrap ja-wrap" }, ui.city, h("div", { class: "ja-side" }, ui.handLabel, ui.hand, ui.actions));
+  ui.wrap = h("div", { class: "board-wrap ja-wrap" }, ui.city, h("div", { class: "ja-side" },
+    ...PLAYERS.map((p, i) => h("div", {}, ui.labels[i], ui.hands[i])),
+    h("div", { class: "ja-foot" }, ui.deck, ui.actions)));
 
   ui.review = h("div", { class: "review", hidden: true });
   ui.players = h("div", { class: "players" });
@@ -82,7 +81,6 @@ export function mountJacynth(root = document.body) {
       persist();
       stop();
       trying = EMPTY;
-      revealed = null;
       writeHash(game, settings.options, settings.players, line);
       render();
       advance();
@@ -104,12 +102,8 @@ export function mountJacynth(root = document.body) {
   // ---- who is who ----
 
   const isAI = (p) => settings.players[p] === "ai";
-  const twoHumans = () => PLAYERS.every((p) => !isAI(p));
-  // The player whose hand is on the table, and whether it is face up.
-  const viewer = () => (PLAYERS.some(isAI) ? PLAYERS.find((p) => !isAI(p)) ?? s.turn : s.turn);
-  const handShown = () => (twoHumans() ? revealed === s.turn && isLive(line) : !isAI(viewer()));
   const over = () => s.phase === "over";
-  const myTurn = () => isLive(line) && !thinking && (s.phase === "play" || s.phase === "token") && !isAI(s.turn) && handShown();
+  const myTurn = () => isLive(line) && !thinking && (s.phase === "play" || s.phase === "token") && !isAI(s.turn);
 
   // ---- play ----
 
@@ -146,7 +140,6 @@ export function mountJacynth(root = document.body) {
     line = timeline(dealt, dealt.length > moves.length ? dealt.length : at);
     trying = EMPTY;
     looked = null;
-    revealed = null;
     errorText = "";
     if (!isLive(line)) load();
     writeHash(game, settings.options, settings.players, line);
@@ -285,7 +278,7 @@ export function mountJacynth(root = document.body) {
     return null;
   }
 
-  const face = (card) => squareSvg(card === null ? null : DECK[card], { cls: "ja-face", dark: isDark(), minimal: settings.pieceStyle === "minimal" });
+  const face = (card) => squareSvg(DECK[card], { cls: "ja-face", dark: isDark(), minimal: settings.pieceStyle === "minimal" });
 
   function renderCity(now, d) {
     const claiming = ready() && s.left[s.turn] > 0;
@@ -342,33 +335,31 @@ export function mountJacynth(root = document.body) {
     return owners.length ? [line(top, owners[0]), line(bottom, owners.at(-1))] : [];
   }
 
-  function renderHand() {
-    const p = viewer();
-    const up = handShown();
-    const active = myTurn() && s.phase === "play";
-    ui.handLabel.textContent = over() ? "" : `Deck ${s.deck.length}`;
-    ui.hand.replaceChildren(...s.hands[p].map((card) => {
-      if (!up) return h("div", { class: "ja-held" }, face(null));
-      if (card === trying.card && trying.cell !== null) {
+  function renderHands() {
+    ui.deck.textContent = `Deck ${s.deck.length}`;
+    PLAYERS.forEach((p, i) => {
+      const active = myTurn() && s.phase === "play" && p === s.turn;
+      ui.labels[i].classList.toggle("active", !over() && p === s.turn);
+      ui.hands[i].replaceChildren(...s.hands[p].map((card) => {
+        if (card === trying.card && trying.cell !== null) {
+          return h("button", {
+            type: "button", class: "ja-held ja-back", "aria-label": `Take back ${theCard(DECK[card])}`,
+            onclick: () => { trying = { ...EMPTY, card }; render(true); },
+          });
+        }
         return h("button", {
-          type: "button", class: "ja-held ja-back", "aria-label": `Take back ${theCard(DECK[card])}`,
-          onclick: () => { trying = { ...EMPTY, card }; render(true); },
-        });
-      }
-      return h("button", {
-        type: "button", class: `ja-held ja-card${card === trying.card ? " selected" : ""}`, "data-id": DECK[card].id,
-        title: cardName(DECK[card]), "aria-label": cardName(DECK[card]), "aria-pressed": String(card === trying.card), disabled: !active,
-        onclick: () => onHand(card),
-      }, face(card));
-    }));
+          type: "button", class: `ja-held ja-card${card === trying.card ? " selected" : ""}`, "data-id": DECK[card].id,
+          title: cardName(DECK[card]), "aria-label": cardName(DECK[card]), "aria-pressed": String(card === trying.card), disabled: !active,
+          onclick: () => onHand(card),
+        }, face(card));
+      }));
+    });
   }
 
   function renderActions() {
     const buttons = [];
     if (over() && isLive(line)) {
       buttons.push(h("button", { class: "btn primary", onclick: () => start(settings.options, []) }, "New game"));
-    } else if (isLive(line) && twoHumans() && !handShown() && game.toMove(s) !== CHANCE) {
-      buttons.push(h("button", { class: "btn primary", onclick: () => { revealed = s.turn; render(); } }, "Show hand"));
     } else if (!isLive(line)) {
       buttons.push(h("button", { class: "btn", onclick: () => seek(line.moves.length) }, "Latest"));
     } else if (PLAYERS.some((p) => !isAI(p))) {
@@ -418,9 +409,8 @@ export function mountJacynth(root = document.body) {
     const last = lastTurn();
     const did = last ? `${name(last.player)} played ${theCard(DECK[last.card])}${last.token === null ? "" : last.token === last.cell ? " with a token" : ` and put a token on ${theCard(DECK[s.cards[last.token]])}`}.` : "";
     const todo = !isLive(line) || thinking || game.toMove(s) === CHANCE || isAI(s.turn) ? ""
-      : !handShown() ? `${name(s.turn)} to play: press Show hand when only you can see it.`
       : s.phase === "token" ? "Put a token on a marked card, or press Play."
-      : "Choose a card from your hand.";
+      : PLAYERS.some(isAI) ? "Choose a card from your hand." : `Choose a card from ${name(s.turn)}'s hand.`;
     return `${did} ${todo}`.trim();
   }
 
@@ -448,7 +438,7 @@ export function mountJacynth(root = document.body) {
     const now = shown();
     const d = districts(now.cards, now.tokens);
     renderCity(now, d);
-    renderHand();
+    renderHands();
     renderActions();
     renderPlayers(d);
     renderStatus(now, d);
@@ -463,8 +453,8 @@ export function mountJacynth(root = document.body) {
 
   // ---- layout: the largest city that fits ----
   //
-  // The hand is a column beside the city on a wide page, and a row under it
-  // on a narrow one.
+  // On a wide page the hands are two columns beside the city; on a narrow one
+  // they share a row under it, three cards each to its six.
 
   function fit() {
     const { wide, w, h: high } = frame.room(ui.wrap, { reserve: NARROW_RESERVE_PX, frameless: true });
@@ -472,16 +462,10 @@ export function mountJacynth(root = document.body) {
     ui.wrap.classList.toggle("beside", wide);
     const gap = Math.max(3, Math.min(8, Math.round(w / 110)));
     const gaps = (SIZE - 1) * gap;
-    let cell;
-    if (wide) {
-      cell = Math.min((w - gaps - 4 * gap) / (SIZE + HAND_SCALE), (high - gaps) / SIZE);
-    } else {
-      cell = (w - gaps) / SIZE;
-    }
-    cell = Math.floor(Math.max(MIN_CELL, Math.min(MAX_CELL, cell)));
-    let held = Math.floor(cell * HAND_SCALE);
-    if (wide) held = Math.max(MIN_CELL, Math.min(held, Math.floor((SIZE * cell + gaps - BUTTONS_PX - 24) / 3 - gap)));
-    for (const [key, v] of [["cell", cell], ["gap", gap], ["held", held]]) ui.wrap.style.setProperty(`--ja-${key}`, `${v}px`);
+    const size = wide ? Math.min((w - gaps - 5 * gap) / (SIZE + 2), (high - gaps) / SIZE) : (w - gaps) / SIZE;
+    const cell = Math.floor(Math.max(MIN_CELL, Math.min(MAX_CELL, size)));
+    ui.wrap.style.setProperty("--ja-cell", `${cell}px`);
+    ui.wrap.style.setProperty("--ja-gap", `${gap}px`);
   }
 
   frame.onResize(fit);
