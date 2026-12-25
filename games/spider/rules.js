@@ -12,6 +12,7 @@ import { shuffle } from "../../common/rng.js";
 export const COLUMNS = 10;
 export const DECK_SIZE = 104;
 export const RUNS = 8;
+export const DEALS = 5;         // from the stock, a card to each column
 export const SUIT_COUNTS = [1, 2, 4];
 export const DEFAULT_SUITS = 4;
 

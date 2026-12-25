@@ -108,6 +108,52 @@ export function cardFace(card, { band = false, dark = false } = {}) {
   return g;
 }
 
+// How much of a stacked card's height shows its rank and suits: the least
+// that a card lying on it may leave clear.
+export const STACKED_STRIP = 0.27;
+
+// The part of the art that shows on a stacked card: most of one half.
+const STACKED_ART = { x: 5, y: 40, width: 90, height: 78 };
+
+// The face of `card` for games that overlap cards in columns: its rank and
+// suits in a row at the top, over half of the art and the name.
+function stackedFace(card, { dark = false } = {}) {
+  const { face, edge, ink, line, paper, suitOpacity } = dark ? DARK : LIGHT;
+  const g = svgEl("g");
+  g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: face, stroke: edge, "stroke-width": 2 }));
+  const mark = rankMark(card, ink);
+  mark.setAttribute("transform", "translate(3 -2.5)");
+  const suit = (s, x, y, size) => {
+    const node = image(suitUrl(s), x, y, size, size);
+    node.setAttribute("opacity", suitOpacity);
+    return node;
+  };
+  g.append(mark, ...card.suits.map((s, i) => suit(s, 36 + i * 30, 5, 28)));
+  if (isAce(card)) {
+    g.append(suit(card.suits[0], 18, 54, 64));
+    return g;
+  }
+  const { x, y, width, height } = STACKED_ART;
+  if (illustrationUrl(card)) {
+    // An <svg> of its own crops the picture with no clip path, whose id would
+    // be repeated in a copy of the card (e.g. one being dragged).
+    const h = HALF.size;
+    const w = (h * width) / height;
+    const crop = svgEl("svg", { x, y, width, height, viewBox: `${(280 - w) / 2} ${BOTTOM_UP.has(card.id) ? HALF.bottom : HALF.top} ${w} ${h}` });
+    crop.append(artPanel(illustrationUrl(card), { x: 0, y: 0, width: 280, height: 434 }, "none", paper));
+    g.append(crop, svgEl("rect", { ...STACKED_ART, fill: "none", stroke: line, "stroke-width": 1 }));
+  }
+  g.append(text(50, 132, card.name, card.name.length > 10 ? 11.5 : 14, ink, { "font-weight": 650 }));
+  return g;
+}
+
+// A stacked card as a whole <svg>, like cardSvg().
+export function stackedSvg(card, { cls = "dk-face", ...options } = {}) {
+  const svg = svgEl("svg", { viewBox: `0 0 ${CARD_W} ${CARD_H}`, class: cls, "aria-hidden": "true" });
+  svg.append(card ? stackedFace(card, options) : cardBack());
+  return svg;
+}
+
 // A square card, for games that lay cards out in a tight grid: half of the
 // art, softened, fills it, with the suits on white discs in the left corners
 // and the rank in the top right one. A margin of 7 is left clear of marks,
