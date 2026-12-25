@@ -22,12 +22,13 @@ const SITE_ROOT = new URL("../", import.meta.url);
 
 // A thumbnail of a game: its default board after a few seeded random moves,
 // drawn with the same renderer the game page uses.
-// A solitaire game or sandbox draws its own (its module's thumbnail(svg)).
+// A solitaire game or sandbox draws its own (its module's thumbnail(svg)),
+// as may any game with such an export.
 const redrawn = new Set();   // thumbnails that follow the theme
 
 async function thumbnail(entry, svg) {
   const module = await import(new URL(entry.module, SITE_ROOT).href);
-  if (ownPage(entry)) return module.thumbnail(svg);
+  if (ownPage(entry) || module.thumbnail) return module.thumbnail(svg);
   const game = module.default;
   const state = newGame(game);
   const rng = seededRng(7);

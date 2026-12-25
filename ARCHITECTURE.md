@@ -729,6 +729,12 @@ it; its own tests cover the rules.
 
 `ownPage(entry)` in `games.js` is true for these and for sandboxes.
 
+A game against an opponent may also need a page of its own, e.g. a card
+game with hidden hands. It still implements the Game contract, so the
+conformance tests, the AI and its worker apply, and has no `solitaire`
+flag, but its page uses `gamePage()`, `buildSetup()` and `AIPlayer` instead
+of `mount()`, and its module may export `thumbnail(svg)`.
+
 ## Sandboxes
 
 A sandbox (`sandbox: true`) is a board to try out play on, with no rules to

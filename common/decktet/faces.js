@@ -62,6 +62,23 @@ function rankMark(card, ink) {
   return text(16, 35, isAce(card) ? "A" : String(card.rank), 36, ink);
 }
 
+// The picture at `url` in `box` { x, y, width, height }, framed in `line`,
+// its white softened to `paper` (null: left white).
+function artPanel(url, box, line, paper) {
+  const g = svgEl("g");
+  const picture = image(url, box.x, box.y, box.width, box.height);
+  if (paper) {
+    picture.setAttribute("style", "mix-blend-mode: multiply");
+    const panel = svgEl("g", { style: "isolation: isolate" });
+    panel.append(svgEl("rect", { ...box, fill: paper }), picture);
+    g.append(panel);
+  } else {
+    g.append(picture);
+  }
+  g.append(svgEl("rect", { ...box, fill: "none", stroke: line, "stroke-width": 1 }));
+  return g;
+}
+
 // The face of `card` as a <g> in a CARD_W x CARD_H box at the origin. With
 // `band`, a personality's name stands in a colored band, for games that
 // treat personalities apart. `dark` draws it for the dark theme: a dark card
@@ -83,21 +100,64 @@ export function cardFace(card, { band = false, dark = false } = {}) {
   }
   const art = illustrationUrl(card);
   if (art) {
-    const box = { x: ART.x, y: ART.y, width: ART.w, height: ART.h };
-    const picture = image(art, ART.x, ART.y, ART.w, ART.h);
-    if (paper) {
-      picture.setAttribute("style", "mix-blend-mode: multiply");
-      const panel = svgEl("g", { style: "isolation: isolate" });
-      panel.append(svgEl("rect", { ...box, fill: paper }), picture);
-      g.append(panel);
-    } else {
-      g.append(picture);
-    }
-    g.append(svgEl("rect", { ...box, fill: "none", stroke: line, "stroke-width": 1 }));
+    g.append(artPanel(art, { x: ART.x, y: ART.y, width: ART.w, height: ART.h }, line, paper));
   }
   const banded = band && isPersonality(card);
   if (banded) g.append(svgEl("path", { d: "M2 112H98V130A8 8 0 0 1 90 138H10A8 8 0 0 1 2 130Z", fill: bandColor }));
   g.append(text(50, 129.5, card.name, card.name.length > 10 ? 11.5 : 14, banded ? "#ffffff" : ink, { "font-weight": 650 }));
+  return g;
+}
+
+// A square card, for games that lay cards out in a tight grid: the rank and
+// suits as on a face, the whole art beside them, and no name.
+export const SQUARE = 100;
+const SQUARE_ART = { x: 36, y: 4, width: 59.4, height: 92 };
+// The middles of the suits on a square card, one below the other, and
+// their size, for pages that mark them.
+export const squareSuitAt = (i) => ({ x: 18, y: 52 + i * 30, size: 27 });
+
+// The square face of `card` as an <svg> with class `cls`; null is a card
+// face down.
+export function squareSvg(card, { cls = "dk-square", dark = false } = {}) {
+  const svg = svgEl("svg", { viewBox: `0 0 ${SQUARE} ${SQUARE}`, class: cls, "aria-hidden": "true" });
+  if (!card) {
+    svg.append(svgEl("rect", { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
+    svg.append(svgEl("rect", { x: 9, y: 9, width: SQUARE - 18, height: SQUARE - 18, rx: 4, fill: "none", stroke: BACK_LINE, "stroke-width": 2 }));
+    svg.append(rings(50, 13));
+    return svg;
+  }
+  const { face, edge, ink, line, paper, suitOpacity } = dark ? DARK : LIGHT;
+  svg.append(svgEl("rect", { x: 1, y: 1, width: SQUARE - 2, height: SQUARE - 2, rx: 8, fill: face, stroke: edge, "stroke-width": 2 }));
+  const mark = rankMark(card, ink);
+  mark.setAttribute("transform", "translate(2 -2)");
+  svg.append(mark);
+  const suit = (s, x, y, size) => {
+    const node = image(suitUrl(s), x - size / 2, y - size / 2, size, size);
+    if (suitOpacity < 1) node.setAttribute("opacity", suitOpacity);
+    return node;
+  };
+  card.suits.forEach((s, i) => {
+    const { x, y, size } = squareSuitAt(i);
+    svg.append(suit(s, x, y, size));
+  });
+  if (isAce(card)) {
+    svg.append(suit(card.suits[0], 65.5, 50, 54));
+    return svg;
+  }
+  const art = illustrationUrl(card);
+  if (art) svg.append(artPanel(art, SQUARE_ART, line, paper));
+  return svg;
+}
+
+// Six rings, for the six suits, around (50, y).
+function rings(y, r) {
+  const g = svgEl("g");
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    g.append(svgEl("circle", {
+      cx: 50 + r * Math.sin(a), cy: y - r * Math.cos(a), r, fill: "none", stroke: BACK_LINE, "stroke-width": 2,
+    }));
+  }
   return g;
 }
 
@@ -106,13 +166,7 @@ export function cardBack() {
   const g = svgEl("g");
   g.append(svgEl("rect", { x: 1, y: 1, width: CARD_W - 2, height: CARD_H - 2, rx: 8, fill: BACK, stroke: BACK_EDGE, "stroke-width": 2 }));
   g.append(svgEl("rect", { x: 9, y: 9, width: CARD_W - 18, height: CARD_H - 18, rx: 4, fill: "none", stroke: BACK_LINE, "stroke-width": 2 }));
-  // Six rings, for the six suits.
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    g.append(svgEl("circle", {
-      cx: 50 + 17 * Math.sin(a), cy: 70 - 17 * Math.cos(a), r: 17, fill: "none", stroke: BACK_LINE, "stroke-width": 2,
-    }));
-  }
+  g.append(rings(70, 17));
   return g;
 }
 
