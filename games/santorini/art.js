@@ -6,7 +6,8 @@
 // Each image (a data: URL) is a cell square, centered on its cell, and every
 // tower stays within its own cell, so that a click always lands on the
 // square it seems to:
-// towerImage(level) -> 1 to 3 tiles, or for 4 three tiles and a dome.
+// towerImage(level) -> 1 to 3 tiles, the third tinted, or for 4 three plain
+//   tiles and a dome.
 // workerImage(owner, { shadow }) -> a worker standing on the bare board;
 //   raise it by RISE of a cell for each level it stands on.
 
@@ -14,7 +15,8 @@ import { svgImage } from "../../common/pieces/svg-image.js";
 
 const INK = "#0e0f13";
 const TILE = { face: "#f4f1e8", side: "#cbc4b3" };
-const DOME = { face: "#a9b4bf", side: "#8793a0", shine: "#d3dbe2" };
+const THIRD = { face: "#fbeeb4", side: "#d8c681" };   // the third level, while it has no dome
+const DOME = { light: "#3b6fb3", dark: "#234a84" };
 const COLORS = {
   1: { face: "#ffffff", side: "#e2ddd0", shade: "#bdb6a4" },
   2: { face: "#33373f", side: "#202329" },
@@ -55,17 +57,21 @@ function cube(g, c) {
     `<polygon points="${[0, 1, 2, 3].map((i) => at(i, CUBE_H)).join(" ")}" fill="${c.face}"/>`;
 }
 
+// A dome in two flat tones, lit from the left.
 function dome(g) {
-  const r = DOME_R, x0 = 50 - r, x1 = 50 + r;
-  return `<path d="M${x0} ${g}A${r} ${r} 0 0 1 ${x1} ${g}A${r} ${r * K} 0 0 1 ${x0} ${g}Z" fill="${DOME.side}"/>` +
-    `<ellipse cx="47" cy="${g - 6}" rx="${r * 0.72}" ry="${r * 0.64}" fill="${DOME.face}" stroke="none"/>` +
-    `<ellipse cx="42" cy="${g - 13}" rx="${r * 0.3}" ry="${r * 0.2}" fill="${DOME.shine}" stroke="none"/>`;
+  const r = DOME_R, ry = r * K, x0 = 50 - r, x1 = 50 + r;
+  // The tones part along a curve from (a, up) on the crown to (b, down) on the rim.
+  const a = 0.36 * r, up = Math.sqrt(r * r - a * a), b = 0.43 * r, down = K * Math.sqrt(r * r - b * b);
+  const outline = `M${x0} ${g}A${r} ${r} 0 0 1 ${x1} ${g}A${r} ${ry} 0 0 1 ${x0} ${g}Z`;
+  return `<path d="${outline}" fill="${DOME.dark}" stroke="none"/>` +
+    `<path d="M${x0} ${g}A${r} ${r} 0 0 1 ${50 + a} ${g - up}Q44 ${g - 4} ${50 - b} ${g + down}A${r} ${ry} 0 0 1 ${x0} ${g}Z" fill="${DOME.light}" stroke="none"/>` +
+    `<path d="${outline}" fill="none"/>`;
 }
 
 function towerSvg(level) {
   const tiles = Math.min(level, 3), d = (S * K) / 2;
   let body = "";
-  for (let i = 0; i < tiles; i++) body += box(G - i * T, S, T, TILE, 2);
+  for (let i = 0; i < tiles; i++) body += box(G - i * T, S, T, level === 3 && i === 2 ? THIRD : TILE, 2);
   if (level === 4) body += dome(G - 3 * T);
   const cast = `<rect x="${50 - S / 2 + 4}" y="${G - d + 6}" width="${S}" height="${2 * d}" rx="4" fill="#000" opacity="0.3" filter="url(#b)"/>`;
   return svg(cast, body);
