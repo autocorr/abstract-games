@@ -41,6 +41,12 @@ the other face's indicator recolored; see
 [games/chennis/pieces/README.md](games/chennis/pieces/README.md). Its board
 redraws pychess-variants' Chennis court as vector graphics.
 
+The Decktet card art is © 2008-10 P.D. Magnus, from the print-and-play
+[Decktet](http://www.decktet.com/), used under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), not
+the MIT license (noncommercial use only); see
+[common/decktet/README.md](common/decktet/README.md).
+
 The Inter font is by Rasmus Andersson and the Inter Project Authors, used
 under the SIL Open Font License; see
 [common/fonts/LICENSE.txt](common/fonts/LICENSE.txt).

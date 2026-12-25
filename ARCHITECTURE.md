@@ -73,6 +73,11 @@ common/
     table.js                tableau solitaires (Klondike, FreeCell, Shenzhen, Spider): cardDrag()
                             to drag cards to a pile, cardRects() and slideCards() to animate moves
     table.css               their shared styles (tb- classes), linked by each such game's page
+  decktet/                  the Decktet's basic deck (art CC BY-NC-SA, not MIT; see its README)
+    deck.js                 its 36 cards: names, ranks, suits, types (no DOM)
+    faces.js                card faces and back as SVG around the art, preloadArt()
+    emblems.js              emblemCard(): simplified cards with no pictures, for thumbnails
+    art/                    the illustrations and suit symbols (WebP)
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
                             helpers (offsetOutline: a frame round a board); groups,
@@ -894,7 +899,7 @@ the network and fall back to the stored copy only when the network fails. The
 footer shows the date of the last save while a copy exists.
 
 `FILES` is generated: after adding, renaming or removing any `.html`, `.js`,
-`.css`, `.svg`, `.woff2` or `.gz` file under `common/` or `games/`, run
+`.css`, `.svg`, `.webp`, `.woff2` or `.gz` file under `common/` or `games/`, run
 `node .tools/scripts/offline_files.mjs`. `test/offline.test.js` fails until
 the list matches. Click Cache again after an update to store the new files.
 
