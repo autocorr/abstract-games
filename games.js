@@ -727,6 +727,16 @@ export const games = [
     module: "games/brax/game.js",
   },
   {
+    id: "fanorona",
+    other: true,
+    title: "Fanorona",
+    traditional: "Malagasy",
+    board: "9×5 or 5×5 points",
+    blurb: "Move a piece one point toward or away from enemy pieces to capture the whole line of them. Capturing is compulsory, and the same piece may go on capturing in new directions. You win by capturing every enemy piece.",
+    path: "games/fanorona/",
+    module: "games/fanorona/game.js",
+  },
+  {
     id: "focus",
     other: true,
     title: "Focus",
