@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aucteraden</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+<style>
+  /* The table: the market, the suits, the tableau and the buttons. page.js
+     sets the card width, the gap and the width of the strips. */
+  .au-wrap {
+    --au-h: calc(var(--au-w, 90px) * 1.4);
+    --au-radius: calc(var(--au-w, 90px) * 0.08);
+    width: auto;
+    display: grid;
+    justify-content: center;
+    justify-items: center;
+    gap: var(--au-gap, 8px);
+    touch-action: manipulation;
+  }
+  .au-wrap.beside {
+    grid-template: "suits suits" auto "market tableau" auto "actions actions" auto / auto auto;
+    column-gap: calc(var(--au-gap, 8px) * 3);
+  }
+  .beside .au-market { grid-area: market; flex-direction: column; }
+  .beside .au-suits { grid-area: suits; }
+  .beside .au-tableau { grid-area: tableau; }
+  .beside .au-actions { grid-area: actions; }
+
+  .au-market { display: flex; gap: var(--au-gap, 8px); }
+  .au-price {
+    height: 18px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--text-dim);
+  }
+  .au-slot { display: block; box-sizing: border-box; width: var(--au-w, 90px); height: var(--au-h); }
+  .au-empty { border: 2px dashed var(--line-strong); border-radius: var(--au-radius); }
+  .au-return { padding: 0; background: none; cursor: pointer; }
+  .au-card {
+    display: block;
+    box-sizing: border-box;
+    width: var(--au-w, 90px);
+    height: var(--au-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: var(--au-radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  button.au-card { cursor: pointer; }
+  button.au-card:disabled { cursor: default; }
+  .au-face { display: block; width: 100%; height: 100%; border-radius: inherit; transition: filter 0.12s ease; }
+  .au-card.beyond .au-face { filter: brightness(0.62) saturate(0.6); }
+  .au-dark .au-card.beyond .au-face { filter: brightness(0.6) saturate(0.45); }
+  .au-card.leaving { outline: 3px dashed #e0603a; outline-offset: 1px; }
+  .au-card.selected, .au-card.trying { outline: 3px solid var(--accent); outline-offset: 1px; z-index: 2; }
+  .au-wrap:not(.beside) .au-market .au-card.selected { transform: translateY(-4px); }
+  .au-card.dealt { animation: au-deal 0.3s ease 0.12s backwards; }
+  @keyframes au-deal { from { opacity: 0; transform: translateY(-10px); } }
+  @media (hover: hover) {
+    .au-market .au-card:hover:not(:disabled, .selected) { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transform: translateY(-2px); }
+    .au-spot:hover { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+  }
+
+  /* The suits: chips left, and the points as they stand. */
+  .au-suits { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: 100%; max-width: 560px; height: 50px; }
+  .au-suit {
+    display: grid;
+    grid-template: "icon points" 1fr "pips pips" auto / auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 4px;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .au-suit.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .au-suit b { grid-area: points; justify-self: end; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .au-suit b.minus { color: var(--text-dim); font-weight: 600; }
+  .au-icon { display: block; width: 22px; height: 22px; }
+  .au-pips { grid-area: pips; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+  .au-pips i { height: 6px; border-radius: 3px; background: var(--accent); }
+  .au-pips i.spent { background: var(--line-strong); opacity: 0.6; }
+
+  @media (max-width: 480px) {
+    .au-suit { padding: 4px; column-gap: 1px; }
+    .au-suit b { font-size: 13px; }
+    .au-icon { width: 18px; height: 18px; }
+  }
+
+  /* The tableau: a four by four frame, with a strip on each side. */
+  .au-tableau {
+    position: relative;
+    width: calc(4 * var(--au-w, 90px) + 3 * var(--au-gap, 8px) + 2 * var(--au-edge, 20px));
+    height: calc(4 * var(--au-h) + 3 * var(--au-gap, 8px) + 2 * var(--au-edge, 20px));
+  }
+  .au-cell, .au-laid, .au-spot {
+    position: absolute;
+    left: calc(var(--au-edge, 20px) + var(--col) * (var(--au-w, 90px) + var(--au-gap, 8px)));
+    top: calc(var(--au-edge, 20px) + var(--row) * (var(--au-h) + var(--au-gap, 8px)));
+    box-sizing: border-box;
+    width: var(--au-w, 90px);
+    height: var(--au-h);
+    border-radius: var(--au-radius);
+  }
+  .au-cell { border: 1px dashed var(--line-strong); opacity: 0.55; }
+  .au-spot {
+    padding: 0;
+    border: 2px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .au-spot.west, .au-spot.east { width: calc(var(--au-edge, 20px) - 4px); }
+  .au-spot.north, .au-spot.south { height: calc(var(--au-edge, 20px) - 4px); }
+  .au-spot.west { left: 0; }
+  .au-spot.east { left: auto; right: 0; }
+  .au-spot.north { top: 0; }
+  .au-spot.south { top: auto; bottom: 0; }
+
+  .au-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); min-height: 40px; }
+  .au-pay { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .au-pay-suit { padding: 6px 10px; }
+  .au-pay-suit.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  .au-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .au-stat { display: flex; flex-direction: column; gap: 2px; }
+  .au-stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+  .au-stat-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .au-stat-value small { font-size: 13px; font-weight: 600; color: var(--text-dim); }
+  .au-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--space-4, 16px); margin: var(--space-2) 0; font-size: 13px; color: var(--text-dim); }
+  .au-parts div { display: flex; justify-content: space-between; }
+  .au-parts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .au-credit { font-size: 12px; color: var(--text-dim); }
+  .rules table.au-points { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .au-points th, .au-points td { padding: 2px 6px; text-align: center; border-bottom: 1px solid var(--line-strong); }
+  .au-points th:first-child { text-align: left; }
+  @media (prefers-reduced-motion: reduce) {
+    .au-card, .au-face { transition: none; }
+    .au-card.dealt { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+
+<template id="rules">
+  <p>
+    Jack Neal designed <i>Aucteraden</i> in 2015 for the <i>Decktet</i>, P.D. Magnus's deck of cards from another world.
+    You are a trader, buying goods at the market and laying them out in trade routes.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    The basic Decktet has 36 cards in six suits: Moons, Suns, Waves, Leaves, Wyrms and Knots.
+    Aces are rank 1 and Crowns are rank 10, each with one suit.
+    The cards of ranks 2 to 9 have two suits each.
+    You also have four chips of each suit.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Three cards are dealt face up in a row, the <i>market</i>.
+    The first costs two chips, the second costs one, and the third is free.
+    Your <i>tableau</i> begins empty.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    On your turn, <i>buy</i> a card from the market and <i>place</i> it in your tableau, or <i>discard</i> the whole market.
+    The market is then <i>refilled</i>.
+  </p>
+  <p>
+    <b>Buy:</b> Pay with chips of one of the card's suits.
+    If the card costs two chips, <b>both must be of the same suit.</b>
+    Chips you spend are gone for good.
+  </p>
+  <p>
+    <b>Place:</b> Your first card may go anywhere.
+    Place each later card directly above, below, left or right of another.
+    The tableau can never be more than four cards wide or four cards high.
+    An Ace or Crown cannot go directly beside another Ace or Crown, but they may touch diagonally.
+  </p>
+  <p>
+    <b>Discard:</b> All the cards in the market leave the game, and you lose 3 points.
+    You must discard if you cannot place any card you can pay for.
+  </p>
+  <p>
+    <b>Refill:</b> The cards left in the market move along toward the free place.
+    Then a card is dealt, and any card in the market that shares a suit with it leaves the game.
+    The rest move along again, and the market is dealt back up to three.
+    Only the first card dealt removes others.
+  </p>
+  <p>
+    The game ends when your tableau has 16 cards, or when the deck and the market are both empty.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you score 40 points or more. With 50 or more, your win is a commanding one.
+  </p>
+  <p>
+    <b>Chains:</b> A <i>chain</i> is a path of cards that share a suit, each directly beside the last and of higher rank.
+    Ranks may be skipped.
+    Score your longest chain in each suit:
+  </p>
+  <table class="au-points">
+    <tr><th scope="row">Cards</th><td>0–1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7+</td></tr>
+    <tr><th scope="row">Points</th><td>−5</td><td>2</td><td>5</td><td>9</td><td>14</td><td>20</td><td>30</td></tr>
+  </table>
+  <p>
+    Add 1 point if the chain starts with an Ace, 2 if it ends with a Crown, or 4 if it does both.
+    A card with two suits can belong to a chain in each.
+  </p>
+  <p>
+    <b>Penalties:</b> Lose 5 points for each suit whose chips you spent all or none of, 5 for each empty space in the four by four tableau, and 3 for each market you discarded.
+  </p>
+  <p class="au-credit">
+    Card art © 2008–10 P.D. Magnus, from the <a href="http://www.decktet.com/">Decktet</a>, resized and laid out anew under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+  </p>
+</template>
+
+<script type="module">
+  import { mountAucteraden } from "./page.js";
+  window.app = mountAucteraden();
+</script>
+</body>
+</html>
