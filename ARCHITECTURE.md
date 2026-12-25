@@ -76,6 +76,7 @@ common/
   decktet/                  the Decktet's basic deck (art CC BY-NC-SA, not MIT; see its README)
     deck.js                 its 36 cards: names, ranks, suits, types (no DOM)
     faces.js                card faces and back as SVG around the art, preloadArt()
+    emblems.js              emblemCard(): simplified cards with no pictures, for thumbnails
     art/                    the illustrations and suit symbols (WebP)
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry

@@ -67,6 +67,7 @@ const FILES = [
   "common/decktet/art/suit-wyrms.webp",
   "common/decktet/art/windfall.webp",
   "common/decktet/deck.js",
+  "common/decktet/emblems.js",
   "common/decktet/faces.js",
   "common/dice.js",
   "common/engine.js",

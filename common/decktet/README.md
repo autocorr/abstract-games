@@ -11,6 +11,9 @@ resizing, conversion to WebP and, for the suits, a transparent
 background. The faces are laid out anew, with larger ranks and suits. The
 Darkness has no picture because its art is blank by design.
 
+`emblems.js` draws simplified cards for landing-page thumbnails, as plain
+shapes made for this site after the suit designs above.
+
 License: the pictures are © 2008-10 P.D. Magnus, under
 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 (attribution, noncommercial, share alike), as stated on decktet.com. The
