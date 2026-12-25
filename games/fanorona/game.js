@@ -24,7 +24,7 @@
 // borders an empty point) nor define a draw (here a position's third
 // occurrence, or 50 moves by each side without a capture).
 //
-// Pie offer (common/swap.js, optional, off by default): the first player plays
+// Swap (pie rule, common/swap.js, optional, off by default): the first player plays
 // White's, Black's and White's opening turns, then the second player (Black)
 // may swap. Swapping turns the board half round and exchanges its colors, so
 // that the players keep their colors and sides, and White moves next. The AI
@@ -47,7 +47,7 @@ const QUIET_LIMIT = 100;   // plies without a capture
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
 const TRAIL = "#2f7d4f", TAKEN = "#c8322b";
 
-const OFFER_TURNS = 3;     // turns the first player plays in a pie offer
+const OFFER_TURNS = 3;     // turns the first player plays before the swap
 const PIECE_SIZE = 0.74;    // small enough to show the lines between pieces
 
 const other = (p) => 3 - p;
@@ -214,8 +214,8 @@ function play(s, move) {
   return { taken };
 }
 
-// The pie offer: the first player plays Black's first turn too.
-const offering = (s) => s.pie && s.turns < OFFER_TURNS;
+// Under the swap rule the first player plays Black's first turn too.
+const offering = (s) => s.swapRule && s.turns < OFFER_TURNS;
 const toMove = (s) => (offering(s) && s.winner === null ? WHITE : s.turn);
 
 function swapColours(s) {
@@ -272,8 +272,8 @@ const base = {
       choices: [{ value: "optional", label: "Optional" }, { value: "compulsory", label: "Compulsory" }],
       default: "optional",
     },
-    pie: {
-      label: "Pie offer",
+    swap: {
+      label: "Swap rule",
       choices: [{ value: "off", label: "Off" }, { value: "3", label: "3 moves" }],
       default: "off",
     },
@@ -300,7 +300,7 @@ const base = {
       cells,
       turn: WHITE,
       compulsory: opts.further === "compulsory",
-      pie: opts.pie === "3",
+      swapRule: opts.swap === "3",
       turns: 0,         // turns played, by either side
       counts: { [WHITE]: each, [BLACK]: each },
       chain: null,      // { at, dir }: the piece that may capture on, and its last direction
@@ -371,7 +371,7 @@ const base = {
 
   turnHint(s) {
     const name = PLAYERS[toMove(s)].name, [first] = movesFor(s);
-    if (offering(s) && s.turn === BLACK) return `${name} moves ${s.chain ? "the" : "a"} black piece, for the pie offer.`;
+    if (offering(s) && s.turn === BLACK) return `${name} moves ${s.chain ? "the" : "a"} black piece, before the swap.`;
     if (s.chain) return s.compulsory ? `${name} must capture again.` : `${name} may capture again.`;
     if (first === "pass") return `${name} cannot move and must pass.`;
     return isCapture(s, first) ? `${name} must capture.` : `${name} to move.`;
@@ -409,7 +409,7 @@ const base = {
   },
 };
 
-const game = withSwap(base, { offer: (s) => s.pie && s.turns === OFFER_TURNS && s.turn === BLACK && !s.chain });
+const game = withSwap(base, { offer: (s) => s.swapRule && s.turns === OFFER_TURNS && s.turn === BLACK && !s.chain });
 
 export default game;
 

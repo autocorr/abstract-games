@@ -1,4 +1,4 @@
-// The AI's side of the pie offer (see game.js): which position to offer, and
+// The AI's side of the swap rule (see game.js): which position to offer, and
 // whether to swap. Pure: no DOM.
 //
 // The generic search can't do this well. It counts the first player's three

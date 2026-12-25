@@ -149,11 +149,11 @@ test("Fanorona: the AI finds a two-step win", () => {
   assert.deepEqual(search(), mv("a2", "b2"));
 });
 
-// ---- the pie offer ----
+// ---- the swap rule ----
 
 // Play whole turns of the first legal capture, ending each as soon as it may.
 function offered(opts = {}) {
-  const s = newGame(game, { pie: "3", ...opts });
+  const s = newGame(game, { swap: "3", ...opts });
   while (s.turns < 3) {
     assert.equal(game.toMove(s), WHITE);
     assert.ok(!game.legalMoves(s).includes("swap"));
@@ -162,7 +162,7 @@ function offered(opts = {}) {
   return s;
 }
 
-test("Fanorona: no swap without the pie offer", () => {
+test("Fanorona: no swap without the swap rule", () => {
   const s = newGame(game, {});
   while (s.turns < 3) game.applyMove(s, s.chain ? "stop" : game.legalMoves(s)[0]);
   assert.ok(!game.legalMoves(s).includes("swap"));
@@ -193,9 +193,9 @@ test("Fanorona: the swap keeps the setup's shape", () => {
 });
 
 test("Fanorona: the AI swaps a bad position for Black and keeps a good one", () => {
-  assert.equal(offers(base, newGame(base, { pie: "3" })).length, 724);
+  assert.equal(offers(base, newGame(base, { swap: "3" })).length, 724);
   // Offers that one side won in every one of 8 or 9 self-play games.
-  const list = offers(base, newGame(base, { pie: "3", further: "compulsory" }));
+  const list = offers(base, newGame(base, { swap: "3", further: "compulsory" }));
   const answer = (i) => {
     const s = game.clone(list[i].state);
     s.swapClosed = false;
@@ -207,10 +207,10 @@ test("Fanorona: the AI swaps a bad position for Black and keeps a good one", () 
 
 test("Fanorona: the AI offers listed positions", () => {
   for (const further of ["optional", "compulsory"]) {
-    const possible = new Set(offers(base, newGame(base, { pie: "3", further })).map((o) => pack(o.state.cells)));
+    const possible = new Set(offers(base, newGame(base, { swap: "3", further })).map((o) => pack(o.state.cells)));
     for (const key of OFFERS[further].trim().split(/\s+/)) assert.ok(possible.has(key), key);
     for (let seed = 1; seed <= 3; seed++) {
-      const rng = seededRng(seed), s = newGame(game, { pie: "3", further });
+      const rng = seededRng(seed), s = newGame(game, { swap: "3", further });
       while (s.turns < 3) game.applyMove(s, mcts(game, s, { timeMs: 0, iterations: 1, rng }));
       assert.ok(OFFERS[further].includes(pack(s.cells)));
     }
