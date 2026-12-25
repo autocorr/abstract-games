@@ -12,9 +12,9 @@
 // Undo, since a turn ends by drawing a card; the Log steps back to look.
 
 import game, { TOKENS, parsePlay } from "./game.js";
-import { CELLS, NEAR, SIZE, SUITS_OF, districts, mayClaim, openCells } from "./city.js";
+import { CELLS, SIZE, SUITS_OF, districts, mayClaim, openCells } from "./city.js";
 import { DECK, SUIT_NAMES, cardName, theCard } from "../../common/decktet/deck.js";
-import { SQUARE, preloadArt, squareSuitAt, squareSvg } from "../../common/decktet/faces.js";
+import { preloadArt, squareSvg } from "../../common/decktet/faces.js";
 import { cardRects, slideCards } from "../../common/cards/table.js";
 import { AIPlayer } from "../../common/ai/player.js";
 import { CHANCE, findLegalMove, replay, resolveOptions, sampleChance } from "../../common/engine.js";
@@ -39,8 +39,7 @@ const PLAYERS = [1, 2];
 const name = (p) => game.players[p].name;
 const capitalize = (str) => str[0].toUpperCase() + str.slice(1);
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
-// Where a token stands on a card, in each card style.
-const TOKEN_AT = { art: { x: 66, y: 50 }, minimal: { x: 72, y: 73 } };
+const TOKEN_AT = { cx: 70, cy: 70 };   // on a card 100 wide
 const EMPTY = { card: null, cell: null, token: null };
 
 export function mountJacynth(root = document.body) {
@@ -286,8 +285,7 @@ export function mountJacynth(root = document.body) {
     return null;
   }
 
-  const minimal = () => settings.pieceStyle === "minimal";
-  const face = (card) => squareSvg(card === null ? null : DECK[card], { cls: "ja-face", dark: isDark(), minimal: minimal() });
+  const face = (card) => squareSvg(card === null ? null : DECK[card], { cls: "ja-face", dark: isDark(), minimal: settings.pieceStyle === "minimal" });
 
   function renderCity(now, d) {
     const claiming = ready() && s.left[s.turn] > 0;
@@ -298,7 +296,6 @@ export function mountJacynth(root = document.body) {
     const place = (c) => `--col: ${c % SIZE}; --row: ${SIZE - 1 - Math.floor(c / SIZE)}`;
     const where = (c) => `row ${SIZE - Math.floor(c / SIZE)}, column ${(c % SIZE) + 1}`;
     const spaces = myTurn() && trying.card !== null ? new Set(openCells(s.cards)) : new Set();
-    const spot = TOKEN_AT[settings.pieceStyle];
     const nodes = [];
     for (let i = 0; i < CELLS; i++) {
       const c = (SIZE - 1 - Math.floor(i / SIZE)) * SIZE + (i % SIZE);   // reading order
@@ -312,13 +309,9 @@ export function mountJacynth(root = document.body) {
       const claimable = claiming && mayClaim(before.cards, before.tokens, open, c, s.turn);
       const svg = face(card);
       const owners = SUITS_OF[card].map((_, k) => d.owner[d.at[c * 2 + k]]);
-      owners.forEach((owner, k) => {
-        if (!owner) return;
-        const { x, y, size } = squareSuitAt(k, { minimal: minimal() });
-        svg.append(svgEl("circle", { cx: x, cy: y, r: size / 2 + 0.5, fill: "none", stroke: game.players[owner].fill, "stroke-width": 4 }));
-      });
+      svg.append(...outline(owners.filter(Boolean)));
       if (now.tokens[c]) svg.append(token(now.tokens[c]));
-      else if (claimable) svg.append(svgEl("circle", { class: "ja-claim", cx: spot.x, cy: spot.y, r: 17, fill: game.players[s.turn].fill, stroke: "#ffffff" }));
+      else if (claimable) svg.append(svgEl("circle", { class: "ja-claim", ...TOKEN_AT, r: 17, fill: game.players[s.turn].fill, stroke: "#ffffff" }));
       const off = marks && ![0, 1].some((k) => marks.has(d.at[c * 2 + k]));
       const held = SUITS_OF[card].map((_, k) => `${SUIT_NAMES[DECK[card].suits[k]]} ${owners[k] ? name(owners[k]) : "open"}`).join(", ");
       nodes.push(h("button", {
@@ -328,43 +321,25 @@ export function mountJacynth(root = document.body) {
         onclick: () => onCity(c, claimable),
       }, svg));
     }
-    ui.city.replaceChildren(...nodes, links(now, d, marks));
+    ui.city.replaceChildren(...nodes);
   }
 
   const token = (p) => {
-    const { x: cx, y: cy } = TOKEN_AT[settings.pieceStyle];
     const g = svgEl("g", { class: "ja-token" });
     g.append(
-      svgEl("circle", { cx, cy, r: 21, fill: game.players[p].fill, stroke: "#ffffff", "stroke-width": 4 }),
-      svgEl("circle", { cx, cy, r: 13, fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.65 }));
+      svgEl("circle", { ...TOKEN_AT, r: 21, fill: game.players[p].fill, stroke: "#ffffff", "stroke-width": 4 }),
+      svgEl("circle", { ...TOKEN_AT, r: 13, fill: "none", stroke: "#ffffff", "stroke-width": 2, opacity: 0.65 }));
     return g;
   };
 
-  // A bar over the gap between two cards for each suit they share, in the
-  // color of the player who controls that district.
-  function links(now, d, marks) {
-    const step = SQUARE + 8;
-    const svg = svgEl("svg", { class: "ja-links", viewBox: `0 0 ${SIZE * step - 8} ${SIZE * step - 8}`, "aria-hidden": "true" });
-    for (let c = 0; c < CELLS; c++) {
-      if (now.cards[c] < 0) continue;
-      for (const m of NEAR[c]) {
-        if (m < c || now.cards[m] < 0) continue;
-        const both = [0, 1].map((k) => d.at[c * 2 + k]).filter((x) => x >= 0 && (d.at[m * 2] === x || d.at[m * 2 + 1] === x));
-        both.forEach((x, i) => {
-          const across = m === c + 1;
-          const along = 50 + (both.length > 1 ? (i ? 15 : -15) : 0);
-          const left = (c % SIZE) * step;
-          const top = (SIZE - 1 - Math.floor(c / SIZE)) * step;
-          const box = across ? { x: left + SQUARE - 5, y: top + along - 10, width: 18, height: 20 }
-            : { x: left + along - 10, y: top - 13, width: 20, height: 18 };
-          svg.append(svgEl("rect", {
-            ...box, rx: 5, class: `ja-link${marks && !marks.has(x) ? " off" : ""}`,
-            ...(d.owner[x] ? { style: `fill: ${game.players[d.owner[x]].fill}` } : {}),
-          }));
-        });
-      }
-    }
-    return svg;
+  // The card outlined in the color of the player who controls it. If each
+  // player controls one of its districts, the top half is for the upper suit
+  // and the bottom half for the lower one.
+  function outline(owners) {
+    const line = (d, p) => svgEl("path", { class: "ja-owner", d, stroke: game.players[p].fill });
+    const top = "M3.5 50V10A6.5 6.5 0 0 1 10 3.5H90A6.5 6.5 0 0 1 96.5 10V50";
+    const bottom = "M3.5 50V90A6.5 6.5 0 0 0 10 96.5H90A6.5 6.5 0 0 0 96.5 90V50";
+    return owners.length ? [line(top, owners[0]), line(bottom, owners.at(-1))] : [];
   }
 
   function renderHand() {
