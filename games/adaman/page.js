@@ -18,6 +18,7 @@ import { cardSvg, illustrationUrl, preloadArt } from "../../common/decktet/faces
 import { cardRects, shake, slideCards } from "../../common/cards/table.js";
 import { h, readStored, writeStored } from "../../common/ui/dom.js";
 import { gamePage, plural } from "../../common/ui/page.js";
+import { isDark, onThemeChange } from "../../common/theme.js";
 
 const ID = "adaman";
 const TITLE = "Adaman";
@@ -175,7 +176,7 @@ export function mountAdaman(root = document.body) {
       type: "button", class: `ad-card${cls}`, "data-id": card.id, disabled: s.result !== null,
       "aria-label": `${cardName(card)}${isPersonality(card) ? ", a personality" : ""}${label}`,
       "aria-pressed": String(pressed), onclick,
-    }, cardSvg(card, { cls: "ad-face", band: true })));
+    }, cardSvg(card, { cls: "ad-face", band: true, dark: isDark() })));
   }
 
   function targetCard(card) {
@@ -302,6 +303,11 @@ export function mountAdaman(root = document.body) {
   }
 
   frame.onResize(fitTable);
+
+  // The cards are drawn for the theme; ad-dark tunes the page's own styles.
+  const followTheme = () => root.classList.toggle("ad-dark", isDark());
+  followTheme();
+  onThemeChange(() => { followTheme(); render(); });
 
   start();
 
