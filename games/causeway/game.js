@@ -25,11 +25,14 @@
 import { makeBoard, gridName, components } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { randInt } from "../../common/rng.js";
+import { blackChance } from "./evaluate.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const other = (p) => 3 - p;
+
+const LOOKAHEAD = 6;   // the AI: random moves played before a position is judged
 
 const CHAIN_COLOR = "#e0702a";                // the causeway's cells, and dots on stones that cannot leave
 const CUT_COLOR = "rgba(210, 69, 59, 0.5)";   // cells just cleared of cut-off stones
@@ -93,6 +96,11 @@ const isBare = (s) => countStones(s, 0) === s.cells.length - s.chain.length && !
 // Remove the stones of every group that joins no two opposite sides; returns
 // their cells.
 function removeCutOff(s) {
+  // Most moves cut nothing off: the chain's own group is then every stone left.
+  const seen = new Uint8Array(s.cells.length), group = s.chain.slice();
+  for (const id of group) seen[id] = 1;
+  for (const id of group) for (const n of s.board.neighbours[id]) if (s.cells[n] && !seen[n]) { seen[n] = 1; group.push(n); }
+  if (group.length === s.cells.length - countStones(s, 0)) return [];
   const joins = (group) => s.board.spans.some((sides) => sides.every((side) => group.some((id) => side.has(id))));
   const cut = components(s.board, (id) => s.cells[id] !== 0).filter((group) => !joins(group)).flat();
   for (const id of cut) s.cells[id] = 0;
@@ -110,11 +118,12 @@ function generateMoves(s) {
 }
 
 // A random move, as uniform as one of generateMoves but without testing every
-// stone: draw a move, and drop it if its stone cannot leave.
-function randomMove(s, rng) {
+// stone: draw a move, and drop it if its stone cannot leave. With `only`, a
+// move that takes a stone of that player, or null if there is none.
+function randomMove(s, rng, only = 0) {
   const list = [];
   s.cells.forEach((v, id) => {
-    if (v === s.turn) for (const n of targets(s, id)) list.push([id, n]);
+    if (v === s.turn) for (const n of targets(s, id)) if (!only || s.cells[n] === only) list.push([id, n]);
   });
   while (list.length) {
     const i = randInt(rng, list.length), move = list[i];
@@ -122,7 +131,7 @@ function randomMove(s, rng) {
     list[i] = list[list.length - 1];
     list.pop();
   }
-  return "pass";
+  return only ? null : "pass";
 }
 
 function play(s, move) {
@@ -199,6 +208,16 @@ const game = {
   playout(s, rng) {
     while (s.winner === null) play(s, randomMove(s, rng));
     return s.winner;
+  },
+
+  // The AI judges a position by the evaluation, a few random captures of
+  // enemy stones on (which settles most threats), not by playing to the end:
+  // far quicker, and a better guide. Both numbers were tuned in self-play.
+  exploration: 0.2,
+  winChance(s, rng) {
+    for (let i = 0; i < LOOKAHEAD && s.winner === null; i++) play(s, randomMove(s, rng, other(s.turn)) || randomMove(s, rng));
+    if (s.winner !== null) return s.winner === BLACK ? 1 : 0;
+    return blackChance(s.board, s.cells, other(s.turn));
   },
 
   turnHint(s) {

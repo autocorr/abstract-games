@@ -656,7 +656,9 @@ the AI's choice itself at some positions with `aiMove(state, { timeMs,
 iterations, rng })` (null to search), within the same time or iteration
 budget. A two-player game with an evaluation that says more than random
 playouts may give `winChance(state, rng)`, which the search averages in
-their place, and a lower `exploration` to suit. A game whose moves can be read off a playout's final position (a
+their place, and a lower `exploration` to suit. Causeway does: its chance
+comes from a logistic fit to self-play (`games/causeway/evaluate.js`), a few
+random captures on. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a

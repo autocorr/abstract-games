@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import game, { internals } from "../games/causeway/game.js";
+import { lockedStones, blackChance } from "../games/causeway/evaluate.js";
+import { mcts } from "../common/ai/mcts.js";
 import { newGame } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
 import { components } from "../common/board/graph.js";
@@ -96,4 +98,32 @@ test("random games: every stone stays joined to a chain, and they end at a bare 
     assert.ok(!s.chain.some((i) => canLeave(s, i)));
     assert.equal(s.winner, black * 2 > left ? BLACK : WHITE);
   }
+});
+
+test("the evaluation finds the stones that cannot leave, and treats the colors alike", () => {
+  const rng = seededRng(11);
+  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 15; g++) {
+    const s = newGame(game, { size }), n = size;
+    // The reflection (x, y) -> (y + 1, x - 1) swaps the colors' starting cells.
+    const at = new Map(s.board.cells.map((c) => [`${c.x},${c.y}`, c.id]));
+    const mirror = s.board.cells.map((c) => at.get(`${c.y + 1},${c.x - 1}`));
+    assert.equal(new Set(mirror).size, 2 * n * (n + 1));
+    while (!game.outcome(s)) {
+      game.applyMove(s, randomMove(s, rng));
+      const stones = [...s.cells.keys()].filter((i) => s.cells[i]);
+      assert.deepEqual(lockedStones(s.board, s.cells), stones.filter((i) => !canLeave(s, i)));
+      const p = blackChance(s.board, s.cells, BLACK);
+      assert.ok(p > 0 && p < 1);
+      const swapped = new Uint8Array(s.cells.length);
+      for (const i of stones) swapped[mirror[i]] = 3 - s.cells[i];
+      assert.ok(Math.abs(blackChance(s.board, swapped, WHITE) - (1 - p)) < 1e-9);
+    }
+  }
+});
+
+test("the AI takes a win in one", () => {
+  const s = position({ black: BLACKS, white: [...WHITES, "c8"], turn: WHITE });
+  const m = mcts(game, s, { iterations: 200, rng: seededRng(1) });
+  game.applyMove(s, m);
+  assert.deepEqual(game.outcome(s), { winner: WHITE });
 });
