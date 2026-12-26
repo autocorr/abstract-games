@@ -248,6 +248,14 @@ export const games = [
     module: "games/swap-chess/game.js",
   },
   {
+    id: "three-marble-chess",
+    title: "Three-Marble Chess",
+    board: "Chessboard",
+    blurb: "Every piece except the Pawns and the King is a Hybrid. The marble you draw each turn, red, yellow or blue, makes your Hybrids move as Rooks, Knights or Bishops. There is no check: capture the King to win.",
+    path: "games/three-marble-chess/",
+    module: "games/three-marble-chess/game.js",
+  },
+  {
     id: "bogey-hex",
     title: "Bogey Hex",
     board: "Hex rhombus",

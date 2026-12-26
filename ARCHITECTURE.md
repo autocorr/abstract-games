@@ -859,7 +859,10 @@ random by `setupPly`). So is Lottery
 Chess (drops, and a `drawPly` of one or two plies: a marble from the
 mover's bag, then on white a d10 for the piece put in hand). So is Grounded Chess (two-faced
 pieces whose dark-side count `allow` keeps above zero and `afterMove` checks,
-with color schemes that recolor the Cburnett pieces and name the players).
+with color schemes that recolor the Cburnett pieces and name the players). So is
+Three-Marble Chess (a `drawPly` from one shared bag; its Hybrids are one type
+with every move, of which `allow` keeps those of the drawn color, and its AI
+searches by `winChance`).
 
 Paco Ŝako captures nothing and holds two pieces on a square, so it has its
 own rules (`games/paco-sako/rules.js`) and takes only the board colors and
