@@ -276,6 +276,8 @@ const FILES = [
   "games/hex/game.js",
   "games/hex/index.html",
   "games/hex/playout.js",
+  "games/hybrid-hopper/game.js",
+  "games/hybrid-hopper/index.html",
   "games/jacynth/ai.js",
   "games/jacynth/city.js",
   "games/jacynth/game.js",
