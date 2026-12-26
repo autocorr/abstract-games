@@ -407,6 +407,7 @@ const FILES = [
   "games/tablero/index.html",
   "games/tak/game.js",
   "games/tak/index.html",
+  "games/three-marble-chess/ai.js",
   "games/three-marble-chess/game.js",
   "games/three-marble-chess/index.html",
   "games/three-marble-chess/piece.js",

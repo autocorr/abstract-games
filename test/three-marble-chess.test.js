@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import game, { figurineOf } from "../games/three-marble-chess/game.js";
+import { searchTurn, turns } from "../games/three-marble-chess/ai.js";
 import { BLANK } from "../games/three-marble-chess/piece.js";
 import { pieceImage } from "../common/chess/game.js";
 import { newGame } from "../common/engine.js";
@@ -163,4 +164,81 @@ test("the AI takes the figurine that captures the King", () => {
   game.applyMove(s, "take:R");
   game.applyMove(s, search());
   assert.equal(s.reason, "royal");
+});
+
+// Could the player to move capture the King, with any figurine they may take?
+function canCaptureKing(s) {
+  const king = s.royal[3 - s.turn];
+  const hits = (t) => game.legalMoves(t).some((m) => m[1] === king);
+  if (s.phase === "move") return hits(s);
+  return game.legalMoves(s).some((take) => {
+    const t = game.clone(s);
+    game.applyMove(t, take);
+    return hits(t);
+  });
+}
+
+test("the AI's own move generator agrees with the rules", () => {
+  const rng = seededRng(5);
+  for (let n = 0; n < 12; n++) {
+    const s = newGame(game, {});
+    while (s.winner === null) {
+      const want = [];
+      const add = (t) => { for (const m of game.legalMoves(t)) want.push([t.figurines[t.turn], ...m].join()); };
+      if (s.phase === "move") add(s);
+      else {
+        for (const take of game.legalMoves(s)) {
+          const t = game.clone(s);
+          game.applyMove(t, take);
+          add(t);
+        }
+      }
+      assert.deepEqual(turns(s).map(String).sort(), want.sort());
+      const legal = game.legalMoves(s);
+      game.applyMove(s, legal[Math.floor(rng() * legal.length)]);
+    }
+  }
+});
+
+test("the AI never leaves its King to be captured when it need not", () => {
+  const rng = seededRng(9);
+  let left = 0;
+  for (let n = 0; n < 12; n++) {
+    const s = newGame(game, {});
+    while (s.winner === null) {
+      if (s.turn === WHITE) {   // random play against it
+        const legal = game.legalMoves(s);
+        game.applyMove(s, legal[Math.floor(rng() * legal.length)]);
+        continue;
+      }
+      const before = game.clone(s);
+      while (s.winner === null && s.turn === BLACK) game.applyMove(s, mcts(game, s, { iterations: 1, timeMs: Infinity, rng }));
+      if (s.winner !== null || !canCaptureKing(s)) continue;
+      left++;
+      for (const [figurine, ...move] of turns(before)) {
+        const t = game.clone(before);
+        if (t.phase === "draw") game.applyMove(t, "take:" + figurine);
+        game.applyMove(t, move);
+        assert.ok(canCaptureKing(t), "a safe turn was passed over");
+      }
+    }
+    assert.notEqual(s.winner, WHITE);
+  }
+  assert.equal(left, 0);
+});
+
+test("the AI answers a threat by taking the figurine it needs", () => {
+  // The Rook line to e1 is open, and Black could take the Rook next.
+  const s = position({ e1: "wK", d1: "wP", f1: "wP", d2: "wP", f2: "wP", a2: "wP", h8: "bK", e5: "bH" }, { left: "RN" });
+  const { figurine } = searchTurn(s, { maxNodes: 2000, timeMs: Infinity, rng: seededRng(1) });
+  assert.equal(figurine, "R");
+});
+
+test("the AI sees a King it cannot save, and makes such threats", () => {
+  // White is hemmed in on h1; a Rook on the first rank cannot be answered,
+  // as the Knight is all White has left to take and then all three go back.
+  const s = position({ h1: "wK", g2: "wP", h2: "wP", g8: "bK", a5: "bH", b7: "bP" }, { turn: BLACK, left: "RN" });
+  const best = searchTurn(s, { maxNodes: 2000, timeMs: Infinity, rng: seededRng(1) });
+  assert.deepEqual([best.figurine, best.from, best.to], ["R", ...mv(s, "a5-a1")]);
+  assert.ok(best.score > 900000);
 });

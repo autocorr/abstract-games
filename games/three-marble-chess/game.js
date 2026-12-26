@@ -33,6 +33,7 @@ import {
 } from "../../common/chess/rules.js";
 import { pieceSvg } from "../../common/pieces/cburnett/outline.js";
 import { BLANK } from "./piece.js";
+import { searchTurn } from "./ai.js";
 
 const TAKE = "take:";
 const BAG = { R: 1, N: 1, B: 1 };
@@ -143,7 +144,6 @@ const base = chessGame({
     stalemate: (loser) => `${loser} has no legal move.`,
     repetition: () => "The same position occurred three times.",
   },
-  alphaBeta: { key: (s) => bagKey(s) + (s.phase === "move" ? taken(s) : "") },
 });
 
 const isTake = (move) => typeof move === "string" && move.startsWith(TAKE);
@@ -164,12 +164,10 @@ const game = {
     return s;
   },
 
-  // A capture may lie behind any figurine, so the search's quiet positions
-  // look at them all.
-  alphaBeta: {
-    ...base.alphaBeta,
-    noisy: (s, move) => isTake(move) || base.alphaBeta.noisy(s, move),
-    order: (s, move) => (!isTake(move) && move[1] === s.royal[other(s.turn)] ? 1000 : base.alphaBeta.order(s, move)),
+  // A turn's two plies are chosen by the same search (ai.js).
+  aiMove(s, { timeMs, iterations, rng }) {
+    const turn = searchTurn(s, { timeMs, maxNodes: iterations * 100, rng });
+    return s.phase === "draw" ? TAKE + turn.figurine : [turn.from, turn.to];
   },
 
   // A Hybrid is drawn as the figurine its owner last took.
