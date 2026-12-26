@@ -149,15 +149,14 @@ const game = {
   options: {
     size: {
       label: "Board",
-      choices: [4, 5, 6].map((n) => ({ value: n, label: `${2 * n * (n + 1)} cells` })),
+      choices: [4, 5, 6, 7].map((n) => ({ value: n, label: `${2 * n * (n + 1)} cells` })),
       default: 5,
     },
   },
+  // Murus Gallicus's boards: parchment, and terracotta with the dark theme.
   colorSchemes: {
-    brown: { name: "Brown", cellFill: (cell) => (cell.tags.dark ? "#b58863" : "#d9b98f") },
-    blue: { name: "Blue", cellFill: (cell) => (cell.tags.dark ? "#8ca2ad" : "#b9c7ce") },
+    parchment: { name: "Parchment", cellFill: () => "#f1ebcf", dark: { cellFill: () => "#7a5848" } },
   },
-  schemesInText: true,
   moveLabels: { pass: "Pass" },
 
   createBoard: cachedBoards((o) => o.size, (o) => causewayBoard(o.size)),

@@ -26,7 +26,7 @@ function position({ black = [], white = [], turn = BLACK }) {
 const BLACKS = ["b9", "b7", "b5", "b3", "b1"], WHITES = ["a8", "a6", "a4", "a2"];
 
 test("the board starts full, with equal colors and only enemies adjacent", () => {
-  for (const size of [4, 5, 6]) {
+  for (const size of [4, 5, 6, 7]) {
     const s = newGame(game, { size });
     for (const p of [BLACK, WHITE]) assert.equal(s.cells.filter((v) => v === p).length, size * (size + 1));
     s.board.neighbours.forEach((ns, i) => ns.forEach((n) => assert.notEqual(s.cells[i], s.cells[n])));
@@ -76,7 +76,7 @@ test("the game ends at a bare chain, and most stones in it win", () => {
 
 test("random games: every stone stays joined to a chain, and they end at a bare odd one", () => {
   const rng = seededRng(7);
-  for (const size of [4, 5, 6]) for (let g = 0; g < 60; g++) {
+  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 60; g++) {
     const s = newGame(game, { size });
     let passes = 0;
     while (!game.outcome(s)) {
