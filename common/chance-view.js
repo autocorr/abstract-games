@@ -14,7 +14,8 @@
 //
 // game.marbles names and colours each marble: { W: { name, fill } }. A colour
 // scheme may override them with its own `marbles` (same shape), so marbles
-// can match recoloured cells.
+// can match recoloured cells. A bag may hold small figures instead of marbles:
+// { N: { name: "Knight", image: url } }, drawn as they are.
 
 import { h } from "./ui/dom.js";
 
@@ -22,6 +23,7 @@ const MAX_DRAWN = 14;
 
 function marble(marbles, colour, cls = "") {
   const spec = (marbles && marbles[colour]) || { name: colour, fill: "#888" };
+  if (spec.image) return h("img", { class: "figurine" + (cls ? " " + cls : ""), src: spec.image, alt: spec.name, title: spec.name });
   return h("span", { class: "marble" + (cls ? " " + cls : ""), title: spec.name, style: `background:${spec.fill}` });
 }
 
