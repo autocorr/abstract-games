@@ -1,7 +1,6 @@
-// Three-Marble Chess (working title, from when the figurines were marbles):
-// chess in which every piece but the Pawns and the King is a Hybrid, and the
-// figurine you take each turn sets how your Hybrids move. No chance. Pure:
-// no DOM; the chess comes from common/chess.
+// Morph Chess: chess in which every piece but the Pawns and the King is a
+// Hybrid, and the figurine you take each turn sets how your Hybrids move. No
+// chance. Pure: no DOM; the chess comes from common/chess.
 //
 // One shared bag holds three gray figurines, a Rook, a Knight and a Bishop.
 // A turn is a figurine chosen from those left ("take:R") and then the
@@ -93,8 +92,8 @@ function beginTurn(s) {
 }
 
 const base = chessGame({
-  id: "three-marble-chess",
-  title: "Three-Marble Chess",
+  id: "morph-chess",
+  title: "Morph Chess",
   url: import.meta.url,
   rules: () => RULES,
   setup: () => [["H", "H", "H", "H", "K", "H", "H", "H"], Array(8).fill("P")],

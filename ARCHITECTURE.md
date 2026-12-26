@@ -860,7 +860,7 @@ Chess (drops, and a `drawPly` of one or two plies: a marble from the
 mover's bag, then on white a d10 for the piece put in hand). So is Grounded Chess (two-faced
 pieces whose dark-side count `allow` keeps above zero and `afterMove` checks,
 with color schemes that recolor the Cburnett pieces and name the players). So is
-Three-Marble Chess (its `drawPly` is the mover's choice of a figurine, not chance: `toMove` is
+Morph Chess (its `drawPly` is the mover's choice of a figurine, not chance: `toMove` is
 overridden. Its Hybrids are one type with every move, of which `allow` keeps
 those of the taken figurine. Its AI, `ai.js` through `aiMove`, is an alpha-beta
 search over whole turns on a board of its own, built around the safety of the

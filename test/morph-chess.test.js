@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { figurineOf } from "../games/three-marble-chess/game.js";
-import { searchTurn, turns } from "../games/three-marble-chess/ai.js";
-import { BLANK } from "../games/three-marble-chess/piece.js";
+import game, { figurineOf } from "../games/morph-chess/game.js";
+import { searchTurn, turns } from "../games/morph-chess/ai.js";
+import { BLANK } from "../games/morph-chess/piece.js";
 import { pieceImage } from "../common/chess/game.js";
 import { newGame } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";

@@ -1,4 +1,4 @@
-// The AI of Three-Marble Chess: an alpha-beta search over whole turns (a
+// The AI of Morph Chess: an alpha-beta search over whole turns (a
 // figurine and a move together), on a board of its own that it plays moves
 // on and takes them back from. Pure: no DOM.
 //

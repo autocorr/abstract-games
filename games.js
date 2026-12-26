@@ -248,12 +248,12 @@ export const games = [
     module: "games/swap-chess/game.js",
   },
   {
-    id: "three-marble-chess",
-    title: "Three-Marble Chess",
+    id: "morph-chess",
+    title: "Morph Chess",
     board: "Chessboard",
     blurb: "Every piece except the Pawns and the King is a Hybrid. Each turn, take a Rook, Knight or Bishop figurine from a shared bag, and your Hybrids move as that piece. The bag is refilled once all three are taken. There is no check: capture the King to win.",
-    path: "games/three-marble-chess/",
-    module: "games/three-marble-chess/game.js",
+    path: "games/morph-chess/",
+    module: "games/morph-chess/game.js",
   },
   {
     id: "bogey-hex",
