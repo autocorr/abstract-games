@@ -280,7 +280,8 @@ export default {
   // chance (required if toMove can return CHANCE)
   chances(state),                   // -> [{ move, p }] at a chance ply
   currentPlayer(state),             // whose turn a chance ply belongs to, for display
-  marbles,                          // { W: { name, fill } } colours used by chanceView
+  marbles,                          // { W: { name, fill } } colours used by chanceView, or
+                                    //   { N: { name, image } } for figures in place of marbles
   chanceView(state),                // -> panels: bags [{ title, owner, counts, drawn, active }]
                                     //   or dice [{ title, owner, dice: [4 | null], active, result? }]
 

@@ -852,6 +852,9 @@ svg.board.placing { touch-action: none; -webkit-user-select: none; user-select: 
 }
 .marble.small { width: 11px; height: 11px; }
 .marble.newest { width: 15px; height: 15px; outline: 2px solid var(--accent); outline-offset: 1px; }
+.figurine { display: block; width: 28px; height: 28px; }
+.figurine.small { width: 20px; height: 20px; }
+.figurine.newest { width: 26px; height: 26px; border-radius: 6px; outline: 2px solid var(--accent); outline-offset: 0; }
 .bag .turn-stone { width: 12px; height: 12px; }
 .die {
   display: inline-flex;
