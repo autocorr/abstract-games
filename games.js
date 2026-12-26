@@ -248,6 +248,14 @@ export const games = [
     module: "games/swap-chess/game.js",
   },
   {
+    id: "morph-chess",
+    title: "Morph Chess",
+    board: "Chessboard",
+    blurb: "All pieces except Pawns and Kings are Hybrids. Each turn, take a Rook, Knight or Bishop from a shared bag, and your Hybrids move as that piece. The bag refills when empty.",
+    path: "games/morph-chess/",
+    module: "games/morph-chess/game.js",
+  },
+  {
     id: "bogey-hex",
     title: "Bogey Hex",
     board: "Hex rhombus",

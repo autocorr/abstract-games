@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Morph Chess</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Morph Chess</i>, all of your pieces except the Pawns and the King are <i>Hybrids</i>, and the figurine you take each turn sets how they move.
+    All the rules of <i>Chess</i> apply, except as described below.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    You need seven Hybrids for each side, and a bag holding three small gray figurines: a Rook, a Knight and a Bishop.
+    Both players take figurines from the same bag.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Set up the pieces as in <i>Chess</i>, with Hybrids in place of the Queens, Rooks, Bishops and Knights.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, <i>take</i> a figurine of your choice from the bag, and then <i>move</i> one of your pieces.
+  </p>
+  <p>
+    <b>Take:</b> Choose any figurine left in the bag, provided it allows you a legal move.
+    Taken figurines stay out of the bag, so <b>your opponent cannot take the figurine you just took</b> until the bag is refilled.
+    When all three figurines have been taken, return them to the bag at the end of that turn.
+  </p>
+  <p>
+    <b>Hybrids:</b> This turn, your Hybrids move and capture as the figurine you took: as Rooks, as Knights or as Bishops.
+    On the board, your Hybrids look like the last figurine you took.
+  </p>
+  <p>
+    <b>Pawns and Kings:</b> The figurine does not affect Pawns or Kings, and you may move one of them whichever you took.
+    A Pawn that reaches the last rank promotes to a Hybrid.
+  </p>
+  <p>
+    <b>No check or castling:</b> There is no check or checkmate, so you may leave or move your King where it can be captured.
+    There is also no castling.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win by capturing the enemy King.
+    You lose if no figurine in the bag allows you a legal move.
+    The game is a draw after 50 moves each without a capture or a Pawn move.
+    The game is also a draw when the same position occurs three times with the same figurines in the bag.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
