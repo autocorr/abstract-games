@@ -251,7 +251,7 @@ export const games = [
     id: "morph-chess",
     title: "Morph Chess",
     board: "Chessboard",
-    blurb: "Every piece except the Pawns and the King is a Hybrid. Each turn, take a Rook, Knight or Bishop figurine from a shared bag, and your Hybrids move as that piece. The bag is refilled once all three are taken. There is no check: capture the King to win.",
+    blurb: "All pieces except Pawns and Kings are Hybrids. Each turn, take a Rook, Knight or Bishop from a shared bag, and your Hybrids move as that piece. The bag refills when empty.",
     path: "games/morph-chess/",
     module: "games/morph-chess/game.js",
   },
