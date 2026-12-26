@@ -14,13 +14,13 @@
 
 <template id="rules">
   <p>
-    In <i>Three-Marble Chess</i>, all of your pieces except the Pawns and the King are <i>Hybrids</i>, and a marble drawn each turn says how they move.
+    In <i>Three-Marble Chess</i>, all of your pieces except the Pawns and the King are <i>Hybrids</i>, and the marble you take each turn sets how they move.
     All the rules of <i>Chess</i> apply, except as described below.
   </p>
   <h3>Materials</h3>
   <p>
     You need seven Hybrids for each side, and a bag holding one red, one yellow and one blue marble.
-    Both players draw from the same bag.
+    Both players take marbles from the same bag.
   </p>
   <h3>To Start</h3>
   <p>
@@ -31,33 +31,33 @@
   <h3>The Play</h3>
   <p>
     Alternate taking turns.
-    On your turn, <i>draw</i> a marble from the bag, and then <i>move</i> one of your pieces.
+    On your turn, <i>take</i> a marble of your choice from the bag, and then <i>move</i> one of your pieces.
   </p>
   <p>
-    <b>Draw:</b> Leave the drawn marble out of the bag.
-    If the bag is empty at the start of your turn, first return all three marbles to it.
+    <b>Take:</b> Choose any marble left in the bag, provided it allows you a legal move.
+    Taken marbles stay out of the bag, so <b>your opponent cannot take the marble you just took</b> until the bag is refilled.
+    When all three marbles have been taken, return them to the bag at the end of that turn.
   </p>
   <p>
-    <b>Hybrids:</b> This turn, your Hybrids move and capture (<b>1</b>) as Rooks if you drew red, (<b>2</b>) as Knights if you drew yellow, or (<b>3</b>) as Bishops if you drew blue.
+    <b>Hybrids:</b> This turn, your Hybrids move and capture (<b>1</b>) as Rooks if you took red, (<b>2</b>) as Knights if you took yellow, or (<b>3</b>) as Bishops if you took blue.
   </p>
   <p>
-    <b>Pawns and Kings:</b> The marble does not affect Pawns or Kings, and you may move one of them whatever you drew.
+    <b>Pawns and Kings:</b> The marble does not affect Pawns or Kings, and you may move one of them whichever you took.
     A Pawn that reaches the last rank promotes to a Hybrid.
   </p>
   <p>
-    <b>Castling:</b> You may castle on any draw, with a Hybrid that has not moved from its corner.
+    <b>Check:</b> A Hybrid attacks only as the marbles available to its owner next turn allow.
+    After your move, your King may not be on a square where your opponent could capture it with any marble then in the bag.
+    You may answer a check by taking the marble it needs.
   </p>
   <p>
-    <b>No check:</b> <b>There is no check or checkmate.</b>
-    You may leave or move your King where it can be captured, and you may castle out of, through or into attack.
-    Your King glows red while your opponent's next draw could let them capture it.
+    <b>Castling:</b> You may castle whichever marble you took, with a Hybrid that has not moved from its corner.
   </p>
   <h3>Winning</h3>
   <p>
-    You win by capturing the enemy King.
-    If you have no legal move after your draw, the game is a draw.
-    The game is also a draw after 50 moves each without a capture or a Pawn move.
-    There is no draw by repetition.
+    You win by checkmate: your opponent is in check, and has no legal move with any marble in the bag.
+    Stalemate is a draw, as is 50 moves each without a capture or a Pawn move.
+    The game is also a draw when the same position occurs three times with the same marbles in the bag.
   </p>
 </template>
 

@@ -251,7 +251,7 @@ export const games = [
     id: "three-marble-chess",
     title: "Three-Marble Chess",
     board: "Chessboard",
-    blurb: "Every piece except the Pawns and the King is a Hybrid. The marble you draw each turn, red, yellow or blue, makes your Hybrids move as Rooks, Knights or Bishops. There is no check: capture the King to win.",
+    blurb: "Every piece except the Pawns and the King is a Hybrid. Each turn, take a red, yellow or blue marble from a shared bag to move your Hybrids as Rooks, Knights or Bishops. The bag is refilled once all three are taken.",
     path: "games/three-marble-chess/",
     module: "games/three-marble-chess/game.js",
   },
