@@ -226,11 +226,12 @@ export function attacked(s, sq, by) {
   for (const { rv, kind, reach } of r.attack[by]) {
     const ray = r.rays[rv][sq];
     let hurdle = kind !== "cannon";   // a cannon needs one piece passed first
+    let past = -1;   // where a cannon's hurdle stands: its reach is from there
     for (let i = 0; i < ray.length; i++) {
       const x = cells[ray[i]];
       if (!x) continue;
-      if (!hurdle) { hurdle = true; continue; }
-      if (ownerOf(x) === by && reach[typeOf(x)] > i) return true;
+      if (!hurdle) { hurdle = true; past = i; continue; }
+      if (ownerOf(x) === by && reach[typeOf(x)] > (past < 0 ? i : past)) return true;
       break;
     }
   }
@@ -257,7 +258,7 @@ export function pseudoMoves(s, player, out = []) {
       if (kind === "cannon") {
         while (i < ray.length && !cells[ray[i]]) i++;   // up to the hurdle
         i++;
-        for (; i < ray.length; i++) {
+        for (let n = 0; i < ray.length && n < max; i++, n++) {
           const y = cells[ray[i]];
           if (!y) { if (can & CAN_MOVE) out.push([from, ray[i]]); continue; }
           if (can & CAN_CAPTURE && ownerOf(y) !== player) out.push([from, ray[i]]);

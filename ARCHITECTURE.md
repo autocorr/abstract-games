@@ -814,7 +814,7 @@ a search over a board stops as soon as no word starts with its path.
 `common/chess/` plays chess-like games without assuming standard chess.
 Pieces are data: a type lists its movement as atoms from `movement.js`
 (`leap(1, 2)` a Knight, `ride(1, 0)` a Rook, `ride(1, 2)` a Nightrider,
-`cannon(1, 0)` a Janggi Cannon; `mode` "m" or "c" for move- or capture-only,
+`cannon(1, 0)` a Janggi Cannon, `grasshopper()` a Grasshopper; `mode` "m" or "c" for move- or capture-only,
 `relative` vectors for pawns, `initial` for a double step), plus flags:
 `royal` (the piece check is about), `becomes` (the type it turns into after
 moving, for two-faced pieces; castling turns both the royal and its

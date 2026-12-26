@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { squareBoard } from "../common/board/square.js";
 import { chessGame } from "../common/chess/game.js";
-import { KING, QUEEN, ROOK, KNIGHT, NIGHTRIDER, QUEEN_CANNON, pawn, leap, images } from "../common/chess/movement.js";
+import { KING, QUEEN, ROOK, KNIGHT, NIGHTRIDER, QUEEN_CANNON, grasshopper, pawn, leap, images } from "../common/chess/movement.js";
 import {
   attachRules, attacked, inCheck, legalMoves, playMove, notation, pieceCode, WHITE, BLACK,
   emptyHand, addToHand, dropSlot, handCount, material, slotOf,
@@ -19,6 +19,7 @@ const SPEC = {
     { key: "N", name: "Knight", letter: "N", moves: KNIGHT },
     { key: "NN", name: "Nightrider", letter: "NN", moves: NIGHTRIDER },
     { key: "C", name: "Cannon", letter: "C", moves: QUEEN_CANNON },
+    { key: "G", name: "Grasshopper", letter: "G", moves: grasshopper() },
     { key: "M", name: "Master", letter: "M", moves: QUEEN, royal: true, becomes: "F" },
     { key: "F", name: "Master", letter: "M", moves: QUEEN_CANNON, royal: true, becomes: "M" },
     // A two-faced Rook: "T" turns into "U" when it moves, and back.
@@ -73,6 +74,16 @@ test("cannon attacks need exactly one hurdle", () => {
   assert.ok(!attacked(s, sq(s.board, "a8"), WHITE));   // two hurdles
   const t = position({ a1: "wC", a2: "bK", h1: "wK" });
   assert.ok(!attacked(t, sq(t.board, "a2"), WHITE));   // nothing to hop
+});
+
+test("a grasshopper lands just past the first piece on a Queen line, any distance away", () => {
+  // d4: up, d6 (own) is hopped to d7; right, f4 (enemy) to g4 (enemy, taken);
+  // left, c4 to b4 (own) is blocked; up-right, e5 to f6; down, no hurdle.
+  const s = position({ d4: "wG", d6: "wP", f4: "bP", g4: "bP", c4: "bP", b4: "wP", e5: "bP", h1: "wK", a8: "bK" });
+  assert.deepEqual(from(s, "d4"), ["d4-d7", "d4-f6", "d4-g4"]);
+  assert.ok(attacked(s, sq(s.board, "g4"), WHITE));
+  assert.ok(attacked(s, sq(s.board, "d7"), WHITE));
+  assert.ok(!attacked(s, sq(s.board, "d8"), WHITE));   // two past the hurdle
 });
 
 test("a nightrider rides knight lines until blocked", () => {
