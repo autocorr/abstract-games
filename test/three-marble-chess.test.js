@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import game, { colourOf } from "../games/three-marble-chess/game.js";
-import { hybridImage } from "../games/three-marble-chess/piece.js";
+import game, { figurineOf } from "../games/three-marble-chess/game.js";
+import { BLANK } from "../games/three-marble-chess/piece.js";
+import { pieceImage } from "../common/chess/game.js";
 import { newGame } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";
 import { seededRng } from "../common/rng.js";
@@ -11,11 +12,11 @@ const sq = (s, name) => s.board.cells.find((c) => c.tags.name === name).id;
 const name = (s, id) => s.board.cells[id].tags.name;
 const mv = (s, m) => m.split("-").map((n) => sq(s, n));
 const targets = (s, from) => game.legalMoves(s).filter((m) => m[0] === sq(s, from)).map((m) => name(s, m[1])).sort();
-const marbles = (s) => Object.fromEntries([WHITE, BLACK].map((p) => [p, new Set(game.piecesOf(s).filter((x) => x.player === p && isHybrid(s, x.id)).map((x) => x.image))]));
+const looks = (s) => Object.fromEntries([WHITE, BLACK].map((p) => [p, new Set(game.piecesOf(s).filter((x) => x.player === p && isHybrid(s, x.id)).map((x) => x.image))]));
 const isHybrid = (s, id) => typeOf(s.cells[id]) === s.board.chess.byKey.H;
 
-// A custom position with `turn` to take one of the marbles `left`.
-function position(pieces, { turn = WHITE, left = "RYB" } = {}) {
+// A custom position with `turn` to take one of the figurines `left`.
+function position(pieces, { turn = WHITE, left = "RNB" } = {}) {
   const s = newGame(game, {});
   s.cells.fill(0);
   s.royal = [-1, -1, -1];
@@ -25,18 +26,18 @@ function position(pieces, { turn = WHITE, left = "RYB" } = {}) {
     if (key === "K") s.royal[player] = sq(s, at);
   }
   s.bag = {
-    counts: Object.fromEntries([..."RYB"].map((c) => [c, left.includes(c) ? 1 : 0])),
-    drawn: [..."RYB"].filter((c) => !left.includes(c)),
+    counts: Object.fromEntries([..."RNB"].map((c) => [c, left.includes(c) ? 1 : 0])),
+    drawn: [..."RNB"].filter((c) => !left.includes(c)),
   };
   s.turn = turn;
   return game.refresh(s);
 }
 
-test("a turn is the mover's choice of marble, then a move", () => {
+test("a turn is the mover's choice of figurine, then a move", () => {
   const s = newGame(game, {});
   assert.equal(game.toMove(s), WHITE);   // not chance
-  assert.deepEqual(game.legalMoves(s), ["take:R", "take:Y", "take:B"]);
-  assert.equal(game.moveLabel(s, "take:Y"), "Yellow: Knights");
+  assert.deepEqual(game.legalMoves(s), ["take:R", "take:N", "take:B"]);
+  assert.equal(game.moveLabel(s, "take:N"), "Take Knight");
   const count = (take) => {
     const t = newGame(game, {});
     game.applyMove(t, take);
@@ -45,10 +46,10 @@ test("a turn is the mover's choice of marble, then a move", () => {
   };
   assert.equal(count("take:R"), 16);        // Pawns only
   assert.equal(count("take:B"), 16);
-  assert.equal(count("take:Y"), 16 + 12);   // and the back rank's Knight jumps
+  assert.equal(count("take:N"), 16 + 12);   // and the back rank's Knight jumps
 });
 
-test("the marble sets how Hybrids move; Pawns and Kings are unaffected", () => {
+test("the figurine sets how Hybrids move; Pawns and Kings are unaffected", () => {
   const at = { a1: "wK", h7: "bK", d4: "wH", g2: "wP" };
   const after = (take) => {
     const s = position(at);
@@ -58,32 +59,32 @@ test("the marble sets how Hybrids move; Pawns and Kings are unaffected", () => {
     return targets(s, "d4");
   };
   assert.equal(after("take:R").length, 14);
-  assert.deepEqual(after("take:Y"), ["b3", "b5", "c2", "c6", "e2", "e6", "f3", "f5"]);
+  assert.deepEqual(after("take:N"), ["b3", "b5", "c2", "c6", "e2", "e6", "f3", "f5"]);
   assert.equal(after("take:B").length, 12);   // not a1, its own King's square
-  assert.deepEqual([colourOf(0, 3), colourOf(-1, 2), colourOf(2, -2)], ["R", "Y", "B"]);
+  assert.deepEqual([figurineOf(0, 3), figurineOf(-1, 2), figurineOf(2, -2)], ["R", "N", "B"]);
 });
 
-test("taken marbles stay out; the last is taken without a choice, then the bag refills", () => {
+test("taken figurines stay out; the last is taken without a choice, then the bag refills", () => {
   const s = newGame(game, {});
   game.applyMove(s, "take:R");
   game.applyMove(s, mv(s, "e2-e4"));
-  assert.deepEqual(game.legalMoves(s), ["take:Y", "take:B"]);
+  assert.deepEqual(game.legalMoves(s), ["take:N", "take:B"]);
   game.applyMove(s, "take:B");
   game.applyMove(s, mv(s, "e7-e6"));
-  assert.equal(s.phase, "move");   // White has yellow already
-  assert.equal(s.colours[WHITE], "Y");
-  assert.equal(game.moveText(s, mv(s, "g1-f3")), "took yellow · Hf3");
+  assert.equal(s.phase, "move");   // White has the Knight already
+  assert.equal(s.figurines[WHITE], "N");
+  assert.equal(game.moveText(s, mv(s, "g1-f3")), "took knight · Hf3");
   game.applyMove(s, mv(s, "g1-f3"));
-  assert.deepEqual(game.legalMoves(s), ["take:R", "take:Y", "take:B"]);
-  game.applyMove(s, "take:Y");
+  assert.deepEqual(game.legalMoves(s), ["take:R", "take:N", "take:B"]);
+  game.applyMove(s, "take:N");
   game.applyMove(s, mv(s, "b8-c6"));
   assert.deepEqual(game.legalMoves(s), ["take:R", "take:B"]);
 });
 
-test("each side's Hybrids keep their last marble until that side takes another", () => {
+test("each side's Hybrids keep their last figurine until that side takes another", () => {
   const s = newGame(game, {});
-  const start = marbles(s);
-  const shown = (player, colour) => assert.deepEqual([...marbles(s)[player]], [hybridImage(player, colour && game.marbles[colour].fill)]);
+  const start = looks(s);
+  const shown = (player, figurine) => assert.deepEqual([...looks(s)[player]], [figurine ? pieceImage(player, figurine) : BLANK[player]]);
   assert.equal(start[WHITE].size, 1);
   shown(WHITE, null);
   game.applyMove(s, "take:R");
@@ -95,7 +96,7 @@ test("each side's Hybrids keep their last marble until that side takes another",
   shown(WHITE, "R");
   shown(BLACK, "B");
   game.applyMove(s, mv(s, "e7-e6"));
-  shown(WHITE, "Y");   // the last marble, taken for White
+  shown(WHITE, "N");   // the last figurine, taken for White
   shown(BLACK, "B");
 });
 
@@ -115,7 +116,7 @@ test("the King may be left attacked, and capturing it wins", () => {
 });
 
 test("there is no castling", () => {
-  for (const take of ["take:R", "take:Y", "take:B"]) {
+  for (const take of ["take:R", "take:N", "take:B"]) {
     const s = position({ e1: "wK", h1: "wH", a1: "wH", a8: "bK" });
     game.applyMove(s, take);
     assert.deepEqual(targets(s, "e1"), ["d1", "d2", "e2", "f1", "f2"]);
@@ -133,16 +134,16 @@ test("a Pawn promotes to a Hybrid as part of its move", () => {
   assert.equal(game.currentPlayer(s), BLACK);
 });
 
-test("a player with no legal move under any marble left loses", () => {
+test("a player with no legal move under any figurine left loses", () => {
   const s = position({ a8: "wK", a7: "wP", b7: "wP", b8: "wP", h1: "bK" });
   assert.deepEqual(game.outcome(s), { winner: BLACK });
   assert.deepEqual(game.outcomeLines(s), ["White has no legal move."]);
-  // A marble that allows no move is not offered; one that does saves you.
+  // A figurine that allows no move is not offered; one that does saves you.
   const t = position({ a8: "wK", a7: "wP", b7: "wP", b8: "wH", c8: "wP", h1: "bK" });
-  assert.deepEqual(game.legalMoves(t), ["take:Y", "take:B"]);
+  assert.deepEqual(game.legalMoves(t), ["take:N", "take:B"]);
 });
 
-test("a third repetition with the same marbles in the bag is a draw", () => {
+test("a third repetition with the same figurines in the bag is a draw", () => {
   const s = position({ a1: "wK", h8: "bK", a2: "wP", h7: "bP" });
   let turns = 0;
   while (s.winner === null) {
@@ -155,8 +156,8 @@ test("a third repetition with the same marbles in the bag is a draw", () => {
   assert.equal(turns, 24);   // the Kings repeat every 4 turns, the bag every 3
 });
 
-test("the AI takes the marble that captures the King", () => {
-  const s = position({ e1: "wK", a2: "wP", h8: "bK", e5: "bH", c3: "bH" }, { turn: BLACK, left: "RY" });
+test("the AI takes the figurine that captures the King", () => {
+  const s = position({ e1: "wK", a2: "wP", h8: "bK", e5: "bH", c3: "bH" }, { turn: BLACK, left: "RN" });
   const search = () => mcts(game, s, { iterations: 300, timeMs: Infinity, rng: seededRng(1) });
   assert.equal(search(), "take:R");
   game.applyMove(s, "take:R");
