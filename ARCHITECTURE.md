@@ -862,8 +862,7 @@ pieces whose dark-side count `allow` keeps above zero and `afterMove` checks,
 with color schemes that recolor the Cburnett pieces and name the players). So is
 Three-Marble Chess (its `drawPly` is the mover's choice of a marble, not chance: `toMove` is
 overridden. Its Hybrids are one type with every move, of which `allow` keeps
-those of the taken color, and it has its own check, as attacks depend on the
-marbles left).
+those of the taken color).
 
 Paco Ŝako captures nothing and holds two pieces on a square, so it has its
 own rules (`games/paco-sako/rules.js`) and takes only the board colors and
