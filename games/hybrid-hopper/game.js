@@ -11,8 +11,10 @@
 // - No castling: the King's only move without capturing is the hop.
 // - A hop is never a capture, even where the square past the hurdle holds
 //   an enemy piece.
-// - Otherwise the rules of chess: checkmate wins, stalemate draws, the
-//   fifty-move rule and threefold repetition.
+// - Stalemate loses: a King with nothing to hop or capture cannot move, so
+//   it is common in endgames.
+// - Otherwise the rules of chess: checkmate wins, the fifty-move rule and
+//   threefold repetition.
 
 import { chessGame } from "../../common/chess/game.js";
 import { grasshopper } from "../../common/chess/movement.js";
@@ -26,6 +28,7 @@ const hybrid = (type) => ({
 
 const RULES = {
   types: [STANDARD.P, ...[..."NBRQK"].map((key) => hybrid(STANDARD[key]))],
+  stalemate: "loss",
 };
 
 export default chessGame({

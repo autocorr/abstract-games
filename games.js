@@ -251,7 +251,7 @@ export const games = [
     id: "hybrid-hopper",
     title: "Hybrid Hopper",
     board: "Chessboard",
-    blurb: "Chess in which every piece except the Pawns, the King included, captures as usual but otherwise moves as a Grasshopper: along a Queen line to the square just past the first piece. There is no castling.",
+    blurb: "Chess in which every piece except the Pawns, the King included, captures as usual but otherwise moves as a Grasshopper: along a Queen line to the square just past the first piece. There is no castling, and stalemate loses.",
     path: "games/hybrid-hopper/",
     module: "games/hybrid-hopper/game.js",
   },

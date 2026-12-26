@@ -83,7 +83,7 @@ test("a check may be answered by hopping between", () => {
   assert.equal(s.winner, null);
 });
 
-test("a King with nothing to hop is mated by a lone check, or stalemated", () => {
+test("a King with nothing to hop is mated by a lone check, or stalemated, which also loses", () => {
   const s = position({ a1: "wK", c2: "wR", h8: "bK", h2: "wP" });
   // Black to move, not in check: h2 is a hurdle to h1.
   assert.equal(s.winner, null);
@@ -93,7 +93,7 @@ test("a King with nothing to hop is mated by a lone check, or stalemated", () =>
   assert.equal(mate.winner, WHITE);
   const stale = position({ a1: "wK", c2: "wR", h7: "bK" }, { turn: BLACK });
   assert.equal(stale.reason, "stalemate");
-  assert.equal(stale.winner, 0);
+  assert.equal(stale.winner, WHITE);
 });
 
 test("no castling", () => {
