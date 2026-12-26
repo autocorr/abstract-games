@@ -268,7 +268,7 @@ export const games = [
     id: "causeway",
     title: "Causeway",
     board: "Diagonal square grid",
-    blurb: "The board begins full, and each move captures an adjacent stone of either color while keeping two opposite sides connected. Stones cut off from the connection are removed. When a bare chain remains, you win if you have more stones in it.",
+    blurb: "The board begins full. On each turn you capture an adjacent stone of either color, and then may step to an empty cell. Two opposite sides must be connected when your turn ends. When neither player can capture, you win if you have more stones in the chain that remains.",
     path: "games/causeway/",
     module: "games/causeway/game.js",
   },

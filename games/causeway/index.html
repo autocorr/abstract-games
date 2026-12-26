@@ -14,7 +14,7 @@
 
 <template id="rules">
   <p>
-    In <i>Causeway</i> by Brian Svoboda, the board begins full and every move removes a stone.
+    In <i>Causeway</i> by Brian Svoboda, the board begins full and every turn removes a stone.
     At the end, a single chain of stones crosses the board, and you win if most of it is yours.
   </p>
   <h3>To Start</h3>
@@ -26,28 +26,31 @@
   <h3>The Play</h3>
   <p>
     Alternate taking turns.
-    On your turn, <i>capture</i> a stone, and then remove any stones that are <i>cut off</i>.
+    On your turn, <i>capture</i> a stone, and then you may <i>step</i> with a stone.
   </p>
   <p>
     <b>Capture:</b> Move one of your stones onto an adjacent stone of either color, and remove that stone from the board.
     Cells are adjacent if they share an edge.
   </p>
   <p>
+    <b>Step:</b> Move any one of your stones to an adjacent empty cell.
+    It may be the stone that captured or another one.
+  </p>
+  <p>
     <b>Chains:</b> A <i>chain</i> is a connected path of adjacent stones, of either or both colors, that joins two opposite sides of the board.
-    <b>After every move, at least one chain must remain</b>, either from top to bottom or from left to right.
+    <b>At the end of every turn, at least one chain must remain</b>, either from top to bottom or from left to right.
+    Your capture may break the last chain, provided your step completes one again.
   </p>
   <p>
-    <b>Cut-off stones:</b> A stone is cut off if it is not connected to a chain.
-    Remove all cut-off stones of both colors at the end of your turn.
-  </p>
-  <p>
-    If you cannot capture, you must pass.
-    The game ends when only one chain remains and none of its stones can leave without breaking it.
-    This chain is the <i>causeway</i>.
+    Stones that are not connected to a chain stay on the board.
+    If you cannot capture, you must pass, and you may not step.
+    The game ends when neither player can capture.
+    One chain then remains, with no stone to spare, and it is the <i>causeway</i>.
   </p>
   <h3>Winning</h3>
   <p>
     You win if you have more stones in the causeway than your opponent.
+    Stones outside it do not count.
     The causeway always has an odd number of stones, so there are no draws.
   </p>
 </template>
