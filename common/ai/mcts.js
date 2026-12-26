@@ -23,6 +23,12 @@
 // Hex engine of the Benzene project (LGPL-3.0); they are reimplemented here,
 // not copied from its code.
 //
+// Win chances: a game with a good evaluation may give `winChance(state, rng)`
+// instead of a playout: the chance, from 0 to 1, that player 1 (of players 1
+// and 2) wins, perhaps after a few moves of its own on `state`. It is averaged
+// as it is, which tells far more per visit than a win or a loss. As it is also
+// much less noisy, such a game may lower `exploration`, the UCT constant.
+//
 // Nodes don't keep positions: each iteration clones the root's and plays
 // the path's moves on it on the way down, so a node costs a few dozen bytes
 // and the tree can grow large within a phone's memory.
@@ -218,10 +224,12 @@ function rollout(game, node, state, rng) {
 }
 
 // owners (RAVE): game.amaf.owners of the playout's final state.
-function backpropagate(node, winner, owners) {
+// chance: player 1's chance of winning, from game.winChance (else null).
+function backpropagate(node, winner, owners, chance = null) {
   for (; node; node = node.parent) {
     node.visits++;
-    if (winner === 0) node.wins += 0.5;
+    if (chance !== null) node.wins += node.mover === 1 ? chance : 1 - chance;
+    else if (winner === 0) node.wins += 0.5;
     else if (node.mover === winner) node.wins += 1;
     if (node.amafN && owners) {
       const p = node.toMove, { amafN, amafW } = node;
@@ -243,10 +251,11 @@ function backpropagate(node, winner, owners) {
 //
 // A game may decide some positions itself: game.aiMove(state, { timeMs,
 // iterations, rng }) returns a move, or null to search as usual. With
-// game.amaf the search uses RAVE (see the top of this file), and c defaults
-// to RAVE_C. A game with `alphaBeta` hooks is searched by alpha-beta
-// instead (alphabeta.js) where they are enabled, within the same time; an
-// iteration budget is then 100 nodes an iteration.
+// game.amaf the search uses RAVE (see the top of this file). c defaults to
+// game.exploration, or else to RAVE_C with RAVE and to sqrt 2 without. A game
+// with `alphaBeta` hooks is searched by alpha-beta instead (alphabeta.js)
+// where they are enabled, within the same time; an iteration budget is then
+// 100 nodes an iteration.
 export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng = Math.random } = {}) {
   const rootState = game.clone(state);
   const root = makeNode(game, rootState, null, null, 0);
@@ -258,13 +267,18 @@ export function mcts(game, state, { timeMs = 1000, iterations = Infinity, c, rng
   const ab = game.alphaBeta;
   if (ab && (!ab.enabled || ab.enabled(state))) return alphaBeta(game, state, { timeMs, maxNodes: iterations * 100, rng });
   const slots = game.amaf ? game.amaf.owners(rootState).length : 0;
-  if (c === undefined) c = slots ? RAVE_C : Math.SQRT2;
+  if (c === undefined) c = game.exploration ?? (slots ? RAVE_C : Math.SQRT2);
   const rave = slots ? { slots } : null;
   const tree = { bytes: NODE_BYTES };
   const deadline = now() + Math.max(0, timeMs);
   let n = 0;
   do {
     const [leaf, leafState] = selectAndExpand(game, root, rootState, c, rng, rave, tree);
+    if (game.winChance && leaf.terminal === null) {
+      backpropagate(leaf, 0, null, game.winChance(leafState, rng));
+      n++;
+      continue;
+    }
     const [winner, final] = rollout(game, leaf, leafState, rng);
     backpropagate(leaf, winner, slots ? game.amaf.owners(final) : null);
     n++;

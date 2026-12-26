@@ -415,6 +415,9 @@ export default {
   scoreSummary(state, player, scheme), // -> { main, sub, title } for the turn panel
   outcomeLines(state, outcome, scheme), // -> HTML lines shown under the game-over verdict
   playout(state, rng),              // faster rollout for MCTS; returns a winner
+  winChance(state, rng),            // instead of a playout: the chance (0 to 1) that player 1
+                                    //   wins (see "AI"); may change the state it is given
+  exploration,                      // MCTS's UCT constant (default sqrt 2)
   aiMove(state, { timeMs, iterations, rng }), // the AI's move where the game decides
                                     //   it itself (e.g. a choice MCTS judges badly), or
                                     //   null to search as usual
@@ -651,7 +654,9 @@ search runs on the main thread instead. A game
 can speed up rollouts by providing `playout(state, rng)`, and may make
 the AI's choice itself at some positions with `aiMove(state, { timeMs,
 iterations, rng })` (null to search), within the same time or iteration
-budget. A game whose moves can be read off a playout's final position (a
+budget. A two-player game with an evaluation that says more than random
+playouts may give `winChance(state, rng)`, which the search averages in
+their place, and a lower `exploration` to suit. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
