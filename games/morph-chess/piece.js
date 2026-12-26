@@ -1,16 +1,11 @@
-// The Hybrid before its side has taken a figurine: a ball in a cup on a
-// Rook's foot, drawn in the manner of the Cburnett pieces (45x45, 1.5 px
-// outlines). After that it is drawn as the piece it moves as. Pure: no DOM.
+// The Hybrid before its side has taken a figurine: a plain circle in the
+// side's color. After that it is drawn as the piece it moves as. Pure: no DOM.
 
 import { svgImage } from "../../common/pieces/svg-image.js";
 
-const blank = (body, line, ball) => svgImage(
+const circle = (fill) => svgImage(
   `<svg xmlns="http://www.w3.org/2000/svg" width="45" height="45">` +
-  `<g stroke="#000000" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${body}">` +
-  `<path d="M9 39h27v-3H9zM12 36v-4h21v4zM14 32l3-9h11l3 9z"/>` +
-  `<path d="M11 14c0 6 4 9.500 11.500 9.500S34 20 34 14z"/>` +
-  `<circle cx="22.500" cy="13" r="8" fill="${ball}"/>` +
-  `<path d="M13 32h19M12.500 36h20M17.500 23.200h10" fill="none" stroke="${line}"/></g></svg>`);
+  `<circle cx="22.500" cy="22.500" r="10.500" fill="${fill}" stroke="#000000" stroke-width="1.500"/></svg>`);
 
 // By player.
-export const BLANK = { 1: blank("#ffffff", "#000000", "#ffffff"), 2: blank("#000000", "#ececec", "#555555") };
+export const BLANK = { 1: circle("#ffffff"), 2: circle("#000000") };

@@ -175,7 +175,7 @@ const game = {
     return base.piecesOf(s).map((p) => (isHybrid(s, s.cells[p.id]) ? { ...p, image: image(p.player) } : p));
   },
 
-  moveLabel: (s, move) => `Take ${NAMES[move.slice(TAKE.length)]}`,
+  moveLabel: (s, move) => NAMES[move.slice(TAKE.length)],
   // "took rook", then "Hd4"; the forced last figurine is told with the move.
   moveText(s, move) {
     if (isTake(move)) return took(move.slice(TAKE.length));

@@ -38,7 +38,7 @@ test("a turn is the mover's choice of figurine, then a move", () => {
   const s = newGame(game, {});
   assert.equal(game.toMove(s), WHITE);   // not chance
   assert.deepEqual(game.legalMoves(s), ["take:R", "take:N", "take:B"]);
-  assert.equal(game.moveLabel(s, "take:N"), "Take Knight");
+  assert.equal(game.moveLabel(s, "take:N"), "Knight");
   const count = (take) => {
     const t = newGame(game, {});
     game.applyMove(t, take);
