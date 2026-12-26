@@ -183,6 +183,7 @@ const FILES = [
   "games/bug/index.html",
   "games/buoyancy-draw/game.js",
   "games/buoyancy-draw/index.html",
+  "games/causeway/evaluate.js",
   "games/causeway/game.js",
   "games/causeway/index.html",
   "games/chennis/game.js",
