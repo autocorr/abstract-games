@@ -592,6 +592,7 @@ export function mount(game, { root = document.body } = {}) {
       selected: showPending ? [pending] : selection.filter((id) => id < board.size),   // not hand slots
       targets,
       strong,
+      decorFills: game.decorFills ? game.decorFills(frame ? frame.state : state, currentScheme()) : {},
     });
     loupeStale = true;
     renderHands(legal);

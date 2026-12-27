@@ -54,7 +54,8 @@ async function thumbnail(entry, svg) {
   // Piece labels start hidden on the game page for some games; so here.
   const pieces = piecesOf(game, state);
   const shown = game.pieceLabelsDefault === "off" ? pieces.map(({ label, ...p }) => p) : pieces;
-  renderer.draw({ pieces: shown, players: game.players, markers });
+  const decorFills = game.decorFills ? game.decorFills(state, scheme) : {};
+  renderer.draw({ pieces: shown, players: game.players, markers, decorFills });
 }
 
 // How far ahead of the viewport thumbnails load: two screens above and below.

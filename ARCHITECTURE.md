@@ -297,6 +297,8 @@ export default {
   moveLabels,                       // button labels for string moves, e.g. { pass: "Pass" }
   moveLabel(state, move),           // the same, computed (takes precedence)
   moveText(before, move, info, scheme), // log text for a ply (see "The move log"); null for the default, "" to omit it
+  decorFills(state, scheme),        // -> { key: fill }: for boardDecor polygons with that `key`,
+                                    //   their fill in this position
   turnHint(state, scheme),          // status line text while the game is on (scheme: the
                                     //   active colour scheme object, or null)
   boardDecor(board, scheme),        // -> lines over the cells, e.g. goal edges (outside: true
