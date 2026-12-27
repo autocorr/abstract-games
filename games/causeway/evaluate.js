@@ -4,8 +4,12 @@
 // Each term is a count for the side that has just moved less the same count
 // for the other side. Its weight is a quadratic in the share of the board
 // still filled: early on hardly anything tells who will win, and late on the
-// lead in stones, and who can take the locked ones, tells nearly all. The
-// weights are logistic fits to the results of self-play on 60 cells.
+// lead in stones, and who can take the locked ones, tells nearly all. On the
+// 60-cell board a small network adds a correction (networks.js). The weights
+// are logistic fits to the results and searches of self-play on 60 cells, one
+// set for each reach of the step after a capture (see game.js).
+
+import { HIDDEN, NETWORKS } from "./networks.js";
 
 const BLACK = 1;
 
@@ -19,57 +23,37 @@ const BLACK = 1;
 //   edge     joined stones on the board's edge
 //   centre   joined stones two steps or more from it
 //   menders  spare stones a step from a cell beside a locked stone
+//   nearby   locked enemy stones a spare stone could step next to
+//   inHand   stones on no chain with another beside them to capture
 //   moved    having just moved
-// One set of weights for each reach of the step after a capture (see game.js).
-// Where stones move freely, one off the chains is worth far more.
 const WEIGHTS = {   // 1, t, t^2 (t: stones left / cells)
-  step: [
-    /* inChain */ [2.024, -4.237, 2.604],
-    /* loose   */ [-0.166, 1.785, -1.530],
-    /* locked  */ [0.948, -3.558, 3.124],
-    /* attacks */ [0.802, -2.256, 1.517],
-    /* targets */ [-0.609, 0.859, 0.163],
-    /* chain   */ [0.093, 0.122, -0.267],
-    /* edge    */ [0.301, -0.791, 0.449],
-    /* centre  */ [0.314, -0.784, 0.641],
-    /* menders */ [1.242, -2.694, 1.194],
-    /* moved   */ [-0.080, -1.438, 1.428],
+  1: [
+    /* inChain */ [2.3436, -5.4330, 3.7614],
+    /* loose   */ [-0.1623, 1.3514, -0.8672],
+    /* locked  */ [1.7079, -6.2236, 5.5846],
+    /* attacks */ [1.0482, -2.8757, 1.8968],
+    /* targets */ [-1.3084, 3.1707, -1.6418],
+    /* chain   */ [-0.0430, 0.4273, -0.4350],
+    /* edge    */ [0.1632, -0.3436, 0.1202],
+    /* centre  */ [0.2516, -0.5442, 0.3450],
+    /* menders */ [0.8548, -1.8870, 0.9276],
+    /* nearby  */ [0.7209, -1.8346, 1.0758],
+    /* inHand  */ [0.5864, -1.4233, 0.8544],
+    /* moved   */ [0.1198, -2.3902, 2.0857],
   ],
-  double: [
-    /* inChain */ [1.706, -2.925, 2.108],
-    /* loose   */ [0.001, 2.069, -1.648],
-    /* locked  */ [0.805, -3.185, 3.040],
-    /* attacks */ [0.564, -1.609, 1.100],
-    /* targets */ [-0.459, -0.128, 1.550],
-    /* chain   */ [-0.389, 1.168, -0.835],
-    /* edge    */ [-0.038, 0.302, -0.319],
-    /* centre  */ [0.247, -0.495, 0.374],
-    /* menders */ [2.053, -6.301, 4.896],
-    /* moved   */ [-0.250, -1.176, 1.005],
-  ],
-  line: [
-    /* inChain */ [1.866, -4.011, 2.627],
-    /* loose   */ [1.458, -2.632, 1.498],
-    /* locked  */ [0.863, -4.210, 4.409],
-    /* attacks */ [0.448, -1.393, 1.010],
-    /* targets */ [-0.436, 0.151, 0.879],
-    /* chain   */ [-0.545, 1.393, -0.893],
-    /* edge    */ [0.451, -1.241, 0.748],
-    /* centre  */ [0.527, -1.187, 0.669],
-    /* menders */ [1.051, -3.338, 2.630],
-    /* moved   */ [-0.164, -0.736, 0.774],
-  ],
-  path: [
-    /* inChain */ [4.591, -6.779, 2.689],
-    /* loose   */ [7.309, -14.493, 8.012],
-    /* locked  */ [-1.527, 2.518, -0.305],
-    /* attacks */ [-0.535, 1.731, -1.347],
-    /* targets */ [-0.145, -0.269, 0.704],
-    /* chain   */ [-0.328, 0.376, -0.026],
-    /* edge    */ [0.127, -0.441, 0.270],
-    /* centre  */ [0.225, -0.649, 0.389],
-    /* menders */ [0.436, -1.939, 1.867],
-    /* moved   */ [0.651, -5.387, 4.706],
+  2: [
+    /* inChain */ [1.7200, -3.4552, 2.6174],
+    /* loose   */ [-0.1188, 1.8381, -1.2143],
+    /* locked  */ [1.4444, -6.3665, 6.5904],
+    /* attacks */ [0.6121, -1.7987, 1.2487],
+    /* targets */ [-0.2921, -0.7878, 2.2205],
+    /* chain   */ [-0.2629, 0.9011, -0.7001],
+    /* edge    */ [0.1152, -0.2098, 0.0345],
+    /* centre  */ [0.2888, -0.6621, 0.4478],
+    /* menders */ [2.8951, -9.6683, 8.0880],
+    /* nearby  */ [0.4862, -2.4793, 2.8534],
+    /* inHand  */ [1.6833, -5.3739, 4.1869],
+    /* moved   */ [-0.2025, -1.2360, 1.1082],
   ],
 };
 
@@ -95,6 +79,8 @@ function layoutOf(board) {
     layer: new Int16Array(size), from: new Int16Array(size), queue: new Int16Array(size), stack: new Int16Array(size),
     at: new Int16Array(size), seen: new Uint8Array(size), needed: new Uint8Array(size), on: new Uint8Array(size),
     joined: new Uint8Array(size), group: new Int16Array(size),
+    // The board turned a quarter, which swaps the colors' rows: White's view for the network.
+    turned: Int16Array.from(board.cells, (c) => board.cells.findIndex((d) => d.x === c.y + 1 && d.y === c.x - 1)),
   };
   layouts.set(board, l);
   return l;
@@ -160,17 +146,18 @@ function survey(board, cells, l, { starts, isGoal }, bit, p) {
 }
 
 // Marks l.needed with 3 for each stone that cannot leave; returns player p's
-// lead in stones on the shortest chains, over both directions.
+// lead in stones on the shortest chains, over both directions, or null if no
+// chain stands.
 function surveyAll(board, cells, l, p) {
   l.needed.fill(0);
-  let lead = 0;
+  let lead = 0, stands = false;
   [NEEDS_NS, NEEDS_WE].forEach((bit, i) => {
     const v = survey(board, cells, l, l.spans[i], bit, p);
     // No chain this way: only the other way counts.
     if (v === null) for (let id = 0; id < cells.length; id++) l.needed[id] |= bit;
-    else lead += v;
+    else { lead += v; stands = true; }
   });
-  return lead;
+  return stands ? lead : null;
 }
 
 // The ids of the stones that every chain needs.
@@ -196,35 +183,72 @@ function markJoined(board, cells, l) {
   }
 }
 
-// The chance that Black wins an unfinished game, `moved` having just ended a turn.
+// The networks' inputs, decoded when first used.
+const inputs = {};
+function inputsOf(reach) {
+  return inputs[reach] ||= Int8Array.from(atob(NETWORKS[reach].inputs), (ch) => ch.charCodeAt(0));
+}
+
+const sums = new Float64Array(HIDDEN);
+function correction(board, cells, l, moved, reach) {
+  const { bias, out } = NETWORKS[reach], rows = inputsOf(reach), { size } = board;
+  sums.set(bias);
+  for (let id = 0; id < size; id++) {
+    const v = cells[id];
+    if (!v) continue;
+    const row = (v === moved ? 0 : size) + (moved === BLACK ? id : l.turned[id]);
+    for (let h = 0, at = row * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
+    if (l.needed[id] === 3) for (let h = 0, at = (row + 2 * size) * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
+  }
+  let z = 0;
+  for (let h = 0; h < HIDDEN; h++) if (sums[h] > 0) z += sums[h] * out[h];
+  return z;
+}
+
+// The chance that Black wins an unfinished game, `moved` having just ended a
+// turn; null if no chain stands.
 export function blackChance(board, cells, moved, reach) {
-  const weights = WEIGHTS[reach];
   const l = layoutOf(board), { needed, edge, centre, joined } = l, { neighbours } = board;
   const chain = surveyAll(board, cells, l, moved);
+  if (chain === null) return null;
   markJoined(board, cells, l);
-  let left = 0, on = 0, loose = 0, locked = 0, attacks = 0, targets = 0, edges = 0, middle = 0, menders = 0;
+  let left = 0, on = 0, loose = 0, locked = 0, attacks = 0, targets = 0, edges = 0, middle = 0, menders = 0, nearby = 0, inHand = 0;
   for (let id = 0; id < cells.length; id++) {
     const v = cells[id];
     if (!v) continue;
-    const sign = v === moved ? 1 : -1, isLocked = needed[id] === 3;
+    const sign = v === moved ? 1 : -1, isLocked = needed[id] === 3, around = neighbours[id];
     left++;
-    if (!isLocked && neighbours[id].some((e) => !cells[e] && neighbours[e].some((n) => cells[n] && needed[n] === 3))) menders += sign;
-    if (!joined[id]) { loose += sign; continue; }
+    let attacked = false, neighbour = false, mends = false, near = false;
+    for (const n of around) {
+      if (cells[n]) {
+        neighbour = true;
+        if (cells[n] !== v && needed[n] !== 3) attacked = true;   // a spare enemy stone can take this one
+      } else {
+        for (const m of neighbours[n]) {
+          if (!cells[m]) continue;
+          if (needed[m] === 3) mends = true;
+          else if (cells[m] !== v) near = true;
+        }
+      }
+    }
+    if (mends && !isLocked) menders += sign;
+    if (!joined[id]) {
+      loose += sign;
+      if (neighbour) inHand += sign;
+      continue;
+    }
     on += sign;
     if (isLocked) locked += sign;
     if (edge[id]) edges += sign;
     if (centre[id]) middle += sign;
-    for (const n of neighbours[id]) {
-      if (cells[n] && cells[n] !== v && needed[n] !== 3) {   // a spare enemy stone can take this one
-        attacks -= sign;
-        if (isLocked) targets -= sign;
-        break;
-      }
-    }
+    if (attacked) attacks -= sign;
+    if (attacked && isLocked) targets -= sign;
+    if (near && isLocked && !attacked) nearby -= sign;
   }
-  const t = left / cells.length;
-  const z = [on, loose, locked, attacks, targets, chain, edges, middle, menders, 1]
-    .reduce((sum, x, i) => sum + x * (weights[i][0] + t * (weights[i][1] + t * weights[i][2])), 0);
+  const t = left / cells.length, weights = WEIGHTS[reach];
+  let z = board.size === 60 ? correction(board, cells, l, moved, reach) : 0;
+  [on, loose, locked, attacks, targets, chain, edges, middle, menders, nearby, inHand, 1]
+    .forEach((x, i) => { const [a, b, c] = weights[i]; z += x * (a + t * (b + t * c)); });
   const p = 1 / (1 + Math.exp(-z));
   return moved === BLACK ? p : 1 - p;
 }

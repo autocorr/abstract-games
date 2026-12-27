@@ -9,9 +9,9 @@
 //
 // A turn has two plies. First a capture: one of your stones moves onto an
 // adjacent stone of either color, which is removed. Then, if you like, a step:
-// any one of your stones moves to an empty cell, adjacent or, by option,
-// further through empty cells (REACHES); "stay" declines it (and is played
-// for you when there is no step to make). When the turn ends,
+// any one of your stones moves to an adjacent empty cell, or, by option, up to
+// two cells through empty ones; "stay" declines it (and is played for you when
+// there is no step to make). When the turn ends,
 // a chain (of stones of either color) must join top to bottom or left to
 // right. The capture may break every chain if a step can mend one, and that
 // step must then be made. Stones on no chain stay. If you have no capture, you
@@ -28,23 +28,12 @@
 
 import { makeBoard, gridName } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
-import { randInt } from "../../common/rng.js";
-import { blackChance } from "./evaluate.js";
+import { search } from "./ai.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const other = (p) => 3 - p;
-
-// How far the step after a capture may go, always through empty cells.
-const REACHES = [
-  { value: "step", label: "Single step" },
-  { value: "double", label: "Double step" },    // one cell or two, turning or not
-  { value: "line", label: "Straight slide" },   // any distance in one direction
-  { value: "path", label: "Slide" },            // any distance along a path
-];
-
-const LOOKAHEAD = 2;   // the AI: random plies played before a position is judged, once the turn is over
 
 const CHAIN_COLOR = "#e0702a";   // the causeway's cells, and dots on stones that every chain needs
 
@@ -69,13 +58,6 @@ function causewayBoard(n) {
   const board = makeBoard(specs);
   // The two pairs of opposite sides, each side as the set of its cells.
   const side = (name) => new Set(board.cells.filter((c) => c.tags.edges.includes(name)).map((c) => c.id));
-  // The cells in a line from each cell, nearest first, in the four directions.
-  const at = new Map(board.cells.map((c) => [`${c.x},${c.y}`, c.id]));
-  board.rays = board.cells.map(({ x, y }) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => {
-    const ray = [];
-    for (let i = 1, id; (id = at.get(`${x + i * dx},${y + i * dy}`)) !== undefined; i++) ray.push(id);
-    return ray;
-  }));
   board.spans = [[side("N"), side("S")], [side("W"), side("E")]];
   return board;
 }
@@ -111,24 +93,17 @@ const countStones = (s, p) => s.cells.reduce((sum, v) => sum + (v === p), 0);
 
 const stonesBeside = (s, id) => s.board.neighbours[id].filter((n) => s.cells[n]);
 
-// The empty cells within a step's reach of the cell `id`, itself left out. This
-// works both ways, so from an empty cell `stones` gets the stones that reach it.
-function reach(s, id, stones = null) {
-  const { cells, board: { neighbours, rays } } = s, out = [], found = new Set();
-  if (stones) found.add(id);
-  const visit = (n) => {   // whether n is empty
-    if (cells[n]) { if (stones) stones.add(n); return false; }
-    if (!found.has(n)) { found.add(n); out.push(n); }
-    return true;
+// The empty cells that a step from the cell `id` can reach: adjacent, or two
+// away through an empty one, turning or not. This works both ways, so from an
+// empty cell the set `stones` gets the stones that can reach it.
+function reachable(s, id, stones = null) {
+  const { cells, board: { neighbours } } = s, out = [];
+  const visit = (n) => {
+    if (cells[n]) { if (stones) stones.add(n); }
+    else if (n !== id && !out.includes(n)) out.push(n);
   };
-  if (s.reach === "line") {
-    for (const ray of rays[id]) ray.every(visit);
-    return out;
-  }
   neighbours[id].forEach(visit);
-  const near = out.length;
-  if (s.reach === "double") for (let i = 0; i < near; i++) neighbours[out[i]].forEach(visit);
-  if (s.reach === "path") for (const at of out) neighbours[at].forEach(visit);
+  if (s.reach === 2) for (const near of out.slice()) neighbours[near].forEach(visit);
   return out;
 }
 
@@ -160,40 +135,47 @@ function holds(s, from, to) {
   return chain !== null;
 }
 
-// The steps that mend a broken chain; with `any`, at most one of them.
-function mendingSteps(s, any = false) {
-  const out = [];
+// The steps of either color's stones that mend a broken chain, passed to
+// `found` until it returns true.
+function eachMend(s, found) {
   for (const to of gaps(s.board, s.cells)) {
     const stones = new Set();
-    reach(s, to, stones);
-    for (const from of stones) {
-      if (s.cells[from] !== s.turn || !holds(s, from, to)) continue;
-      out.push([from, to]);
-      if (any) return out;
-    }
+    reachable(s, to, stones);
+    for (const from of stones) if (holds(s, from, to) && found(from, to)) return;
   }
+}
+
+// The steps of the player to move that mend a broken chain; with `any`, at most one.
+function mendingSteps(s, any = false) {
+  const out = [];
+  eachMend(s, (from, to) => s.cells[from] === s.turn && out.push([from, to]) > 0 && any);
   return out;
 }
 
-// Whether the stone on `from` may capture the one on `to`: if every chain
-// needs it, a step must be able to mend one.
-function canCapture(s, from, to) {
-  if (canLeave(s, from)) return true;
-  const after = { ...s, cells: s.cells.slice(), chain: null };
-  after.cells[to] = s.turn;
-  after.cells[from] = 0;
-  return mendingSteps(after, true).length > 0;
+// Which of the stones beside `from`, a stone of player p that every chain
+// needs, it may capture: a step must be able to mend a chain afterwards. One
+// of p's other stones may do so whatever was captured, or else the capturing
+// stone itself, from where it lands.
+function daringCaptures(s, p, from, targets) {
+  const cells = s.cells.slice(), menders = new Set();
+  cells[from] = 0;
+  let free = false;
+  eachMend({ ...s, cells, chain: null }, (stone) => {
+    menders.add(stone);
+    return (free = cells[stone] === p);
+  });
+  return free ? targets : targets.filter((n) => menders.has(n));
 }
 
-// Player p's captures; with `any`, at most one of them.
+// Player p's captures; with `any`, one or more of them if there are any.
 function captures(s, p = s.turn, any = false) {
-  const out = [], view = p === s.turn ? s : { ...s, turn: p };
+  const out = [];
   for (let id = 0; id < s.cells.length; id++) {
     if (s.cells[id] !== p) continue;
-    const targets = stonesBeside(s, id);
-    if (!targets.length) continue;
-    const free = canLeave(s, id);
-    for (const n of targets) if (free || canCapture(view, id, n)) { out.push([id, n]); if (any) return out; }
+    let targets = stonesBeside(s, id);
+    if (targets.length && !canLeave(s, id)) targets = daringCaptures(s, p, id, targets);
+    for (const n of targets) out.push([id, n]);
+    if (any && out.length) break;
   }
   return out;
 }
@@ -203,7 +185,7 @@ function steps(s) {
   if (!s.chain) return mendingSteps(s);
   const out = [];
   s.cells.forEach((v, id) => {
-    if (v === s.turn) for (const n of reach(s, id)) if (holds(s, id, n)) out.push([id, n]);
+    if (v === s.turn) for (const n of reachable(s, id)) if (holds(s, id, n)) out.push([id, n]);
   });
   return [...out, "stay"];
 }
@@ -212,36 +194,6 @@ function generateMoves(s) {
   if (s.stepping) return steps(s);
   const out = captures(s);
   return out.length ? out : ["pass"];
-}
-
-// Draw moves from a list until one is legal; null if none is.
-function draw(list, rng, legal) {
-  while (list.length) {
-    const i = randInt(rng, list.length), move = list[i];
-    if (legal(move)) return move;
-    list[i] = list[list.length - 1];
-    list.pop();
-  }
-  return null;
-}
-
-// A random move for playouts: a capture of an enemy stone if there is one,
-// and a step on half the turns.
-function randomMove(s, rng) {
-  if (s.stepping && !s.chain) {
-    const list = mendingSteps(s);
-    return list[randInt(rng, list.length)];
-  }
-  if (s.stepping && rng() < 0.5) return "stay";
-  const enemy = [], own = [];
-  s.cells.forEach((v, id) => {
-    if (v !== s.turn) return;
-    if (s.stepping) for (const n of reach(s, id)) own.push([id, n]);
-    else for (const n of stonesBeside(s, id)) (s.cells[n] === v ? own : enemy).push([id, n]);
-  });
-  if (s.stepping) return draw(own, rng, ([from, to]) => holds(s, from, to)) || "stay";
-  const legal = ([from, to]) => canCapture(s, from, to);
-  return draw(enemy, rng, legal) || draw(own, rng, legal) || "pass";
 }
 
 // The turn is over: the other player's, or the end if neither has a capture.
@@ -285,13 +237,13 @@ const game = {
       choices: [4, 5, 6, 7].map((n) => ({ value: n, label: `${2 * n * (n + 1)} cells` })),
       default: 5,
     },
-    move: { label: "Move after capturing", choices: REACHES, default: "step" },
+    step: { label: "After capturing", choices: [{ value: 1, label: "Single step" }, { value: 2, label: "Double step" }], default: 1 },
   },
   // Murus Gallicus's boards: parchment, and terracotta with the dark theme.
   colorSchemes: {
     parchment: { name: "Parchment", cellFill: () => "#f1ebcf", dark: { cellFill: () => "#7a5848" } },
   },
-  moveLabels: { pass: "Pass", stay: "No move" },
+  moveLabels: { pass: "Pass", stay: "No step" },
 
   createBoard: cachedBoards((o) => o.size, (o) => causewayBoard(o.size)),
 
@@ -301,7 +253,7 @@ const game = {
       board,
       cells,
       turn: BLACK,
-      reach: opts.move,
+      reach: opts.step,                 // how many cells a step may go
       stepping: false,                  // whether the turn's capture is made, and its step is to come
       chain: findChain(board, cells),   // a chain joining two sides, or null if a capture has broken them all; the causeway once the game is over
       moves: null,                      // cached legal moves
@@ -331,23 +283,11 @@ const game = {
     return s.winner === null ? null : { winner: s.winner };
   },
 
-  playout(s, rng) {
-    while (s.winner === null) play(s, randomMove(s, rng));
-    return s.winner;
-  },
-
-  // The AI judges a position by the evaluation, at the end of a turn a random
-  // move or two on, not by playing to the end: far quicker, and a better guide.
-  exploration: 0.2,
-  winChance(s, rng) {
-    for (let i = 0; s.winner === null && (i < LOOKAHEAD || s.stepping); i++) play(s, randomMove(s, rng));
-    if (s.winner !== null) return s.winner === BLACK ? 1 : 0;
-    return blackChance(s.board, s.cells, other(s.turn), s.reach);
-  },
+  aiMove: (s, opts) => search({ clone: game.clone, legalMoves: game.legalMoves, play, mendingSteps }, s, opts),
 
   turnHint(s) {
     const name = PLAYERS[s.turn].name;
-    if (s.stepping) return s.chain ? `${name} may move a stone to an empty cell.` : `${name} must mend the chain with a move.`;
+    if (s.stepping) return s.chain ? `${name} may step to an empty cell.` : `${name} must mend the chain with a step.`;
     return game.legalMoves(s)[0] === "pass" ? `${name} has no capture and must pass.` : `${name} to capture.`;
   },
 
@@ -388,4 +328,4 @@ const game = {
 export default game;
 
 // For tests.
-export const internals = { BLACK, WHITE, findChain, canLeave, randomMove, captures };
+export const internals = { BLACK, WHITE, findChain, canLeave, captures };
