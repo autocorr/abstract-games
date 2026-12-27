@@ -8,6 +8,7 @@ const CACHE = "abstract-games";
 const FILES = [
   "common/ai/alphabeta.js",
   "common/ai/mcts.js",
+  "common/ai/network.js",
   "common/ai/player.js",
   "common/ai/worker.js",
   "common/bag.js",

@@ -9,6 +9,7 @@
 // are logistic fits to the results and searches of self-play on 60 cells, one
 // set for each reach of the step after a capture (see game.js).
 
+import { decodeRows, addRow, output } from "../../common/ai/network.js";
 import { HIDDEN, NETWORKS } from "./networks.js";
 
 const BLACK = 1;
@@ -186,7 +187,7 @@ function markJoined(board, cells, l) {
 // The networks' inputs, decoded when first used.
 const inputs = {};
 function inputsOf(reach) {
-  return inputs[reach] ||= Int8Array.from(atob(NETWORKS[reach].inputs), (ch) => ch.charCodeAt(0));
+  return inputs[reach] ||= decodeRows(NETWORKS[reach].inputs);
 }
 
 const sums = new Float64Array(HIDDEN);
@@ -197,12 +198,10 @@ function correction(board, cells, l, moved, reach) {
     const v = cells[id];
     if (!v) continue;
     const row = (v === moved ? 0 : size) + (moved === BLACK ? id : l.mirror[id]);
-    for (let h = 0, at = row * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
-    if (l.needed[id] === 3) for (let h = 0, at = (row + 2 * size) * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
+    addRow(sums, rows, row);
+    if (l.needed[id] === 3) addRow(sums, rows, row + 2 * size);
   }
-  let z = 0;
-  for (let h = 0; h < HIDDEN; h++) if (sums[h] > 0) z += sums[h] * out[h];
-  return z;
+  return output(sums, out);
 }
 
 // The chance that Black wins an unfinished game, `moved` having just ended a
