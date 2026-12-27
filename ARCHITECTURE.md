@@ -109,7 +109,7 @@ common/
     words.dawg.gz           every word a player may make (SCOWL 70, filtered)
     common.dawg.gz          familiar words, for words a game picks itself (SCOWL 35)
   render.js                 SVG renderer: cell, highlight, piece and marker layers
-  chance-view.js            bag and dice panels shown in the turn card
+  chance-view.js            bag, open pool and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
   pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle,
@@ -282,8 +282,9 @@ export default {
   chances(state),                   // -> [{ move, p }] at a chance ply
   currentPlayer(state),             // whose turn a chance ply belongs to, for display
   marbles,                          // { W: { name, fill } } colours used by chanceView, or
-                                    //   { N: { name, image } } for figures in place of marbles
-  chanceView(state),                // -> panels: bags [{ title, owner, counts, drawn, active }]
+                                    //   { N: { name, image, takenImage? } } for figures in place of marbles
+  chanceView(state),                // -> panels: bags [{ title, owner, counts, drawn, active }],
+                                    //   or an open pool { title, taken, left, active } (chance-view.js)
                                     //   or dice [{ title, owner, dice: [4 | null], active, result? }]
 
   // the swap rule: withSwap() (common/swap.js) needs swapColours and adds the rest
