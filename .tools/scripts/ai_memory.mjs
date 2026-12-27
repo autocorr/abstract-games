@@ -2,7 +2,8 @@
 // mid-game position (16 random plies), search as the page's AI does (MCTS
 // and its playouts, or alpha-beta where the game has hooks) for the given
 // time, in a Node process whose heap is limited to 50 MB. A search that
-// needs more runs out of memory and fails.
+// needs more runs out of memory and fails. Typed arrays are outside the heap
+// and not limited, so their size is reported too (with any not yet freed).
 //
 //   node .tools/scripts/ai_memory.mjs <game id | all> [seconds=30]
 
@@ -50,4 +51,4 @@ for (let i = 0; (i < 16 || isChance(game, s)) && !game.outcome(s); i++) {
 }
 const t0 = performance.now();
 mcts(game, s, { timeMs: Number(seconds) * 1000, rng });
-console.log(`${id}: ok, ${((performance.now() - t0) / 1000).toFixed(0)} s search`);
+console.log(`${id}: ok, ${((performance.now() - t0) / 1000).toFixed(0)} s search, ${Math.round(process.memoryUsage().arrayBuffers / 1e6)} MB of typed arrays`);
