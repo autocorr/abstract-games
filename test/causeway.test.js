@@ -13,8 +13,8 @@ const move = (s, text) => text.split("-").map((n) => id(s, n));
 const moves = (s) => game.legalMoves(s).map((m) => (typeof m === "string" ? m : m.map((i) => s.board.cells[i].tags.name).join("-"))).sort();
 
 // A 40-cell position with stones on the named cells.
-function position({ black = [], white = [], turn = BLACK }) {
-  const s = newGame(game, { size: 4 });
+function position({ black = [], white = [], turn = BLACK, reach = "step" }) {
+  const s = newGame(game, { size: 4, move: reach });
   s.cells.fill(0);
   for (const n of black) s.cells[id(s, n)] = BLACK;
   for (const n of white) s.cells[id(s, n)] = WHITE;
@@ -47,6 +47,28 @@ test("a turn is a capture, and then a step or none", () => {
   game.applyMove(s, move(s, "c4-b3"));
   assert.deepEqual([s.cells[id(s, "b3")], s.cells[id(s, "c4")]], [BLACK, 0]);
   assert.equal(game.toMove(s), WHITE);
+});
+
+test("the move after a capture: a step, two, a straight slide, or a slide along a path", () => {
+  // White's g8 is loose; the black stone at f5 stands in its way.
+  const goes = (reach) => {
+    const s = position({ black: [...BLACKS, "f5", "c8"], white: [...WHITES, "g8"], turn: WHITE, reach });
+    s.stepping = true;
+    return moves(s).filter((m) => m.startsWith("g8-")).map((m) => m.slice(3));
+  };
+  const step = ["f7", "f9", "h7", "h9"], two = ["e6", "e8", "g6", "i6", "i8"];
+  assert.deepEqual(goes("step"), step);
+  assert.deepEqual(goes("double"), [...step, ...two].sort());
+  assert.deepEqual(goes("line"), [...step, "e6", "i6", "d5", "c4"].sort());
+  const all = goes("path");
+  for (const n of [...goes("double"), ...goes("line"), "d1", "i2"]) assert.ok(all.includes(n), n);
+  assert.ok(!all.includes("f5") && !all.includes("g8"));
+});
+
+test("a longer move can mend a chain that a step cannot", () => {
+  const at = (reach) => moves(position({ black: [...BLACKS, "d5"], white: WHITES, reach }));
+  for (const reach of ["step", "line"]) assert.ok(!at(reach).includes("b5-a6"), reach);
+  for (const reach of ["double", "path"]) assert.ok(at(reach).includes("b5-a6"), reach);
 });
 
 test("a turn with no step to make ends with the capture", () => {
@@ -103,8 +125,8 @@ test("the game ends when neither player can capture, and most stones in the caus
 
 test("random games: a chain stands after every turn, and they end at a bare odd one", () => {
   const rng = seededRng(7);
-  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 15; g++) {
-    const s = newGame(game, { size });
+  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 16; g++) {
+    const s = newGame(game, { size, move: ["step", "double", "line", "path"][g % 4] });
     let passes = 0, stones = s.cells.length;
     while (!game.outcome(s)) {
       const legal = game.legalMoves(s), m = randomMove(s, rng), stepping = s.stepping;
@@ -127,8 +149,8 @@ test("random games: a chain stands after every turn, and they end at a bare odd 
 
 test("the evaluation finds the stones every chain needs, and treats the colors alike", () => {
   const rng = seededRng(11);
-  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 6; g++) {
-    const s = newGame(game, { size }), n = size;
+  for (const size of [4, 5, 6, 7]) for (let g = 0; g < 8; g++) {
+    const s = newGame(game, { size, move: ["step", "double", "line", "path"][g % 4] }), n = size;
     // The reflection (x, y) -> (y + 1, x - 1) swaps the colors' starting cells.
     const at = new Map(s.board.cells.map((c) => [`${c.x},${c.y}`, c.id]));
     const mirror = s.board.cells.map((c) => at.get(`${c.y + 1},${c.x - 1}`));
@@ -138,11 +160,11 @@ test("the evaluation finds the stones every chain needs, and treats the colors a
       if (s.stepping) continue;
       const stones = [...s.cells.keys()].filter((i) => s.cells[i]);
       assert.deepEqual(lockedStones(s.board, s.cells), stones.filter((i) => !canLeave(s, i)));
-      const p = blackChance(s.board, s.cells, BLACK);
+      const p = blackChance(s.board, s.cells, BLACK, s.reach);
       assert.ok(p > 0 && p < 1);
       const swapped = new Uint8Array(s.cells.length);
       for (const i of stones) swapped[mirror[i]] = 3 - s.cells[i];
-      assert.ok(Math.abs(blackChance(s.board, swapped, WHITE) - (1 - p)) < 1e-9);
+      assert.ok(Math.abs(blackChance(s.board, swapped, WHITE, s.reach) - (1 - p)) < 1e-9);
     }
   }
 });

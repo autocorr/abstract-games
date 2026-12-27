@@ -5,23 +5,73 @@
 // for the other side. Its weight is a quadratic in the share of the board
 // still filled: early on hardly anything tells who will win, and late on the
 // lead in stones, and who can take the locked ones, tells nearly all. The
-// weights are a logistic fit to the results of self-play on 60 cells.
+// weights are logistic fits to the results of self-play on 60 cells.
 
 const BLACK = 1;
 
-//               1        t        t^2      (t: stones left / cells)
-const WEIGHTS = [
-  /* inChain */ [2.024, -4.237, 2.604],   // stones joined to a chain
-  /* loose   */ [-0.166, 1.785, -1.530],   // stones that are not
-  /* locked  */ [0.948, -3.558, 3.124],   // stones every chain needs
-  /* attacks */ [0.802, -2.256, 1.517],   // enemy stones on chains, next to a spare stone
-  /* targets */ [-0.609, 0.859, 0.163],   // locked ones among those
-  /* chain   */ [0.093, 0.122, -0.267],   // stones on the shortest chains
-  /* edge    */ [0.301, -0.791, 0.449],   // joined stones on the board's edge
-  /* centre  */ [0.314, -0.784, 0.641],   // joined stones two steps or more from it
-  /* menders */ [1.242, -2.694, 1.194],   // spare stones a step from a cell beside a locked stone
-  /* moved   */ [-0.080, -1.438, 1.428],   // having just moved
-];
+// The terms, each a lead in:
+//   inChain  stones joined to a chain
+//   loose    stones that are not
+//   locked   stones every chain needs
+//   attacks  enemy stones on chains, next to a spare stone
+//   targets  locked ones among those
+//   chain    stones on the shortest chains
+//   edge     joined stones on the board's edge
+//   centre   joined stones two steps or more from it
+//   menders  spare stones a step from a cell beside a locked stone
+//   moved    having just moved
+// One set of weights for each reach of the step after a capture (see game.js).
+// Where stones move freely, one off the chains is worth far more.
+const WEIGHTS = {   // 1, t, t^2 (t: stones left / cells)
+  step: [
+    /* inChain */ [2.024, -4.237, 2.604],
+    /* loose   */ [-0.166, 1.785, -1.530],
+    /* locked  */ [0.948, -3.558, 3.124],
+    /* attacks */ [0.802, -2.256, 1.517],
+    /* targets */ [-0.609, 0.859, 0.163],
+    /* chain   */ [0.093, 0.122, -0.267],
+    /* edge    */ [0.301, -0.791, 0.449],
+    /* centre  */ [0.314, -0.784, 0.641],
+    /* menders */ [1.242, -2.694, 1.194],
+    /* moved   */ [-0.080, -1.438, 1.428],
+  ],
+  double: [
+    /* inChain */ [1.706, -2.925, 2.108],
+    /* loose   */ [0.001, 2.069, -1.648],
+    /* locked  */ [0.805, -3.185, 3.040],
+    /* attacks */ [0.564, -1.609, 1.100],
+    /* targets */ [-0.459, -0.128, 1.550],
+    /* chain   */ [-0.389, 1.168, -0.835],
+    /* edge    */ [-0.038, 0.302, -0.319],
+    /* centre  */ [0.247, -0.495, 0.374],
+    /* menders */ [2.053, -6.301, 4.896],
+    /* moved   */ [-0.250, -1.176, 1.005],
+  ],
+  line: [
+    /* inChain */ [1.866, -4.011, 2.627],
+    /* loose   */ [1.458, -2.632, 1.498],
+    /* locked  */ [0.863, -4.210, 4.409],
+    /* attacks */ [0.448, -1.393, 1.010],
+    /* targets */ [-0.436, 0.151, 0.879],
+    /* chain   */ [-0.545, 1.393, -0.893],
+    /* edge    */ [0.451, -1.241, 0.748],
+    /* centre  */ [0.527, -1.187, 0.669],
+    /* menders */ [1.051, -3.338, 2.630],
+    /* moved   */ [-0.164, -0.736, 0.774],
+  ],
+  path: [
+    /* inChain */ [4.591, -6.779, 2.689],
+    /* loose   */ [7.309, -14.493, 8.012],
+    /* locked  */ [-1.527, 2.518, -0.305],
+    /* attacks */ [-0.535, 1.731, -1.347],
+    /* targets */ [-0.145, -0.269, 0.704],
+    /* chain   */ [-0.328, 0.376, -0.026],
+    /* edge    */ [0.127, -0.441, 0.270],
+    /* centre  */ [0.225, -0.649, 0.389],
+    /* menders */ [0.436, -1.939, 1.867],
+    /* moved   */ [0.651, -5.387, 4.706],
+  ],
+};
 
 const NEEDS_NS = 1, NEEDS_WE = 2;
 
@@ -147,7 +197,8 @@ function markJoined(board, cells, l) {
 }
 
 // The chance that Black wins an unfinished game, `moved` having just ended a turn.
-export function blackChance(board, cells, moved) {
+export function blackChance(board, cells, moved, reach) {
+  const weights = WEIGHTS[reach];
   const l = layoutOf(board), { needed, edge, centre, joined } = l, { neighbours } = board;
   const chain = surveyAll(board, cells, l, moved);
   markJoined(board, cells, l);
@@ -173,7 +224,7 @@ export function blackChance(board, cells, moved) {
   }
   const t = left / cells.length;
   const z = [on, loose, locked, attacks, targets, chain, edges, middle, menders, 1]
-    .reduce((sum, x, i) => sum + x * (WEIGHTS[i][0] + t * (WEIGHTS[i][1] + t * WEIGHTS[i][2])), 0);
+    .reduce((sum, x, i) => sum + x * (weights[i][0] + t * (weights[i][1] + t * weights[i][2])), 0);
   const p = 1 / (1 + Math.exp(-z));
   return moved === BLACK ? p : 1 - p;
 }
