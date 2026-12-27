@@ -88,6 +88,11 @@ function checkChanceView(game, state) {
       assert.ok(game.marbles && colour in game.marbles, `undeclared marble colour ${colour}`);
       assert.ok(Number.isInteger(n) && n >= 0, `bad count ${colour}: ${n}`);
     }
+    if (panel.left) {
+      const all = [...panel.taken, ...panel.left];
+      for (const key of all) assert.ok(game.marbles && key in game.marbles, `undeclared pool item ${key}`);
+      assert.equal(new Set(all).size, all.length, "a pool holds one of each");
+    }
     for (const colour of panel.drawn || []) assert.ok(colour in game.marbles, `undeclared drawn colour ${colour}`);
     if (panel.owner != null) assert.ok(panel.owner in game.players);
   }
