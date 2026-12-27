@@ -4,7 +4,7 @@
 //
 // Inputs are 4 planes of 60 cells: the stones of the side that has just moved,
 // the other side's, and those of each that every chain needs. White's view is
-// turned a quarter, which swaps the colors' rows. Each input adds its row of
+// mirrored in a diagonal, which swaps the colors' rows. Each input adds its row of
 // `inputs` (base64, 240 x 32 signed bytes) to `bias`; the positive sums times
 // `out` make the correction.
 

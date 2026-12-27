@@ -79,8 +79,8 @@ function layoutOf(board) {
     layer: new Int16Array(size), from: new Int16Array(size), queue: new Int16Array(size), stack: new Int16Array(size),
     at: new Int16Array(size), seen: new Uint8Array(size), needed: new Uint8Array(size), on: new Uint8Array(size),
     joined: new Uint8Array(size), group: new Int16Array(size),
-    // The board turned a quarter, which swaps the colors' rows: White's view for the network.
-    turned: Int16Array.from(board.cells, (c) => board.cells.findIndex((d) => d.x === c.y + 1 && d.y === c.x - 1)),
+    // The board mirrored in a diagonal, which swaps the colors' rows: White's view for the network.
+    mirror: Int16Array.from(board.cells, (c) => board.cells.findIndex((d) => d.x === c.y + 1 && d.y === c.x - 1)),
   };
   layouts.set(board, l);
   return l;
@@ -196,7 +196,7 @@ function correction(board, cells, l, moved, reach) {
   for (let id = 0; id < size; id++) {
     const v = cells[id];
     if (!v) continue;
-    const row = (v === moved ? 0 : size) + (moved === BLACK ? id : l.turned[id]);
+    const row = (v === moved ? 0 : size) + (moved === BLACK ? id : l.mirror[id]);
     for (let h = 0, at = row * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
     if (l.needed[id] === 3) for (let h = 0, at = (row + 2 * size) * HIDDEN; h < HIDDEN; h++) sums[h] += rows[at + h];
   }

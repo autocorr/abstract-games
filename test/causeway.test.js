@@ -6,7 +6,7 @@ import { mcts } from "../common/ai/mcts.js";
 import { newGame } from "../common/engine.js";
 import { randInt, seededRng } from "../common/rng.js";
 
-const { BLACK, WHITE, findChain, canLeave, captures } = internals;
+const { BLACK, WHITE, findChain, canLeave, captures, think } = internals;
 
 const pick = (list, rng) => list[randInt(rng, list.length)];
 // A random move, but no own stone is captured while there is an enemy one.
@@ -124,6 +124,50 @@ test("the game ends when neither player can capture, and most stones in the caus
   assert.deepEqual(game.outcomeLines(s), ["White holds 5 of the causeway's 9 stones."]);
 });
 
+// The turn's legal moves again, slowly and straight from the rules.
+function plainMoves(s) {
+  const { cells, board: { cells: at } } = s, ids = [...cells.keys()], far = Math.max(...at.map((c) => c.y));
+  const beside = (a, b) => Math.abs(at[a].x - at[b].x) === 1 && Math.abs(at[a].y - at[b].y) === 1;
+  const stands = (c) => [[(i) => at[i].y === 0, (i) => at[i].y === far], [(i) => at[i].x === 1, (i) => at[i].x === far + 1]].some(([from, to]) => {
+    const seen = ids.filter((i) => c[i] && from(i));
+    for (const i of seen) for (const j of ids) if (c[j] && beside(i, j) && !seen.includes(j)) seen.push(j);
+    return seen.some(to);
+  });
+  const moved = (c, a, b) => { const d = [...c]; d[b] = d[a]; d[a] = 0; return d; };
+  const stepsFrom = (c) => ids.filter((a) => c[a] === s.turn).flatMap((a) => ids
+    .filter((b) => !c[b] && a !== b && (beside(a, b) || (s.reach === 2 && ids.some((m) => !c[m] && beside(a, m) && beside(m, b)))))
+    .filter((b) => stands(moved(c, a, b))).map((b) => [a, b]));
+  if (s.stepping) return [...stepsFrom(cells), ...(stands(cells) ? ["stay"] : [])];
+  const out = ids.filter((a) => cells[a] === s.turn).flatMap((a) => ids.filter((b) => cells[b] && beside(a, b)).map((b) => [a, b]))
+    .filter(([a, b]) => { const c = moved(cells, a, b); return stands(c) || stepsFrom(c).length; });
+  return out.length ? out : ["pass"];
+}
+
+test("the legal moves are those the rules give, each once", () => {
+  const rng = seededRng(3);
+  let broken = 0;
+  for (let g = 0; g < 12; g++) {
+    const s = newGame(game, { size: 4, step: 1 + g % 2 });
+    while (!game.outcome(s)) {
+      if (s.cells.filter((v) => v).length < 24) {
+        assert.deepEqual(game.legalMoves(s).map(String).sort(), plainMoves(s).map(String).sort());
+        broken += !s.chain;
+      }
+      game.applyMove(s, randomMove(s, rng));
+    }
+  }
+  assert.ok(broken > 10);
+});
+
+test("a capturing stone may mend the chain it broke itself", () => {
+  // Only the stone from b5 can fill the gap it leaves there. After b5×a6, c6 stands in for a6.
+  const s = position({ black: BLACKS, white: [...WHITES, "c6"] });
+  assert.deepEqual(moves(s).filter((m) => m.startsWith("b5-")), ["b5-a6", "b5-c6"]);
+  game.applyMove(s, move(s, "b5-c6"));
+  assert.equal(s.chain, null);
+  assert.deepEqual(moves(s), ["c6-b5"]);
+});
+
 test("random games: a chain stands after every turn, and they end at a bare odd one", () => {
   const rng = seededRng(7);
   for (const size of [4, 5, 6, 7]) for (let g = 0; g < 16; g++) {
@@ -170,6 +214,21 @@ test("the evaluation finds the stones every chain needs, and treats the colors a
   }
 });
 
+test("on 60 cells the evaluation agrees with the engine that trained it", () => {
+  // Positions after White's turn (cells by id), and Black's chance there.
+  for (const [step, cells, chance] of [
+    [1, "111112202121112120202012210201022101022221201002122121211112", 0.628],
+    [1, "101112102121010120020010012012002221000001202002121020210112", 0.821],
+    [1, "000111012122010020010010000012002221000201200002111000200110", 0.780],
+    [2, "110112212101112022211221002201022010212001221202122121211112", 0.602],
+    [2, "100102112111010020201220002021021010102010001212120010212012", 0.946],
+    [2, "100102110101000120021020002020021210202000001011021001002010", 0.927],
+  ]) {
+    const { board } = newGame(game, { size: 5 });
+    assert.ok(Math.abs(blackChance(board, Uint8Array.from(cells, Number), WHITE, step) - chance) < 0.01);
+  }
+});
+
 test("the AI takes a win in one", () => {
   const s = position({ black: BLACKS, white: [...WHITES, "c8"], turn: WHITE });
   const m = mcts(game, s, { iterations: 200, rng: seededRng(1) });
@@ -190,16 +249,44 @@ test("the AI plays legal moves to the end, on every board and with either step",
   }
 });
 
-test("the AI proves an ending the evaluation gets wrong", () => {
-  // From a deep game (turn 40): White wins by force, though Black has as many stones in the chain after j9×i8.
-  const s = newGame(game, { size: 5 });
-  const black = ["d9", "f9", "h9", "c8", "e8", "i8", "g10", "f11", "j5", "d5", "f1"], white = ["b7", "j7", "a6", "k6", "j9", "g8", "b9", "f5", "b3", "b5"];
-  s.cells.fill(0);
-  for (const n of black) s.cells[id(s, n)] = BLACK;
-  for (const n of white) s.cells[id(s, n)] = WHITE;
-  s.turn = WHITE;
-  s.chain = findChain(s.board, s.cells);
-  const rng = seededRng(2);
-  while (!game.outcome(s)) game.applyMove(s, mcts(game, s, { iterations: s.turn === WHITE ? 1500 : 50, rng }));
-  assert.equal(s.winner, WHITE);
+// The winner with best play, by looking at everything.
+function solve(s, memo = new Map()) {
+  if (s.winner !== null) return s.winner;
+  const key = `${s.turn}${s.stepping}${s.cells.join("")}`;
+  if (memo.has(key)) return memo.get(key);
+  let winner = 3 - s.turn;
+  for (const m of game.legalMoves(s)) {
+    const next = game.clone(s);
+    game.applyMove(next, m);
+    if (solve(next, memo) === s.turn) { winner = s.turn; break; }
+  }
+  memo.set(key, winner);
+  return winner;
+}
+
+test("the AI proves who wins small endings, and plays the winning move", () => {
+  const rng = seededRng(4), won = { 1: 0, 2: 0 };
+  for (let n = 0; n < 60;) {
+    const s = newGame(game, { size: 4, step: 1 + n % 2 });
+    while (!game.outcome(s) && s.cells.filter((v) => v).length > 12) game.applyMove(s, randomMove(s, rng));
+    if (game.outcome(s) || game.legalMoves(s).length < 2) continue;
+    n++;
+    const winner = solve(s), found = think(s, { iterations: 20000, timeMs: Infinity, rng });
+    assert.equal(found.winner, winner);
+    assert.ok(found.iterations < 20000);
+    const next = game.clone(s);
+    game.applyMove(next, found.move);
+    assert.equal(solve(next), winner);
+    won[winner === s.turn ? 1 : 2]++;
+  }
+  assert.ok(won[1] > 5 && won[2] > 5);   // won and lost for the player to move
+});
+
+test("the AI beats random play with a few looks ahead", () => {
+  const rng = seededRng(8);
+  for (let g = 0; g < 8; g++) {
+    const s = newGame(game, { size: 4 + (g >> 2), step: 1 + g % 2 }), ai = 1 + (g >> 1) % 2;
+    while (!game.outcome(s)) game.applyMove(s, s.turn === ai ? think(s, { iterations: 30, timeMs: Infinity, rng }).move : randomMove(s, rng));
+    assert.equal(s.winner, ai);
+  }
 });

@@ -190,6 +190,9 @@ function steps(s) {
   return [...out, "stay"];
 }
 
+// Whether the player to move has any step, a chain standing.
+const canStep = (s) => s.cells.some((v, id) => v === s.turn && reachable(s, id).some((n) => holds(s, id, n)));
+
 function generateMoves(s) {
   if (s.stepping) return steps(s);
   const out = captures(s);
@@ -223,8 +226,11 @@ function play(s, move) {
   }
   s.last = [move];
   s.stepping = true;
-  if (s.chain && steps(s).length === 1) endTurn(s);
+  if (s.chain && !canStep(s)) endTurn(s);
 }
+
+// The AI: { move, winner, iterations } (see search).
+const think = (s, opts) => search({ clone: game.clone, legalMoves: game.legalMoves, play, mendingSteps }, s, opts);
 
 const game = {
   id: "causeway",
@@ -283,7 +289,7 @@ const game = {
     return s.winner === null ? null : { winner: s.winner };
   },
 
-  aiMove: (s, opts) => search({ clone: game.clone, legalMoves: game.legalMoves, play, mendingSteps }, s, opts),
+  aiMove: (s, opts) => think(s, opts).move,
 
   turnHint(s) {
     const name = PLAYERS[s.turn].name;
@@ -328,4 +334,4 @@ const game = {
 export default game;
 
 // For tests.
-export const internals = { BLACK, WHITE, findChain, canLeave, captures };
+export const internals = { BLACK, WHITE, findChain, canLeave, captures, think };
