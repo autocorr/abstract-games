@@ -9,12 +9,15 @@
 //   cannon(dx, dy)  a Janggi Cannon's move: along the line, hop exactly one
 //                   piece of either colour (the hurdle, at any distance),
 //                   then move to any empty square beyond it, or capture the
-//                   first piece beyond it if it is an enemy
+//                   first piece beyond it if it is an enemy. With max 1 it
+//                   lands only on the square just past the hurdle, as a
+//                   Grasshopper does
 //
 // Options on every atom:
 //   mode:     "mc" (default) moves and captures, "m" only moves to empty
 //             squares, "c" only captures
-//   max:      the most steps along a line (leap: 1, otherwise unlimited)
+//   max:      the most steps along a line (leap: 1, otherwise unlimited); for a
+//             cannon, the most steps past the hurdle
 //   dirs:     explicit vectors instead of the 8 images of (dx, dy)
 //   relative: the vectors are from the mover's side, so they turn round for
 //             the second player (pawns): dy is forward
@@ -58,6 +61,7 @@ export const BISHOP = [ride(1, 1)];
 export const KNIGHT = [leap(1, 2)];
 export const NIGHTRIDER = [ride(1, 2)];
 export const QUEEN_CANNON = [cannon(1, 0), cannon(1, 1)];   // the Chak Quetzal
+export const grasshopper = (opts = {}) => [cannon(1, 0, { max: 1, ...opts }), cannon(1, 1, { max: 1, ...opts })];
 
 // A chess pawn: a step forward to an empty square (two from its starting
 // rank if `double`), and a capture one step diagonally forward.
@@ -79,7 +83,8 @@ export const CAN_MOVE = 1, CAN_CAPTURE = 2;
 //           CAN_MOVE and CAN_CAPTURE bits)
 //   attack: attack[player] [{ rv, kind, reach }]: for walking out from an
 //           attacked square along rv (the reverse of the attacker's vector);
-//           reach[type] is how far that type attacks along it (0: not at all)
+//           reach[type] is how far that type attacks along it (0: not at all;
+//           for a cannon, how far past the hurdle)
 export function compileMoves(board, types) {
   const vecs = [];
   const vecIndex = new Map();
