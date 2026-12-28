@@ -135,6 +135,7 @@ common/
   ai/
     mcts.js                 generic UCT Monte Carlo tree search over the Game contract
     alphabeta.js            alpha-beta search for games with an evaluation (chess variants)
+    network.js              the arithmetic of small trained networks, for evaluations
     worker.js               module Web Worker that runs searchMove() off the main thread
     player.js               AIPlayer: talks to the worker, falls back to the main thread
 games/
@@ -296,6 +297,8 @@ export default {
   moveLabels,                       // button labels for string moves, e.g. { pass: "Pass" }
   moveLabel(state, move),           // the same, computed (takes precedence)
   moveText(before, move, info, scheme), // log text for a ply (see "The move log"); null for the default, "" to omit it
+  decorFills(state, scheme),        // -> { key: fill }: for boardDecor polygons with that `key`,
+                                    //   their fill in this position
   turnHint(state, scheme),          // status line text while the game is on (scheme: the
                                     //   active colour scheme object, or null)
   boardDecor(board, scheme),        // -> lines over the cells, e.g. goal edges (outside: true
@@ -660,7 +663,8 @@ playouts may give `winChance(state, rng)`, which the search averages in
 their place, and a lower `exploration` to suit (no game does at present). Causeway answers every
 `aiMove` with a search of its own (`games/causeway/ai.js`): it plays nothing
 out, starts each move from its evaluation (`evaluate.js`: a logistic fit to
-self-play, and on 60 cells a small network, `networks.js`), and proves the
+self-play, and on 60 cells a small network, `networks.js`, run by
+`common/ai/network.js`), and proves the
 endings it can see to the end. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the

@@ -119,6 +119,7 @@ export function createRenderer(svg) {
   const captureStrongId = `captureDestStrong${seq}`;
   const clipId = `boardClip${seq}`;
   let coordNodes = [];
+  let keyedDecor = [];   // [{ key, fill, nodes }]: decor polygons that draw() may fill anew
 
   svg.addEventListener("click", (e) => {
     const target = e.target instanceof Element ? e.target.closest(".cell") : null;
@@ -132,7 +133,8 @@ export function createRenderer(svg) {
   // line. outside: for segments on the board's edge, the line goes under the
   // cells and only its outer half, width wide, shows. Or [{ polygons:
   // [[[x, y], ...], ...], fill, stroke?, width? }]: shapes under the cells
-  // (e.g. a frame), outlined in stroke if given. Or [{ copies: [{ poly, of
+  // (e.g. a frame), outlined in stroke if given; with a key, draw() may give
+  // them another fill for the position (see decorFills). Or [{ copies: [{ poly, of
   // }], opacity? }]: copies of cells drawn elsewhere, faded to opacity
   // (default 0.4), e.g. the cells across a glued edge. Each is filled as cell
   // `of` and shows its tile pieces; copies are display only (not clickable)
@@ -291,9 +293,10 @@ export function createRenderer(svg) {
       defs.appendChild(pattern);
       return `url(#${id})`;
     };
+    keyedDecor = [];
     const decorGroup = (list) => {
       const g = svgEl("g", { "pointer-events": "none", "stroke-linecap": "round", fill: "none" });
-      for (const { segments, polygons, texts, size = TEXT_SIZE, fill, hatch, hatchAngle = 45, stroke, halo, width = 0.1, outside } of list) {
+      for (const { key, segments, polygons, texts, size = TEXT_SIZE, fill, hatch, hatchAngle = 45, stroke, halo, width = 0.1, outside } of list) {
         if (texts) {
           for (const { x, y, text } of texts) {
             const t = svgEl("text", {
@@ -308,11 +311,11 @@ export function createRenderer(svg) {
         }
         if (polygons) {
           const paint = hatch ? hatchFill(hatch, hatchAngle) : fill;
-          for (const poly of polygons) {
-            g.appendChild(svgEl("polygon", {
-              points: pointsAttr(poly), fill: paint, stroke: stroke || "none", "stroke-width": width * u, "stroke-linejoin": "round",
-            }));
-          }
+          const nodes = polygons.map((poly) => svgEl("polygon", {
+            points: pointsAttr(poly), fill: paint, stroke: stroke || "none", "stroke-width": width * u, "stroke-linejoin": "round",
+          }));
+          g.append(...nodes);
+          if (key !== undefined) keyedDecor.push({ key, fill: paint, nodes });
           continue;
         }
         const d = segmentsPath(segments);
@@ -612,8 +615,11 @@ export function createRenderer(svg) {
   // targets:  cell ids that would extend the partial move (Lichess boards:
   //           green dots, or corners on an occupied cell)
   // strong:   those of targets drawn in a darker green (Lichess boards only)
-  function draw({ pieces = [], players = {}, markers = [], selected = [], targets = [], strong = [] }) {
+  // decorFills: { key: fill } for decor polygons with a key (the others keep
+  //           the fill they were set with)
+  function draw({ pieces = [], players = {}, markers = [], selected = [], targets = [], strong = [], decorFills = {} }) {
     const u = board.unit;
+    for (const { key, fill, nodes } of keyedDecor) for (const node of nodes) node.setAttribute("fill", decorFills[key] || fill);
     const owner = new Map(pieces.map((p) => [p.id, pieceSpec(p, players)]));
 
     layers.highlights.replaceChildren();
