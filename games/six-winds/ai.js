@@ -9,7 +9,9 @@
 // is packed as from | to << 8 | direction << 16.
 
 import { seededRng } from "../../common/rng.js";
+import { SWAP } from "../../common/swap.js";
 import { evaluator } from "./evaluate.js";
+import { OPENINGS } from "./openings.js";
 
 const MATE = 1000000, MATED = MATE - 1000;   // beyond MATED: won or lost
 const MAX_PLY = 60, MAX_MOVES = 768;         // moves at a ply, on the largest board
@@ -36,6 +38,9 @@ function keysOf(board) {
   return t;
 }
 
+// Emptied for each search, in which a position hardly ever comes up with two
+// counts of turns without a capture (never within ten plies), so the keys leave
+// the count out.
 const TT = { check: null, move: null, score: null, info: null };
 function clearTable() {
   for (const k of Object.keys(TT)) TT[k] = TT[k] ? TT[k].fill(0) : new Int32Array(1 << TT_BITS);
@@ -45,7 +50,7 @@ function clearTable() {
 export function searchBoard(s) {
   const { lines, neighbours, size: n } = s.board, { z1, z2, zs1, zs2 } = keysOf(s.board);
   const cells = new Uint8Array(n);
-  let side = s.turn - 1, left = 0, h1 = 0, h2 = 0;
+  let side = s.turn - 1, left = 0, quiet = s.quiet, h1 = 0, h2 = 0;
   s.board.arrows.forEach((key, i) => { if (!s.taken.includes(key)) left |= 1 << i; });
   // Each side's pieces, as a list whose order changes; where[] finds them.
   const list = [new Uint8Array(32), new Uint8Array(32)], count = [0, 0], where = new Uint8Array(n);
@@ -66,7 +71,8 @@ export function searchBoard(s) {
   const undo = [];
   function play(m) {
     const from = m & 255, to = m >> 8 & 255, captured = cells[to];
-    undo.push(left, captured);
+    undo.push(quiet, left, captured);
+    quiet = captured ? 0 : quiet + 1;
     if (captured) remove(side ^ 1, to);
     remove(side, from);
     add(side, to);
@@ -77,6 +83,7 @@ export function searchBoard(s) {
   function unplay(m) {
     const captured = undo.pop();
     left = undo.pop();
+    quiet = undo.pop();
     side ^= 1;
     remove(side, m >> 8 & 255);
     add(side, m & 255);
@@ -171,34 +178,19 @@ export function searchBoard(s) {
   return {
     cells, play, unplay, generate, united, winningMove,
     side: () => side,
+    drawn: () => quiet >= s.board.quietLimit,
     score: () => judge.score(side, left),
     key1: () => h1 ^ zs1[side | left << 1],
     key2: () => h2 ^ zs2[side | left << 1],
   };
 }
 
-// The search's key of an earlier position of the game, read back from s.seen:
-// the cells' digits, the player to move and the arrows left.
-function seenKey(board, text) {
-  const { z1, z2, zs1, zs2 } = keysOf(board), n = board.size;
-  let a = 0, b = 0, left = 0;
-  for (let id = 0; id < n; id++) {
-    const p = Number(text[id]) - 1;
-    if (p >= 0) { a ^= z1[p * n + id]; b ^= z2[p * n + id]; }
-  }
-  const keys = text.slice(n + 2).split(",");
-  board.arrows.forEach((key, i) => { if (keys.includes(key)) left |= 1 << i; });
-  const x = Number(text[n]) - 1 | left << 1;
-  return pair(a ^ zs1[x], b ^ zs2[x]);
-}
-const pair = (a, b) => a * 4294967296 + (b >>> 0);
-
 // The best move found from `s` as [from, to], or null if there is none.
 // `stats`, if given, gets the depth finished, the score and the nodes. With
 // `reduce` off, no move is searched less deeply than the others.
 export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, reduce = true, rng = Math.random, stats = null } = {}) {
   if (s.winner !== null) return null;
-  const { cells, play, unplay, generate, united, winningMove, side, score, key1, key2 } = searchBoard(s);
+  const { cells, play, unplay, generate, united, winningMove, drawn, side, score, key1, key2 } = searchBoard(s);
   const deadline = now() + Math.max(0, timeMs);
   let nodes = 0, limited = false;
 
@@ -212,13 +204,6 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = M
   const slot = (m) => side() << 11 | m >> 8;   // by side, direction and target
   // Every ply's moves, one after another, with the order to try them in.
   const moves = new Int32Array((MAX_PLY + 1) * MAX_MOVES), rank = new Int32Array(moves.length);
-  // Coming back to a position counts as a draw, except that a player who can
-  // unite there will. The third time (`drawn`) the game ends before they can.
-  const path = new Set(), drawn = new Set();
-  for (const text of s.seen) {
-    const key = seenKey(s.board, text);
-    (path.has(key) ? drawn : path).add(key);
-  }
   const toTT = (v, ply) => (v > MATED ? v + ply : v < -MATED ? v - ply : v);
   const fromTT = (v, ply) => (v > MATED ? v - ply : v < -MATED ? v + ply : v);
 
@@ -232,10 +217,8 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = M
   function search(depth, alpha, beta, ply) {
     nodes++;
     if (limited && ((nodes & 255) === 0 && now() > deadline || nodes > maxNodes)) throw new Timeout();
-    const key = pair(key1(), key2());
-    if (drawn.has(key)) return 0;
+    if (drawn()) return 0;
     if (winningMove()) return MATE - ply - 1;
-    if (path.has(key)) return 0;
     if (depth <= 0 || ply >= MAX_PLY) return score();
     const at = key1() & TT_MASK, check = key2(), alpha0 = alpha;
     let first = 0;
@@ -254,7 +237,6 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = M
         : history[s0 | m >> 8] + (cells[m >> 8 & 255] ? CAPTURE : 0);
     }
     from = end;
-    path.add(key);
     let best = -Infinity, bestMove = 0;
     for (let i = start; i < end; i++) {
       let top = i;
@@ -279,7 +261,6 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = M
         break;
       }
     }
-    path.delete(key);
     from = start;
     TT.check[at] = check;
     TT.move[at] = bestMove;
@@ -326,4 +307,16 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = M
   }
   if (stats) Object.assign(stats, { depth: done, score: value, nodes });
   return [best & 255, best >> 8 & 255];
+}
+
+// The AI's move. White opens with one of the even first moves (openings.js),
+// since Black may swap; Black swaps (`canSwap`) if the search favors White.
+export function chooseMove(s, { canSwap = false, rng = Math.random, ...limits } = {}) {
+  if (s.turn === 1 && s.board.starts[1].every((id) => s.cells[id] === 1) && s.board.starts[2].every((id) => s.cells[id] === 2)) {
+    const even = OPENINGS[s.board.side].trim().split(/\s+/), [from, to] = even[Math.floor(rng() * even.length)].split("-");
+    const move = s.moves.find((m) => s.board.cells[m[0]].tags.name === from && s.board.cells[m[1]].tags.name === to);
+    if (move) return move;
+  }
+  const stats = {}, move = searchMove(s, { ...limits, rng, stats });
+  return canSwap && stats.score < 0 ? SWAP : move;
 }

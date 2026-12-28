@@ -20,15 +20,18 @@
 // Decisions the idea leaves open:
 // - A move that unites both sides (by a capture) wins for the player moving.
 // - A player with no move loses.
-// - A position (with the player to move and the arrows left) coming up a third time
-//   since the last capture is a draw.
+// - 50 turns in a row without a capture, both players' counted, are a draw. In
+//   strong games such a run never came to 30.
+// - Swap (pie rule, common/swap.js): at Black's first turn, Black may take over
+//   White's opening. All pieces change color where they stand, and White moves.
 
 import { hexHexBoard, hexHexFrame } from "../../common/board/hex.js";
 import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
+import { withSwap, swapStones, SWAP } from "../../common/swap.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
-import { searchMove } from "./ai.js";
+import { chooseMove } from "./ai.js";
 
 const WHITE = 1, BLACK = 2;
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
@@ -46,13 +49,16 @@ const arrow = (degrees, fill) => svgImage(
 const ARROWS = [["E", "East", "→"], ["NE", "Northeast", "↗"], ["NW", "Northwest", "↖"], ["W", "West", "←"], ["SW", "Southwest", "↙"], ["SE", "Southeast", "↘"]]
   .map(([key, name, short], i) => ({ key, name, short, image: arrow(60 * i, LEFT), takenImage: arrow(60 * i, TAKEN) }));
 const ROUND = 5;   // this many taken, and all are free again
+const QUIET_LIMIT = 50;   // this many turns in a row without a capture are a draw
 const SAND = "#ffd890";
 
 const FRAME_MARGIN = 0.2;   // how far the frame reaches past the outermost cell corners, in cells
 
 function buildBoard(side) {
   const board = hexHexBoard(side), m = side - 1;
-  board.arrows = ARROWS.map((a) => a.key);   // for the AI
+  // For the AI:
+  board.arrows = ARROWS.map((a) => a.key);
+  board.quietLimit = QUIET_LIMIT;
   // For each cell and direction, the cells of the line outward.
   board.lines = board.cells.map(({ id }) => board.dirs.map((_, d) => {
     const out = [];
@@ -111,7 +117,6 @@ export function groupCount(s, player) {
 }
 
 const left = (s) => ARROWS.filter((a) => !s.taken.includes(a.key));
-const positionKey = (s) => `${s.cells.join("")}${s.turn}|${left(s).map((t) => t.key).join(",")}`;
 
 function finish(s, winner, reason) {
   s.winner = winner;
@@ -124,9 +129,7 @@ function beginTurn(s) {
   const p = s.turn, q = other(p);
   if (groupCount(s, q) <= 1) return finish(s, q, "united");
   if (groupCount(s, p) <= 1) return finish(s, p, "united");
-  const key = positionKey(s);
-  s.seen = [...s.seen, key];   // replaced, so clones may share it
-  if (s.seen.filter((k) => k === key).length >= 3) return finish(s, 0, "repeated");
+  if (s.quiet >= QUIET_LIMIT) return finish(s, 0, "quiet");
   s.moves = movesOf(s);
   if (!s.moves.length) finish(s, q, "stuck");
 }
@@ -134,7 +137,7 @@ function beginTurn(s) {
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const listed = (names) => (names.length < 3 ? names.join(" or ") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`);
 
-export default {
+export default withSwap({
   id: "six-winds",
   title: "Six Winds",
   url: import.meta.url,
@@ -153,7 +156,7 @@ export default {
       taken: [],         // the arrows taken this round, in order
       turn: WHITE,
       moves: [],
-      seen: [],          // positions since the last capture
+      quiet: 0,          // turns since the last capture
       last: null,        // the last move
       winner: null,      // null while on, 0 drawn, else the winner
       reason: null,
@@ -169,7 +172,7 @@ export default {
     const [from, to] = move, arrow = arrowOf(s.board, move).key, captured = s.cells[to] !== 0;
     s.cells[to] = s.turn;
     s.cells[from] = 0;
-    if (captured) s.seen = [];
+    s.quiet = captured ? 0 : s.quiet + 1;
     s.taken.push(arrow);
     if (s.taken.length === ROUND) s.taken = [];
     s.last = move;
@@ -178,13 +181,16 @@ export default {
     return { arrow, captured };
   },
   outcome: (s) => (s.winner === null ? null : { winner: s.winner }),
+  swapColours: swapStones,   // the moves stay: the player to move has the same cells as before
   // List the moves afresh on a position edited by hand.
   refresh(s) {
-    Object.assign(s, { winner: null, reason: null, seen: [] });
+    Object.assign(s, { winner: null, reason: null });
     beginTurn(s);
     return s;
   },
-  aiMove: (s, { timeMs, iterations, rng }) => searchMove(s, { timeMs, maxNodes: iterations * 100, rng }),
+  aiMove(s, { timeMs, iterations, rng }) {
+    return chooseMove(s, { timeMs, maxNodes: iterations * 100, rng, canSwap: this.swapOffered(s) });
+  },
 
   piecesOf(s) {
     const out = [];
@@ -196,6 +202,7 @@ export default {
   decorFills: (s) => Object.fromEntries(ARROWS.map(({ key }) => [key, s.taken.includes(key) ? TAKEN : LEFT])),
   chanceView: (s) => [{ title: "Arrows", taken: s.taken, left: left(s).map((a) => a.key), active: s.winner === null }],
   moveText(s, move, info) {
+    if (move === SWAP) return "swapped";
     const [from, to] = move.map((id) => s.board.cells[id].tags.name);
     const captured = info ? info.captured : s.cells[move[1]] !== 0;
     return `${arrowOf(s.board, move).short} ${from}${captured ? "×" : "–"}${to}`;
@@ -209,8 +216,8 @@ export default {
     return { main: groupCount(s, p), sub: plural(pieces, "piece"), title: "Groups" };
   },
   outcomeLines(s) {
-    if (s.reason === "repeated") return ["The same position occurred three times."];
+    if (s.reason === "quiet") return [`${QUIET_LIMIT} turns in a row passed without a capture.`];
     if (s.reason === "stuck") return [`${PLAYERS[other(s.winner)].name} has no legal move.`];
     return [`${PLAYERS[s.winner].name}'s pieces form one group.`];
   },
-};
+});

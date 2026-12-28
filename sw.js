@@ -393,6 +393,7 @@ const FILES = [
   "games/six-winds/game.js",
   "games/six-winds/index.html",
   "games/six-winds/networks.js",
+  "games/six-winds/openings.js",
   "games/spider/cards.js",
   "games/spider/game.js",
   "games/spider/index.html",
