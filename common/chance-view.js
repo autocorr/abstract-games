@@ -12,10 +12,16 @@
 // counts and drawn: each die's face, or null for one not rolled yet, and
 // optionally `result`, text shown after the faces (e.g. "difference 4").
 //
+// An open pool, one of each kind for both players to take from, has `taken`
+// and `left` instead: { title: "Arrows", taken: ["NE"], left: ["E", "W"] }.
+// The taken ones stand at the left in the order taken, and the others past a
+// divider, so the panel keeps its width.
+//
 // game.marbles names and colours each marble: { W: { name, fill } }. A colour
 // scheme may override them with its own `marbles` (same shape), so marbles
 // can match recoloured cells. A bag may hold small figures instead of marbles:
-// { N: { name: "Knight", image: url } }, drawn as they are.
+// { N: { name: "Knight", image: url } }, drawn as they are; in a pool, a taken
+// one shows its `takenImage` if it has one.
 
 import { h } from "./ui/dom.js";
 
@@ -41,6 +47,16 @@ export function renderChance(container, game, state, marbles = game.marbles) {
       const faces = panel.dice.map((v) => h("span", { class: "die" + (v == null ? " blank" : "") }, v == null ? "–" : String(v)));
       const result = panel.result ? h("span", { class: "dice-result" }, panel.result) : null;
       container.append(h("div", { class: "bag" + (panel.active ? " active" : "") }, head, faces, result));
+      continue;
+    }
+
+    if (panel.left) {
+      const row = (keys, taken) => keys.map((key) => {
+        const { name, image, takenImage } = marbles[key];
+        return marble({ [key]: { ...marbles[key], name: taken ? `${name}, taken` : name, image: taken && takenImage || image } }, key);
+      });
+      container.append(h("div", { class: "bag pool" + (panel.active ? " active" : "") }, head,
+        h("div", { class: "pool-row" }, row(panel.taken, true), h("span", { class: "pool-divider" }), row(panel.left, false))));
       continue;
     }
 
