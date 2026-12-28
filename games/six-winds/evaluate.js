@@ -8,7 +8,7 @@
 // Each board side has weights of its own, terms and network trained together
 // (networks.js).
 
-import { decodeRows, addRow, subtractRow, output } from "../../common/ai/network.js";
+import { decodeRows, addRow, subtractRow } from "../../common/ai/network.js";
 import { NETWORKS } from "./networks.js";
 
 const MOST_PIECES = 32;
@@ -42,7 +42,7 @@ function rowsOf(network, n) {
   const rows = decodeRows(network.inputs), hidden = network.bias.length;
   const arrowSums = new Int16Array(2 * 64 * hidden);
   for (let view = 0; view < 2; view++) for (let left = 0; left < 64; left++) {
-    const sums = arrowSums.subarray((64 * view + left) * hidden).subarray(0, hidden);
+    const sums = arrowSums.subarray((64 * view + left) * hidden, (64 * view + left + 1) * hidden);
     for (let d = 0; d < 6; d++) if (left >> d & 1) addRow(sums, rows, 2 * n + 6 * view + d);
   }
   return { rows, arrowSums };
@@ -78,11 +78,16 @@ export function evaluator(board, list, count) {
   }
 
   // The network's sums as each side sees the board: its own pieces, then the enemy's.
-  const sums = [Float64Array.from(network.bias), Float64Array.from(network.bias)], all = new Float64Array(network.bias.length);
+  const sums = [Float64Array.from(network.bias), Float64Array.from(network.bias)];
+  // The output for one side's view, with the arrows' rows added on the way.
   const seen = (side, view, left, out) => {
-    all.set(sums[side]);
-    addRow(all, arrowSums, 64 * view + left);
-    return output(all, out);
+    const own = sums[side], hidden = own.length;
+    let z = 0;
+    for (let h = 0, at = (64 * view + left) * hidden; h < hidden; h++) {
+      const x = own[h] + arrowSums[at + h];
+      if (x > 0) z += x * out[h];
+    }
+    return z;
   };
   return {
     add(p, id) { addRow(sums[p], rows, id); addRow(sums[p ^ 1], rows, n + id); },

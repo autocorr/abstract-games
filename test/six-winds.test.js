@@ -3,22 +3,30 @@ import assert from "node:assert/strict";
 import game, { arrowOf, groupCount } from "../games/six-winds/game.js";
 import { searchMove, searchBoard } from "../games/six-winds/ai.js";
 import { newGame } from "../common/engine.js";
-import { seededRng } from "../common/rng.js";
+import { seededRng, shuffle } from "../common/rng.js";
 
 const WHITE = 1, BLACK = 2;
 const id = (s, q, r) => s.board.at(q, r);
 const mv = (s, a, b) => [id(s, ...a), id(s, ...b)];
 const arrows = (s) => new Set(game.legalMoves(s).map((m) => arrowOf(s.board, m).key));
 
-// A custom position on a board of side 6: axial coordinates by player.
-function position(white, black, { turn = WHITE, taken = [] } = {}) {
-  const s = newGame(game, { size: 6 });
+// A custom position: axial coordinates by player.
+function position(white, black, { turn = WHITE, taken = [], size = 6 } = {}) {
+  const s = newGame(game, { size });
   s.cells.fill(0);
   for (const c of white) s.cells[id(s, ...c)] = WHITE;
   for (const c of black) s.cells[id(s, ...c)] = BLACK;
   s.taken = taken;
   s.turn = turn;
   return game.refresh(s);
+}
+
+// So many pieces a side on a board of side 5, anywhere.
+function scattered(rng, pieces, { turn = WHITE, taken = [] } = {}) {
+  const s = newGame(game, { size: 5 }), free = shuffle(s.board.cells.map((c) => c.id), rng);
+  s.cells.fill(0);
+  for (const p of [WHITE, BLACK]) for (let k = pieces; k > 0; k--) s.cells[free.pop()] = p;
+  return game.refresh(Object.assign(s, { turn, taken }));
 }
 
 test("no start allows a capture, for either player, and the sides mirror each other", () => {
@@ -72,6 +80,12 @@ test("uniting your pieces wins, and uniting both sides wins for the mover", () =
   const both = position([[1, 0], [3, -1]], [[3, 0], [-5, 5], [-4, 5]]);
   game.applyMove(both, mv(both, [1, 0], [3, 0]));
   assert.deepEqual(game.outcome(both), { winner: WHITE });
+});
+
+test("a player with no move loses", () => {
+  const s = position([[4, 0], [4, -2]], [[-4, 0], [0, 0], [0, 4]], { size: 5, taken: ["W", "NW", "SW", "SE"] });
+  assert.deepEqual(game.outcome(s), { winner: BLACK });
+  assert.equal(s.reason, "stuck");
 });
 
 test("a third repetition is a draw, and the arrows left are part of a position", () => {
@@ -142,6 +156,145 @@ test("the AI finds a move that unites, whenever there is one", () => {
     }
     assert.ok(wins > 5 && checked > 2 * wins);
   }
+});
+
+test("the AI unites four groups with one move", () => {
+  const s = position([[1, 0], [-1, 1], [0, -1], [3, -3]], [[5, -5], [-5, 5]]);
+  assert.equal(groupCount(s, WHITE), 4);
+  const found = searchBoard(s).winningMove();
+  assert.deepEqual([found & 255, found >> 8 & 255], mv(s, [3, -3], [0, 0]));
+});
+
+const MATE = 1000000;
+const played = (s, m) => { const t = game.clone(s); game.applyMove(t, m); return t; };
+const fixedDepth = (s, maxDepth, seed = 1) => {
+  const stats = {}, move = searchMove(s, { timeMs: Infinity, maxDepth, reduce: false, rng: seededRng(seed), stats });
+  return { move, score: stats.score + 0 };   // no -0
+};
+
+// The worth of a position to the side to move by the plainest alpha-beta, with
+// no table or order of moves. Too shallow for a position to come back.
+function plainScore(b, depth, alpha = -Infinity, beta = Infinity, ply = 0) {
+  if (b.winningMove()) return MATE - ply - 1;
+  if (!depth) return b.score();
+  const moves = new Int32Array(768), end = b.generate(moves, 0);
+  let best = -(MATE - ply);
+  for (let i = 0; i < end && best < beta; i++) {
+    const captured = b.cells[moves[i] >> 8 & 255];
+    b.play(moves[i]);
+    best = Math.max(best, captured && b.united(b.side()) ? -(MATE - ply - 1) : -plainScore(b, depth - 1, -beta, -Math.max(alpha, best), ply + 1));
+    b.unplay(moves[i]);
+  }
+  return best;
+}
+
+test("the AI's search finds what trying every move does", () => {
+  const rng = seededRng(3);
+  let decided = 0;
+  for (let g = 0; g < 40; g++) {
+    const deep = g % 4 === 0, taken = shuffle(["E", "NE", "NW", "W", "SW", "SE"], rng).slice(0, g % 5);
+    const s = scattered(rng, deep ? 4 : 2 + g % 3, { turn: g % 2 ? WHITE : BLACK, taken });
+    if (game.outcome(s)) continue;
+    // From depth 4 on, moves in another order lead to the same positions.
+    for (const depth of deep ? [4] : [1, 2, 3]) {
+      const { move, score } = fixedDepth(s, depth), t = played(s, move);
+      assert.equal(score, plainScore(searchBoard(s), depth));
+      if (Math.abs(score) > MATE - 100) decided++;
+      else assert.equal(-plainScore(searchBoard(t), depth - 1), score);
+    }
+  }
+  assert.ok(decided > 10);
+});
+
+test("the AI's score does not depend on the order it tries the moves in", () => {
+  // Two positions where a wrong use of the table shows: entries of other
+  // positions in the first, lower and upper bounds confused in the second.
+  const s = newGame(game, { size: 5 }), rng = seededRng(2);
+  for (let i = 0; i < 14; i++) {
+    const moves = game.legalMoves(s);
+    game.applyMove(s, moves[Math.floor(rng() * moves.length)]);
+  }
+  for (const t of [s, scattered(seededRng(9), 5)]) {
+    assert.equal(game.outcome(t), null);
+    assert.equal(new Set([1, 2, 3].map((seed) => fixedDepth(t, 5, seed).score)).size, 1);
+  }
+});
+
+test("the AI leaves the enemy without a move", () => {
+  const s = position([[4, 0], [4, -2], [4, -4]], [[-4, 0], [0, 0], [0, 4], [-4, 4]], { size: 5, turn: BLACK, taken: ["NW", "SW", "SE"] });
+  const { move, score } = fixedDepth(s, 3), t = played(s, move);
+  assert.equal(score, MATE - 1);
+  assert.deepEqual([game.outcome(t), t.reason], [{ winner: BLACK }, "stuck"]);
+});
+
+test("the AI knows which positions have come up before", () => {
+  const rng = seededRng(6);
+  let draws = 0, losses = 0;
+  for (let g = 0; g < 10; g++) {
+    const s = newGame(game, { size: 5 });
+    while (!game.outcome(s)) {
+      // Take a quiet move whose position the game has seen once, then twice.
+      const m = game.legalMoves(s).find(([, to]) => !s.cells[to]), key = m && played(s, m).seen.at(-1);
+      const { score } = fixedDepth(s, 1), seen = (n) => fixedDepth({ ...s, seen: [...Array(n).fill(key), ...s.seen] }, 1);
+      if (m && score < 0 && !game.outcome(played(s, m))) {
+        if (!searchBoard(played(s, m)).winningMove()) {
+          draws++;
+          assert.deepEqual(seen(1), { move: m, score: 0 });
+        } else {
+          // Coming back once more would still let the enemy unite.
+          losses++;
+          assert.equal(seen(1).score, score);
+        }
+        assert.deepEqual(seen(2), { move: m, score: 0 });
+        assert.deepEqual(game.outcome(played({ ...s, seen: [key, key, ...s.seen] }, m)), { winner: 0 });
+      }
+      const moves = game.legalMoves(s);
+      game.applyMove(s, moves[Math.floor(rng() * moves.length)]);
+    }
+  }
+  assert.ok(draws > 5 && losses > 5);
+});
+
+test("each position has a key of its own, in both halves", () => {
+  const texts = new Map(), halves = [new Map(), new Map()], rng = seededRng(8);
+  for (let g = 0; g < 10; g++) {
+    const s = newGame(game, { size: 5 });
+    while (!game.outcome(s)) {
+      const b = searchBoard(s), text = s.seen.at(-1);
+      // The same pieces with the other player to move, or another arrow left, are another position.
+      const turned = searchBoard({ ...s, turn: 3 - s.turn }), fewer = searchBoard({ ...s, taken: [...s.taken, s.board.arrows.find((a) => !s.taken.includes(a))] });
+      [b.key1(), b.key2()].forEach((key, i) => {
+        assert.equal(halves[i].get(key) ?? text, text);
+        halves[i].set(key, text);
+        assert.equal(texts.get(text + i) ?? key, key);
+        texts.set(text + i, key);
+        assert.notEqual(key, [turned.key1(), turned.key2()][i]);
+        assert.notEqual(key, [fewer.key1(), fewer.key2()][i]);
+      });
+      const moves = game.legalMoves(s);
+      game.applyMove(s, moves[Math.floor(rng() * moves.length)]);
+    }
+  }
+});
+
+test("the AI keeps to its time and its number of positions", (t) => {
+  let clock = 0;
+  const { mock } = t.mock.method(performance, "now", () => clock++);
+  const timed = {};
+  searchMove(newGame(game, { size: 8 }), { timeMs: 20, maxDepth: 4, rng: seededRng(1), stats: timed });
+  mock.restore();
+  assert.ok(timed.nodes < 10000);   // of some 240,000 to that depth
+  const s = newGame(game);
+  let changed = 0;
+  for (let i = 0; i < 10; i++) {
+    const stats = {}, rng = () => seededRng(i);
+    const move = searchMove(s, { timeMs: Infinity, maxNodes: 3000, maxDepth: 4, rng: rng(), stats });
+    assert.ok(stats.depth > 1 && stats.nodes <= 3001);
+    assert.deepEqual(game.aiMove(s, { timeMs: Infinity, iterations: 30, rng: rng() }), move);
+    if (String(searchMove(s, { timeMs: Infinity, maxNodes: 0, rng: rng() })) !== String(move)) changed++;
+    game.applyMove(s, move);
+  }
+  assert.ok(changed > 0);
 });
 
 test("the AI's score is kept up as moves are played and taken back", () => {

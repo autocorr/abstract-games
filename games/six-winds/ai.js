@@ -8,6 +8,7 @@
 // The arrows left are bits, by the index of their direction. A move
 // is packed as from | to << 8 | direction << 16.
 
+import { seededRng } from "../../common/rng.js";
 import { evaluator } from "./evaluate.js";
 
 const MATE = 1000000, MATED = MATE - 1000;   // beyond MATED: won or lost
@@ -23,17 +24,13 @@ const now = () => (typeof performance !== "undefined" ? performance.now() : Date
 
 class Timeout extends Error {}
 
-// A board's Zobrist keys.
+// A board's Zobrist keys, as two 32-bit halves.
 const cache = new WeakMap();
 function keysOf(board) {
   let t = cache.get(board);
   if (t) return t;
-  let seed = 0x9e3779b9;
-  const keys = (k) => Int32Array.from({ length: k }, () => {
-    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-    return seed | 0;
-  });
-  const n = board.size;
+  const n = board.size, rng = seededRng(1);
+  const keys = (k) => Int32Array.from({ length: k }, () => rng() * 4294967296);
   t = { z1: keys(2 * n), z2: keys(2 * n), zs1: keys(128), zs2: keys(128) };
   cache.set(board, t);
   return t;
@@ -197,8 +194,9 @@ function seenKey(board, text) {
 const pair = (a, b) => a * 4294967296 + (b >>> 0);
 
 // The best move found from `s` as [from, to], or null if there is none.
-// `stats`, if given, gets the depth finished, the score and the nodes.
-export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, rng = Math.random, stats = null } = {}) {
+// `stats`, if given, gets the depth finished, the score and the nodes. With
+// `reduce` off, no move is searched less deeply than the others.
+export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, reduce = true, rng = Math.random, stats = null } = {}) {
   if (s.winner !== null) return null;
   const { cells, play, unplay, generate, united, winningMove, side, score, key1, key2 } = searchBoard(s);
   const deadline = now() + Math.max(0, timeMs);
@@ -214,7 +212,13 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, rng = Math.r
   const slot = (m) => side() << 11 | m >> 8;   // by side, direction and target
   // Every ply's moves, one after another, with the order to try them in.
   const moves = new Int32Array((MAX_PLY + 1) * MAX_MOVES), rank = new Int32Array(moves.length);
-  const path = new Set(s.seen.slice(0, -1).map((text) => seenKey(s.board, text)));
+  // Coming back to a position counts as a draw, except that a player who can
+  // unite there will. The third time (`drawn`) the game ends before they can.
+  const path = new Set(), drawn = new Set();
+  for (const text of s.seen) {
+    const key = seenKey(s.board, text);
+    (path.has(key) ? drawn : path).add(key);
+  }
   const toTT = (v, ply) => (v > MATED ? v + ply : v < -MATED ? v - ply : v);
   const fromTT = (v, ply) => (v > MATED ? v - ply : v < -MATED ? v + ply : v);
 
@@ -228,8 +232,9 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, rng = Math.r
   function search(depth, alpha, beta, ply) {
     nodes++;
     if (limited && ((nodes & 255) === 0 && now() > deadline || nodes > maxNodes)) throw new Timeout();
-    if (winningMove()) return MATE - ply - 1;
     const key = pair(key1(), key2());
+    if (drawn.has(key)) return 0;
+    if (winningMove()) return MATE - ply - 1;
     if (path.has(key)) return 0;
     if (depth <= 0 || ply >= MAX_PLY) return score();
     const at = key1() & TT_MASK, check = key2(), alpha0 = alpha;
@@ -261,7 +266,7 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, rng = Math.r
       if (!tried) v = -reply(captured, depth - 1, -beta, -alpha, ply + 1);
       else {
         // Moves far down the order are tried less deeply first.
-        const cut = depth >= 3 && tried >= 6 ? (depth >= 4 && tried >= 24 ? 2 : 1) : 0;
+        const cut = reduce && depth >= 3 && tried >= 6 ? (depth >= 4 && tried >= 24 ? 2 : 1) : 0;
         v = -reply(captured, depth - 1 - cut, -alpha - 1, -alpha, ply + 1);
         if (v > alpha && (cut || v < beta)) v = -reply(captured, depth - 1, -beta, -alpha, ply + 1);
       }
@@ -291,8 +296,7 @@ export function searchMove(s, { timeMs = 1000, maxNodes = Infinity, rng = Math.r
     [root[i], root[j]] = [root[j], root[i]];
   }
   let best = root[0], value = 0, done = 0;
-  path.add(pair(key1(), key2()));
-  for (let depth = 1; depth < MAX_PLY; depth++) {
+  for (let depth = 1; depth <= maxDepth; depth++) {
     limited = depth > 1;
     let alpha = -Infinity, top = 0;
     try {
