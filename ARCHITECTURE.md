@@ -666,7 +666,10 @@ their place, and a lower `exploration` to suit (no game does at present). Causew
 out, starts each move from its evaluation (`evaluate.js`: a logistic fit to
 self-play, and on 60 cells a small network, `networks.js`, run by
 `common/ai/network.js`), and proves the
-endings it can see to the end. A game whose moves can be read off a playout's final position (a
+endings it can see to the end. Six Winds also has a search
+of its own: alpha-beta, judging positions with a small network for each board
+side, whose sums it keeps up move by move (`games/six-winds/evaluate.js`,
+`networks.js`). A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a

@@ -28,6 +28,7 @@ import { extendView } from "../../common/board/graph.js";
 import { cachedBoards } from "../../common/engine.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { svgImage } from "../../common/pieces/svg-image.js";
+import { searchMove } from "./ai.js";
 
 const WHITE = 1, BLACK = 2;
 const PLAYERS = { [WHITE]: WHITE_PLAYER, [BLACK]: BLACK_PLAYER };
@@ -51,6 +52,7 @@ const FRAME_MARGIN = 0.2;   // how far the frame reaches past the outermost cell
 
 function buildBoard(side) {
   const board = hexHexBoard(side), m = side - 1;
+  board.arrows = ARROWS.map((a) => a.key);   // for the AI
   // For each cell and direction, the cells of the line outward.
   board.lines = board.cells.map(({ id }) => board.dirs.map((_, d) => {
     const out = [];
@@ -182,6 +184,7 @@ export default {
     beginTurn(s);
     return s;
   },
+  aiMove: (s, { timeMs, iterations, rng }) => searchMove(s, { timeMs, maxNodes: iterations * 100, rng }),
 
   piecesOf(s) {
     const out = [];
