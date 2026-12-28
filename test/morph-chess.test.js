@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import game, { figurineOf } from "../games/morph-chess/game.js";
-import { searchTurn, turns } from "../games/morph-chess/ai.js";
+import { positionKeys, searchTurn, turns } from "../games/morph-chess/ai.js";
 import { BLANK } from "../games/morph-chess/piece.js";
 import { pieceImage } from "../common/chess/game.js";
 import { newGame } from "../common/engine.js";
@@ -198,6 +198,20 @@ test("the AI's own move generator agrees with the rules", () => {
       game.applyMove(s, legal[Math.floor(rng() * legal.length)]);
     }
   }
+});
+
+test("the two halves of the AI's position keys are independent", () => {
+  // What a Hybrid on each square adds to the 64 bits of a key. If one half
+  // followed from the other, these would span only 32 dimensions.
+  const key = (pieces) => { const [a, b] = positionKeys(position({ a1: "wK", h8: "bK", ...pieces })); return BigInt.asUintN(32, BigInt(a)) << 32n | BigInt.asUintN(32, BigInt(b)); };
+  const none = key({}), basis = [];
+  for (const { tags } of newGame(game, {}).board.cells) for (const piece of ["wH", "bH"]) {
+    if (["a1", "h8"].includes(tags.name)) continue;
+    let v = key({ [tags.name]: piece }) ^ none;
+    for (const b of basis) if ((v ^ b) < v) v ^= b;
+    if (v) basis.push(v);
+  }
+  assert.equal(basis.length, 64);
 });
 
 test("the AI never leaves its King to be captured when it need not", () => {
