@@ -20,6 +20,7 @@
 // from | to << 6 | figurine << 12. Squares are the board's cell ids.
 
 import { ownerOf, typeOf } from "../../common/chess/rules.js";
+import { seededRng } from "../../common/rng.js";
 
 const ALL = 7;
 const FIGURINES = ["R", "N", "B"];
@@ -74,12 +75,8 @@ function tables(board) {
     }
   }
   // Zobrist keys, as two 32-bit halves.
-  let seed = 0x9e3779b9;
-  const random = () => {
-    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-    return seed | 0;
-  };
-  const keys = (n) => Int32Array.from({ length: n }, random);
+  const rng = seededRng(1);
+  const keys = (n) => Int32Array.from({ length: n }, () => rng() * 4294967296);
   T = {
     board, col, row, psq,
     ortho: lines(ORTHO), diag: lines(DIAG),
@@ -280,6 +277,12 @@ export function turns(s) {
   const p = makeSearch(s);
   return p.generate([], false).filter((m) => !p.held || m >> 12 === p.held)
     .map((m) => [figurineOfBit(m >> 12), m & 63, m >> 6 & 63]);
+}
+
+// The two halves of the search's key for the position `s`, for tests.
+export function positionKeys(s) {
+  const p = makeSearch(s);
+  return [p.key1(), p.key2()];
 }
 
 // The best turn found from `s`, { figurine, from, to, score, depth, nodes },
