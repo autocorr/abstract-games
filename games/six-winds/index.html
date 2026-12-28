@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Six Winds</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    In <i>Six Winds</i>, you slide your pieces across the board to gather them all into one group.
+    Both players share six directions, and each move uses one up for a while.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    You need a set of pieces in each color, and six arrows, one for each direction.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagonal cells, 5 to 8 cells per side.
+    Fill three alternate edges with white pieces and the other three with black pieces, but leave the corners empty.
+    Lay the arrows beside the board, where both players can use them.
+    Decide who will move first.
+    The first player takes the white pieces (“White”) and the second player takes the black pieces (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, choose one of the arrows left and use it to move one of your pieces.
+  </p>
+  <p>
+    <b>Move:</b> Slide a piece any distance in the direction of the arrow you chose.
+    It may not pass over other pieces.
+  </p>
+  <p>
+    <b>Capture:</b> A piece may end its move on an enemy piece, which is captured and removed from the board.
+    You never have to capture.
+  </p>
+  <p>
+    <b>Arrows:</b> Set aside the arrow you used, so that your opponent cannot use it.
+    When five of the six arrows have been set aside, return them all at the end of that turn.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if all of your pieces form a single group, each connected to the others through neighboring cells.
+    A single piece is a group.
+    If a capture unites both players' pieces at once, the player who moved wins.
+  </p>
+  <p>
+    You lose if you cannot move.
+    The game is a draw if the same position occurs three times with the same player to move and the same arrows left.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

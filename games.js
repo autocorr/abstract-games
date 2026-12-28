@@ -280,6 +280,14 @@ export const games = [
     path: "games/causeway/",
     module: "games/causeway/game.js",
   },
+  {
+    id: "six-winds",
+    title: "Six Winds",
+    board: "Hexagon of hexagons",
+    blurb: "Slide a piece any distance in a straight line, in one of six directions the players share. Each move uses up its direction, and all six are free again once five are used. You win if all your pieces form one group.",
+    path: "games/six-winds/",
+    module: "games/six-winds/game.js",
+  },
 
   // Traditional games and games by other designers.
   {

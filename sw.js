@@ -388,6 +388,8 @@ const FILES = [
   "games/shenzhen/page.js",
   "games/shenzhen/rules.js",
   "games/shenzhen/solver.js",
+  "games/six-winds/game.js",
+  "games/six-winds/index.html",
   "games/spider/cards.js",
   "games/spider/game.js",
   "games/spider/index.html",
