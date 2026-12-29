@@ -63,9 +63,11 @@ class Timeout extends Error {}
 
 // The best move found on `board` as [from, to], or null if there is none.
 // `stats`, if given, gets the depth finished (depth 1 always is), the score and
-// the nodes. Where `depth` more plies are to be searched, 1 or 2, only the
-// first `lateMoves` * depth moves and the captures are tried. With `reduce`
-// off, all moves are, none less deeply than the others. The board is left as
+// the nodes. Where `depth` more plies are to be searched, 1 or 2, and only
+// whether the position beats another is asked, no more than the first
+// `lateMoves` * depth moves (at least 3 * depth) and the captures are tried,
+// unless all those lose. With `reduce` off, all moves are, none less deeply
+// than the others. The board is left as
 // it stands when time runs out, and is not to be used again.
 export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, lateMoves = Infinity, reduce = true, rng = Math.random, stats = {} } = {}) {
   const { side, play, unplay, generate, verdict, winningMove, score, key1, key2, pass, unpass } = board;
@@ -77,7 +79,6 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
   let nodes = 0, limited = false;
 
   const killers = new Int32Array(2 * (MAX_PLY + 1)), history = new Int32Array(2 << 11);
-  const slotOf = (m) => side() << 11 | m >> 8 & 2047;
   // Every ply's moves, one after another, with the order to try them in.
   const moves = new Int32Array((MAX_PLY + 1) * MAX_MOVES), rank = new Int32Array(moves.length);
   const toTT = (v, ply) => (v > MATED ? v + ply : v < -MATED ? v - ply : v);
@@ -111,10 +112,11 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
     const start = from, end = generate(moves, start);
     if (end === start) return lost(ply);
     const enough = narrow && depth <= 2 ? lateMoves * depth : Infinity;
+    const s0 = side() << 11;   // this side's part of the history
     for (let i = start; i < end; i++) {
       const m = moves[i], bare = m & ~CAPTURES;   // a killer may capture here
       rank[i] = m === first ? FIRST : bare === killers[2 * ply] ? KILLER : bare === killers[2 * ply + 1] ? SECOND_KILLER
-        : history[slotOf(m)] + (m & CAPTURES ? CAPTURE : 0);
+        : history[s0 | m >> 8 & 2047] + (m & CAPTURES ? CAPTURE : 0);
     }
     from = end;
     let best = -Infinity, bestMove = 0;
@@ -138,7 +140,7 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
       if (v > alpha) alpha = v;
       if (alpha >= beta) {
         if (!(m & CAPTURES) && killers[2 * ply] !== m) { killers[2 * ply + 1] = killers[2 * ply]; killers[2 * ply] = m; }
-        const slot = slotOf(m);
+        const slot = s0 | m >> 8 & 2047;
         history[slot] = Math.min(MAX_HISTORY, history[slot] + depth * depth);
         break;
       }
