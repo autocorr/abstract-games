@@ -65,10 +65,10 @@ class Timeout extends Error {}
 // `stats`, if given, gets the depth finished (depth 1 always is), the score and
 // the nodes. Where `depth` more plies are to be searched, 1 or 2, and only
 // whether the position beats another is asked, no more than the first
-// `lateMoves` * depth moves (at least 3 * depth) and the captures are tried,
+// `lateMoves` * depth moves (from 3 up) and the captures are tried,
 // unless all those lose. With `reduce` off, all moves are, none less deeply
-// than the others. The board is left as
-// it stands when time runs out, and is not to be used again.
+// than the others. The board is left as it stands when time runs out, and is
+// not to be used again.
 export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, lateMoves = Infinity, reduce = true, rng = Math.random, stats = {} } = {}) {
   const { side, play, unplay, generate, verdict, winningMove, score, key1, key2, pass, unpass } = board;
   const report = (move, more) => { Object.assign(stats, more); return [fromOf(move), toOf(move)]; };
