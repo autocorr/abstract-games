@@ -24,6 +24,12 @@ Static site of abstract strategy games: plain HTML + native ES modules, no build
   `/log-view.js`), which blanks a page. Check new file names with
   `uv run --project .tools python .tools/scripts/check_blocklists.py`.
 
+## Game ideas
+
+- Before proposing a game idea or rule change, validate it quickly: write a
+  minimal version in any language and play some random or simple-search games to
+  see that it ends, never gets stuck and has no obvious exploit. Say what you ran.
+
 ## Git
 
 - Implement a new game on its own branch (e.g. `game/<id>`), not on `main`,
