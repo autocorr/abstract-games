@@ -136,7 +136,8 @@ common/
     mcts.js                 generic UCT Monte Carlo tree search over the Game contract
     alphabeta.js            alpha-beta search for games with an evaluation (chess variants)
     board-search.js         alpha-beta search on a board the game writes for it, which plays
-                            moves and takes them back: much faster (Six Winds)
+                            moves and takes them back: much faster (Six Winds,
+                            Sea Battle Tafl)
     network.js              the arithmetic of small trained networks, for evaluations
     worker.js               module Web Worker that runs searchMove() off the main thread
     player.js               AIPlayer: talks to the worker, falls back to the main thread
@@ -674,7 +675,11 @@ the game writes for it (`games/six-winds/ai.js`): integer moves, `play` and
 `unplay`, a `verdict` on positions that need no search and a `score` for the
 rest, from a small network for each board side, whose sums it keeps up move by
 move (`evaluate.js`, `networks.js`). It swaps when its search favors the
-opener, and opens with one of the even first moves in `openings.js`. A game whose moves can be read off a playout's final position (a
+opener, and opens with one of the even first moves in `openings.js`. Sea
+Battle Tafl does the same, with a network for each side to move, as the sides
+have different aims; its board also has a `pass`, for the search to skip
+positions good enough without a move, and `rules.js` holds the rules that the
+game and that board share. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
