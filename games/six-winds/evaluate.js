@@ -9,11 +9,11 @@
 // (networks.js).
 
 import { decodeRows, addRow, subtractRow } from "../../common/ai/network.js";
+import { clampScore } from "../../common/ai/board-search.js";
 import { NETWORKS } from "./networks.js";
 
 const MOST_PIECES = 32;
 const LONG = 6;           // links this long or longer count alike
-const LIMIT = 300000;     // scores stay below those the search gives won games
 
 // Per board: distances in steps and from the center (`ring`); each side's
 // score for a piece, for a piece's distance from the center, for a link of
@@ -95,8 +95,7 @@ export function evaluator(board, list, count) {
     // For `side`, to move with the arrows of `left`, as bits.
     score(side, left) {
       const net = network.byArrows[bitCount(left)] + seen(side, 0, left, network.outMover) + seen(side ^ 1, 1, left, network.outOther);
-      const v = Math.round(sideScore(side) - sideScore(side ^ 1) + 1000 * net);
-      return Math.max(-LIMIT, Math.min(LIMIT, v));
+      return clampScore(sideScore(side) - sideScore(side ^ 1) + 1000 * net);
     },
   };
 }
