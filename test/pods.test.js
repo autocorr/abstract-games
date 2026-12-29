@@ -261,3 +261,28 @@ test("what the page shows: a migration's path, territory and score", () => {
   assert.equal(game.scoreSummary(t, BLACK).main, 20);
   assert.equal(game.scoreSummary(t, WHITE).sub, "of 31");
 });
+
+test("the swap rule: off by default, else offered to White once", () => {
+  const off = newGame(game, { size: 5 });
+  game.applyMove(off, [10]);
+  assert.ok(!game.legalMoves(off).includes("swap"));
+
+  const s = newGame(game, { size: 5, swap: "on" });
+  assert.ok(!game.legalMoves(s).includes("swap"));
+  game.applyMove(s, [10]);
+  assert.ok(game.legalMoves(s).includes("swap"));
+  const kept = game.clone(s);
+  game.applyMove(kept, [20]);
+  assert.ok(!game.legalMoves(kept).includes("swap"));
+
+  game.applyMove(s, "swap");
+  assert.equal(s.cells[10], WHITE);
+  assert.equal(game.toMove(s), BLACK);
+  assert.deepEqual(game.markers(s, "swap"), [{ id: 10, kind: "ring" }]);
+  const moves = game.legalMoves(s);   // Black's first stone, by the same rule
+  assert.ok(!moves.includes("swap"));
+  assert.equal(moves.length, 59);
+  game.applyMove(s, [20]);
+  assert.equal(game.toMove(s), WHITE);
+  assert.ok(!game.legalMoves(s).includes("swap"));
+});

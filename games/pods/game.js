@@ -26,6 +26,9 @@
 // mention: here a position occurring for the third time, with the same
 // player to move, is a draw.
 //
+// The option "Swap rule" (off by default, not in the sheet) lets White swap
+// instead of placing the second stone (common/swap.js).
+//
 // The sheet's drawing of a long migration ends with a dive that breaks the
 // rule in its text (the diver, alone, beside two enemies). The text and the
 // sheet's other examples are followed. Abstract Play's implementation
@@ -38,6 +41,7 @@ import { cachedBoards } from "../../common/engine.js";
 import { mcts, now } from "../../common/ai/mcts.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { randInt } from "../../common/rng.js";
+import { SWAP, withSwap, swapStones } from "../../common/swap.js";
 import { canPlace, placements, migrations, migrationPath, territories } from "./position.js";
 
 const BLACK = 1, WHITE = 2;
@@ -110,7 +114,7 @@ function searchMoves(s) {
 function winningMove(s) {
   if (opening(s)) return null;
   for (const move of usefulMoves(s)) {
-    const t = game.clone(s);
+    const t = base.clone(s);
     applyMove(t, move);
     if (t.winner === s.turn) return move;
   }
@@ -215,23 +219,29 @@ function winChance(s, rng) {
   return 0.5 + 0.25 * Math.sign(black - white) + 0.25 * Math.tanh((black - white) / 12);
 }
 
-const game = {
+const base = {
   id: "pods",
   title: "Pods",
   url: import.meta.url,
   players: { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER },
   options: {
     size: { label: "Board size", choices: [5, 6, 7, 8], default: 6 },
+    swap: {
+      label: "Swap rule",
+      choices: [{ value: "on", label: "On" }, { value: "off", label: "Off" }],
+      default: "off",
+    },
   },
   colorSchemes: { sand: SAND },
 
   createBoard: cachedBoards((o) => `${o.size}`, buildBoard),
-  initialState(board) {
+  initialState(board, { swap }) {
     return {
       board,
       cells: new Uint8Array(board.size),
       turn: BLACK,
       stones: 0,
+      swapRule: swap === "on",
       winner: null,      // 0: a draw
       territory: null,   // territories() of the position, once asked for
       seen: [],          // the positions since the last placement
@@ -242,11 +252,13 @@ const game = {
   toMove: (s) => s.turn,
   legalMoves,
   applyMove,
+  swapColours: swapStones,
   outcome: (s) => (s.winner === null ? null : { winner: s.winner }),
   playout,
 
   // A ring on the last stone moved, and a migration's shortest path.
   markers(s, move) {
+    if (move === SWAP) return [{ id: s.cells.findIndex(Boolean), kind: "ring" }];
     const to = move[move.length - 1], out = [];
     if (move.length === 2) {
       const cells = s.cells.slice();
@@ -287,7 +299,9 @@ const game = {
   },
 };
 
-const searchGame = { ...game, legalMoves: searchMoves, winChance, exploration: 0.2 };
+const offer = (s) => s.swapRule && s.stones === 1 && s.turn === WHITE;
+const game = withSwap(base, { offer });
+const searchGame = withSwap({ ...base, legalMoves: searchMoves, winChance, exploration: 0.2 }, { offer });
 // It takes a win at once, which the search can miss far ahead, when nearly
 // every move looks won, or when searchMoves leaves it out.
 game.aiMove = (s, { timeMs, ...opts }) => {
