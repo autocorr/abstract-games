@@ -16,12 +16,16 @@
 //   generate(out, at)  writes the moves into `out` from `at` on (at most
 //                      MAX_MOVES) and returns where they end; a side with no
 //                      move has lost
-//   verdict(ply)       the position's score if it need not be searched, else
-//                      null: won(ply) or lost(ply) if the game is over,
-//                      won(ply + 1) if the side to move can win at once, 0 for
-//                      a draw. Never asked of the root.
+//   verdict(ply)       the position's score if it is settled, else null:
+//                      won(ply) or lost(ply) if the game is over, 0 for a
+//                      draw. Never asked of the root.
+//   winningMove()      a move that wins at once, or 0 if there is none (or
+//                      none that is quick to tell)
 //   score()            the evaluation, an integer within LIMIT either way
 //   key1(), key2()     two independent 32-bit keys of the position
+//   pass(), unpass()   optional: hands the turn over and back, in a game where
+//                      having to move is hardly ever a burden. A side that
+//                      would do well enough even so is searched no further.
 
 import { now } from "./mcts.js";
 import { shuffle } from "../rng.js";
@@ -57,12 +61,18 @@ function clearTable() {
 
 class Timeout extends Error {}
 
-// The best move found on `board`, as { move, score, depth, nodes } with the
-// depth finished, or null if there is none. Depth 1 is always finished. With
-// `reduce` off, no move is searched less deeply than the others. The board is
-// left as it stands when time runs out, and is not to be used again.
-export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, reduce = true, rng = Math.random } = {}) {
-  const { side, play, unplay, generate, verdict, score, key1, key2 } = board;
+// The best move found on `board` as [from, to], or null if there is none.
+// `stats`, if given, gets the depth finished (depth 1 always is), the score and
+// the nodes. Where `depth` more plies are to be searched, 1 or 2, only the
+// first `lateMoves` * depth moves and the captures are tried. With `reduce`
+// off, all moves are, none less deeply than the others. The board is left as
+// it stands when time runs out, and is not to be used again.
+export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, lateMoves = Infinity, reduce = true, rng = Math.random, stats = {} } = {}) {
+  const { side, play, unplay, generate, verdict, winningMove, score, key1, key2, pass, unpass } = board;
+  const report = (move, more) => { Object.assign(stats, more); return [fromOf(move), toOf(move)]; };
+  const win = winningMove();
+  if (win) return report(win, { depth: 1, score: won(1), nodes: 0 });
+
   const deadline = now() + Math.max(0, timeMs);
   let nodes = 0, limited = false;
 
@@ -75,11 +85,12 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
 
   // `from` is where this ply's moves go in `moves`.
   let from = 0;
-  function search(depth, alpha, beta, ply) {
+  function search(depth, alpha, beta, ply, passed = false) {
     nodes++;
     if (limited && ((nodes & 255) === 0 && now() > deadline || nodes > maxNodes)) throw new Timeout();
     const known = verdict(ply);
     if (known !== null) return known;
+    if (winningMove()) return won(ply + 1);
     if (depth <= 0 || ply >= MAX_PLY) return score();
     const at = key1() & TT_MASK, check = key2(), alpha0 = alpha;
     let first = 0;
@@ -90,8 +101,16 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
         if (flag === EXACT || flag === LOWER && v >= beta || flag === UPPER && v <= alpha) return v;
       }
     }
+    const narrow = reduce && beta - alpha === 1;   // only asked whether it beats alpha
+    if (pass && narrow && !passed && depth >= 2 && Math.abs(beta) <= LIMIT && score() >= beta) {
+      pass();
+      const v = -search(depth - 3, -beta, 1 - beta, ply + 1, true);
+      unpass();
+      if (v >= beta && v <= LIMIT) return v;
+    }
     const start = from, end = generate(moves, start);
     if (end === start) return lost(ply);
+    const enough = narrow && depth <= 2 ? lateMoves * depth : Infinity;
     for (let i = start; i < end; i++) {
       const m = moves[i], bare = m & ~CAPTURES;   // a killer may capture here
       rank[i] = m === first ? FIRST : bare === killers[2 * ply] ? KILLER : bare === killers[2 * ply + 1] ? SECOND_KILLER
@@ -104,6 +123,7 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
       for (let j = i + 1; j < end; j++) if (rank[j] > rank[top]) top = j;
       const m = moves[top], tried = i - start;
       moves[top] = moves[i]; rank[top] = rank[i];
+      if (tried >= enough && !(m & CAPTURES) && best >= -LIMIT) break;   // captures come before
       play(m);
       let v;
       if (!tried) v = -search(depth - 1, -beta, -alpha, ply + 1);
@@ -162,5 +182,5 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
     root = [top, ...root.filter((m) => m !== top)];
     if (Math.abs(value) > MATED || root.length === 1 || now() > deadline) break;
   }
-  return { move: best, score: value, depth: done, nodes };
+  return report(best, { depth: done, score: value, nodes });
 }

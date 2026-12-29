@@ -8,7 +8,7 @@
 // The arrows left are bits, by the index of their direction, which is also a
 // move's own part (bits 16-18).
 
-import { boardSearch, fromOf, toOf, CAPTURES, MATE, won, randomKeys } from "../../common/ai/board-search.js";
+import { boardSearch, fromOf, toOf, CAPTURES, won, randomKeys } from "../../common/ai/board-search.js";
 import { seededRng } from "../../common/rng.js";
 import { SWAP } from "../../common/swap.js";
 import { evaluator } from "./evaluate.js";
@@ -167,8 +167,7 @@ export function searchBoard(s) {
     // may have united the enemy's.
     verdict(ply) {
       if (!quiet && united(side)) return won(ply);
-      if (drawn()) return 0;
-      return winningMove() ? won(ply + 1) : null;
+      return drawn() ? 0 : null;
     },
     score: () => judge.score(side, left),
     key1: () => h1 ^ zs1[side | left << 1],
@@ -176,18 +175,9 @@ export function searchBoard(s) {
   };
 }
 
-// The best move found from `s` as [from, to], or null if there is none.
-// `limits` are boardSearch's; `stats`, if given, gets the depth finished, the
-// score and the nodes.
-export function searchMove(s, { stats = {}, ...limits } = {}) {
-  if (s.winner !== null) return null;
-  const board = searchBoard(s), win = board.winningMove();
-  const found = win ? { move: win, depth: 1, score: MATE - 1, nodes: 0 } : boardSearch(board, limits);
-  if (!found) return null;
-  const { move, ...rest } = found;
-  Object.assign(stats, rest);
-  return [fromOf(move), toOf(move)];
-}
+// The best move found from `s` as [from, to], or null if there is none; the
+// limits are boardSearch's.
+export const searchMove = (s, limits) => (s.winner === null ? boardSearch(searchBoard(s), limits) : null);
 
 // The AI's move. White opens with one of the even first moves (openings.js),
 // since Black may swap; Black swaps (`canSwap`) if the search favors White.
