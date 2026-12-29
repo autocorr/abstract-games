@@ -812,6 +812,16 @@ export const games = [
     module: "games/gipf/game.js",
   },
   {
+    id: "pods",
+    other: true,
+    title: "Pods",
+    by: "Dale Walton",
+    board: "Hexagon of hexagons",
+    blurb: "Place a stone where your stones outnumber your opponent's around the space, or migrate one step by step around other stones. You win when your stones and the spaces your opponent cannot enter cover more than half the board.",
+    path: "games/pods/",
+    module: "games/pods/game.js",
+  },
+  {
     id: "tumbleweed",
     other: true,
     title: "Tumbleweed",
