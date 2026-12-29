@@ -15,7 +15,9 @@
 // more than half the board wins. "Cannot enter" is read as never, however
 // often the opponent moves while the player's stones stay put (reach() in
 // position.js), which gives every space of the sheet's two territory
-// diagrams as drawn. It is counted after each turn from White's first on.
+// diagrams as drawn. It can, rarely, count a space short, as reach() may
+// overstate the opponent's. It is counted after each turn from White's
+// first on.
 //
 // A player always has a move while the game is on: with none, their reach
 // would be their stones alone, so the two territories would add up to more
@@ -33,7 +35,7 @@
 
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
-import { mcts } from "../../common/ai/mcts.js";
+import { mcts, now } from "../../common/ai/mcts.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 import { randInt } from "../../common/rng.js";
 import { canPlace, placements, migrations, migrationPath, territories } from "./position.js";
@@ -60,9 +62,7 @@ function buildBoard({ size }) {
   return board;
 }
 
-// useful: leave out migrations to spaces where the player could place, for
-// the AI, as placing there gains a stone.
-function legalMoves(s, useful = false) {
+function legalMoves(s) {
   if (s.winner !== null) return [];
   const { cells, board, turn } = s, { neighbours } = board;
   const out = [];
@@ -74,10 +74,47 @@ function legalMoves(s, useful = false) {
   for (let from = 0; from < cells.length; from++) {
     if (cells[from] !== turn) continue;
     for (const to of migrations(neighbours, cells, from).keys()) {
-      if (!useful || !canPlace(neighbours, cells, to, turn)) out.push([from, to]);
+      out.push([from, to]);
     }
   }
   return out;
+}
+
+// The moves worth a look to the AI: without migrations to spaces where the
+// player could place, as placing there gains a stone.
+function usefulMoves(s) {
+  const { neighbours } = s.board;
+  return legalMoves(s).filter((m) => m.length === 1 || !canPlace(neighbours, s.cells, m[1], s.turn));
+}
+
+// The moves the AI searches: of the useful migrations to a space, only that
+// of the stone with the most friendly neighbors, which is likely to be
+// missed least. Many stones can often reach the same spaces.
+function searchMoves(s) {
+  const { cells, turn, board } = s, out = [], best = new Map();
+  for (const m of usefulMoves(s)) {
+    if (m.length === 1) {
+      out.push(m);
+      continue;
+    }
+    let friends = 0;
+    for (const j of board.neighbours[m[0]]) if (cells[j] === turn) friends++;
+    const old = best.get(m[1]);
+    if (!old || friends > old.friends) best.set(m[1], { move: m, friends });
+  }
+  for (const { move } of best.values()) out.push(move);
+  return out;
+}
+
+// A move that wins at once, or null.
+function winningMove(s) {
+  if (opening(s)) return null;
+  for (const move of usefulMoves(s)) {
+    const t = game.clone(s);
+    applyMove(t, move);
+    if (t.winner === s.turn) return move;
+  }
+  return null;
 }
 
 function applyMove(s, move) {
@@ -203,7 +240,7 @@ const game = {
   // territory and seen are replaced, never changed, so copies may share them.
   clone: (s) => ({ ...s, cells: s.cells.slice() }),
   toMove: (s) => s.turn,
-  legalMoves: (s) => legalMoves(s),
+  legalMoves,
   applyMove,
   outcome: (s) => (s.winner === null ? null : { winner: s.winner }),
   playout,
@@ -250,13 +287,14 @@ const game = {
   },
 };
 
-// Each of these choices won at least 26 of 40 test games at 0.1 s a move
-// against the search without it. RAVE lost 35 of 40.
-const searchGame = {
-  ...game, aiMove: undefined, legalMoves: (s) => legalMoves(s, true), winChance, exploration: 0.2,
+const searchGame = { ...game, legalMoves: searchMoves, winChance, exploration: 0.2 };
+// It takes a win at once, which the search can miss far ahead, when nearly
+// every move looks won, or when searchMoves leaves it out.
+game.aiMove = (s, { timeMs, ...opts }) => {
+  const start = now(), win = winningMove(s);
+  return win || mcts(searchGame, s, { ...opts, timeMs: timeMs - (now() - start) });
 };
-game.aiMove = (s, opts) => mcts(searchGame, s, opts);
 
 export default game;
 
-export const internals = { BLACK, WHITE, searchGame };
+export const internals = { BLACK, WHITE, searchGame, usefulMoves, searchMoves };

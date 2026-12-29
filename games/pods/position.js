@@ -1,17 +1,17 @@
 // Pods: the rules on plain arrays, for the game and its AI. Pure: no DOM.
 //
-// cells[id] is 0 (empty), 1 (Orca) or 2 (Humpback); neighbours is the
+// cells[id] is 0 (empty), 1 (Black) or 2 (White); neighbours is the
 // board's adjacency lists.
 
-// The pods of player p, and of the opponent, next to a space.
+// How many stones of player p are next to a space.
 function count(neighbours, cells, id, p) {
   let own = 0;
   for (const j of neighbours[id]) if (cells[j] === p) own++;
   return own;
 }
 
-// Player p may place on an empty space with more of p's pods next to it than
-// of the opponent's.
+// Player p may place on an empty space with more of p's stones next to it
+// than of the opponent's.
 export function canPlace(neighbours, cells, id, p) {
   if (cells[id]) return false;
   let lead = 0;
@@ -25,8 +25,8 @@ export function placements(neighbours, cells, p) {
   return out;
 }
 
-// Whether a pod of p, already lifted off `cells`, may dive from a to its
-// empty neighbor b: some pod is next to both, and at b the opponent's pods
+// Whether a stone of p, already lifted off `cells`, may dive from a to its
+// empty neighbor b: some stone is next to both, and at b the opponent's stones
 // don't outnumber p's, the diver included.
 function canDive(neighbours, cells, a, b, p) {
   let lead = 1, shared = false;
@@ -38,7 +38,7 @@ function canDive(neighbours, cells, a, b, p) {
   return shared && lead >= 0;
 }
 
-// The spaces the pod on `from` can migrate to, as a Map from each to the
+// The spaces the stone on `from` can migrate to, as a Map from each to the
 // space before it on a shortest path. `cells` is unchanged on return.
 export function migrations(neighbours, cells, from) {
   const p = cells[from], before = new Map([[from, -1]]), queue = [from];
@@ -65,8 +65,8 @@ export function migrationPath(neighbours, cells, from, to) {
   return path;
 }
 
-// The spaces p's pods stand on or could ever enter if the opponent's pods
-// stayed where they are, as a Uint8Array of flags. It grows p's pods over
+// The spaces p's stones stand on or could ever enter if the opponent's stones
+// stayed where they are, as a Uint8Array of flags. It grows p's stones over
 // every space they can enter, keeping those already there, which can only
 // overstate p's reach: a space left out is out of p's reach for certain.
 export function reach(neighbours, cells, p) {
@@ -78,8 +78,8 @@ export function reach(neighbours, cells, p) {
     const enemies = count(neighbours, own, id, q);
     if (n > enemies) return true;
     if (n < enemies) return false;
-    // Level: only by a dive from a neighboring pod (counted in n), around a
-    // pod next to both.
+    // Level: only by a dive from a neighboring stone (counted in n), around a
+    // stone next to both.
     return neighbours[id].some((a) => own[a] === p && neighbours[a].some((j) => own[j] && neighbours[id].includes(j)));
   };
   for (let id = 0; id < own.length; id++) if (!own[id]) queue.push(id);
@@ -87,7 +87,7 @@ export function reach(neighbours, cells, p) {
     const id = queue.pop();
     if (own[id] || !enters(id)) continue;
     own[id] = p;
-    // A new pod can also be the one a dive two spaces away goes around, but
+    // A new stone can also be the one a dive two spaces away goes around, but
     // that dive's ends are both its neighbors.
     for (const j of neighbours[id]) if (!own[j]) queue.push(j);
   }
@@ -96,8 +96,8 @@ export function reach(neighbours, cells, p) {
   return out;
 }
 
-// Each player's territory: their pods and the spaces the opponent can never
-// enter. -> { 1: flags, 2: flags, counts: [Orca's, Humpback's] }
+// Each player's territory: their stones and the spaces the opponent can never
+// enter. -> { 1: flags, 2: flags, counts: [Black's, White's] }
 export function territories(neighbours, cells) {
   const out = { counts: [0, 0] };
   for (const p of [1, 2]) {

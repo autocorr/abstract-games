@@ -664,7 +664,8 @@ the AI's choice itself at some positions with `aiMove(state, { timeMs,
 iterations, rng })` (null to search), within the same time or iteration
 budget. A two-player game with an evaluation that says more than random
 playouts may give `winChance(state, rng)`, which the search averages in
-their place, and a lower `exploration` to suit (no game does at present). Causeway answers every
+their place, and a lower `exploration` to suit (Pods, whose
+playouts count by their margin as well as their winner). Causeway answers every
 `aiMove` with a search of its own (`games/causeway/ai.js`): it plays nothing
 out, starts each move from its evaluation (`evaluate.js`: a logistic fit to
 self-play, and on 60 cells a small network, `networks.js`, run by

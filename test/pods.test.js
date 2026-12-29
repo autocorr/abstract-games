@@ -7,7 +7,7 @@ import { newGame } from "../common/engine.js";
 import { seededRng } from "../common/rng.js";
 import { mcts } from "../common/ai/mcts.js";
 
-const { BLACK, WHITE } = internals;
+const { BLACK, WHITE, usefulMoves, searchMoves } = internals;
 
 // A position from rows of B, W and anything else for empty.
 function parse(side, rows) {
@@ -21,6 +21,15 @@ function position(size, black, white, p) {
   for (const c of black) s.cells[s.board.at(...c)] = BLACK;
   for (const c of white) s.cells[s.board.at(...c)] = WHITE;
   s.stones = black.length + white.length;
+  s.turn = p;
+  return s;
+}
+// The same from a string of the cells, one digit each.
+function digits(size, cells, p) {
+  const s = newGame(game, { size });
+  assert.equal(cells.length, s.board.size);
+  s.cells = Uint8Array.from(cells, Number);
+  s.stones = s.cells.filter(Boolean).length;
   s.turn = p;
   return s;
 }
@@ -190,4 +199,65 @@ test("the AI beats random play", () => {
     game.applyMove(s, s.turn === WHITE ? mcts(game, s, { iterations: 200, timeMs: 1e6, rng }) : moves[Math.floor(rng() * moves.length)]);
   }
   assert.equal(game.outcome(s).winner, WHITE);
+});
+
+test("a move can hand the opponent the win", () => {
+  const s = digits(5, "0021200000000222100200000102221110002201220210111110011022002", BLACK);
+  assert.ok(game.legalMoves(s).some((m) => m.join() === "3,9"));
+  game.applyMove(s, [3, 9]);
+  assert.equal(game.outcome(s).winner, WHITE);
+});
+
+test("the AI takes a win at once, even with almost no search", () => {
+  const s = digits(8, "2001200210220000120100122020021201110100002200000100000210210000000002001000100000002021010000000002020100000022001110100000000200100000000001000002000100000220000000000", WHITE);
+  const move = game.aiMove(s, { timeMs: 0, iterations: 1, rng: seededRng(1) });
+  game.applyMove(s, move);
+  assert.equal(game.outcome(s)?.winner, WHITE);
+});
+
+test("the AI's shorter move lists", () => {
+  const rng = seededRng(11), s = newGame(game, { size: 5 });
+  while (!game.outcome(s)) {
+    const all = game.legalMoves(s), useful = usefulMoves(s), few = searchMoves(s);
+    const keys = new Set(all.map(String));
+    assert.ok(few.length > 0);
+    for (const m of [...useful, ...few]) assert.ok(keys.has(String(m)));
+    // Every placement, and one migration to each space worth migrating to.
+    const ends = (moves) => [...new Set(moves.map((m) => m.at(-1)))].sort((a, b) => a - b);
+    assert.deepEqual(ends(few), ends(useful));
+    assert.equal(few.length, ends(few).length);
+    assert.equal(few.filter((m) => m.length === 1).length, all.filter((m) => m.length === 1).length);
+    game.applyMove(s, all[Math.floor(rng() * all.length)]);
+  }
+});
+
+test("a placement clears the positions seen, and clones keep their own", () => {
+  const s = position(5, [[0, 0], [1, 0]], [[-3, 0], [-3, 1]], BLACK), at = (q, r) => s.board.at(q, r);
+  game.applyMove(s, [at(0, 0), at(1, -1)]);
+  const copy = game.clone(s);
+  game.applyMove(copy, [at(-3, 0), at(-2, 0)]);
+  assert.equal(s.seen.length, 1);
+  assert.equal(copy.seen.length, 2);
+  game.applyMove(copy, [at(2, 0)]);
+  assert.equal(copy.seen.length, 1);   // the new position alone
+});
+
+test("what the page shows: a migration's path, territory and score", () => {
+  const s = position(5, [[0, 0]], [[1, 0]], BLACK), at = (q, r) => s.board.at(q, r);
+  const move = [at(0, 0), at(2, 0)];
+  game.applyMove(s, move);
+  const before = s.cells.slice();
+  const [path, ring] = game.markers(s, move);
+  assert.equal(path.kind, "path");
+  assert.equal(path.ids[0], move[0]);
+  assert.equal(path.ids.at(-1), move[1]);
+  assert.deepEqual(ring, { id: move[1], kind: "ring" });
+  assert.deepEqual(s.cells, before);
+
+  const { board, marks, cells } = parse(5, SHEET.basic);
+  const t = { ...newGame(game, { size: 5 }), board, cells, stones: 27 };
+  const dots = marks.flatMap((m, id) => (m === "b" || m === "w" ? [id] : []));
+  assert.deepEqual(game.aidMarkers(t, null).map((m) => m.id), dots);
+  assert.equal(game.scoreSummary(t, BLACK).main, 20);
+  assert.equal(game.scoreSummary(t, WHITE).sub, "of 31");
 });
