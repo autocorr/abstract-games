@@ -39,7 +39,7 @@ function closingMove(cells, ship) {
   }
   for (let d = 0; d < 4; d++) {
     const from = firstPiece(cells, LINES[gap][d]);
-    if (from >= 0 && cells[from] === BLACK) return from | gap << 8;
+    if (from >= 0 && cells[from] === BLACK) return from | gap << 8 | captures(cells, gap, BLACK);
   }
   return 0;
 }
@@ -57,6 +57,15 @@ function escapingMove(cells, ship) {
 function firstPiece(cells, line) {
   for (let i = 0; i < line.length; i++) if (cells[line[i]]) return line[i];
   return -1;
+}
+
+// CAPTURES if a piece v landing on `to` captures, else 0.
+function captures(cells, to, v) {
+  for (let d = 0; d < 4; d++) {
+    const line = LINES[to][d];
+    if (line.length > 1 && cells[line[0]] === 3 - v && cells[line[1]] === v) return CAPTURES;
+  }
+  return 0;
 }
 
 // The squares beside each, straight or diagonally.
@@ -148,19 +157,11 @@ export function searchBoard(s) {
       for (let d = 0; d < 4; d++) {
         const line = LINES[from][d];
         for (let i = 0; i < line.length && !cells[line[i]]; i++) {
-          out[at++] = from | line[i] << 8 | (v & SHIP ? SHIP_MOVE : captures(line[i], v));
+          out[at++] = from | line[i] << 8 | (v & SHIP ? SHIP_MOVE : captures(cells, line[i], v));
         }
       }
     }
     return at;
-  }
-  // CAPTURES if a piece v landing on `to` captures, else 0.
-  function captures(to, v) {
-    for (let d = 0; d < 4; d++) {
-      const line = LINES[to][d];
-      if (line.length > 1 && cells[line[0]] === 3 - v && cells[line[1]] === v) return CAPTURES;
-    }
-    return 0;
   }
 
   // Whether the position has come up before: in the search, where a circle can

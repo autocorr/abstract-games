@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import game from "../games/sea-battle-tafl/game.js";
 import { chooseMove, searchBoard } from "../games/sea-battle-tafl/ai.js";
 import { BLACK, WHITE, SHIP, QUIET_LIMIT, enclosed, surrounded } from "../games/sea-battle-tafl/rules.js";
-import { MATE, LIMIT, CAPTURES, fromOf, toOf } from "../common/ai/board-search.js";
+import { boardSearch, MATE, LIMIT, CAPTURES, fromOf, toOf } from "../common/ai/board-search.js";
 import { newGame } from "../common/engine.js";
 import { describeMove } from "../common/log.js";
 import { seededRng, shuffle } from "../common/rng.js";
@@ -183,7 +183,7 @@ test("the AI sees the ship reach the edge and the fourth attacker close in", () 
     assert.equal(found !== 0, winning.length > 0);
     if (!found) return;
     wins[s.turn]++;
-    assert.ok(winning.includes(String(pair(found))));
+    assert.ok(winning.includes(String(pair(found))) && movesOf(searchBoard(s)).includes(found));
     assert.deepEqual(game.aiMove(s, { timeMs: 0, iterations: 1, rng }), pair(found));
   };
   let n = 0;
@@ -193,6 +193,8 @@ test("the AI sees the ship reach the edge and the fourth attacker close in", () 
     check({ ...s, turn: 3 - s.turn, moves: null });
   }
   for (let i = 0; i < 40; i++) check(beset(rng));
+  // The fourth attacker captures as it closes in.
+  check(position({ black: ["d5", "f5", "e6", "a4", "g4"], white: ["f4"] }));
   assert.ok(wins[BLACK] > 5 && wins[WHITE] > 20, JSON.stringify(wins));
 });
 
@@ -231,6 +233,62 @@ test("the AI's search finds what trying every move does", () => {
   for (const s of randomPositions(rng, 4)) if (n++ % 25 === 0) check(s, 1 + n % 2);
   for (let i = 0; i < 24; i++) check(ringed(rng, i % 2 ? BLACK : WHITE), 1 + i % 3);
   assert.ok(decided > 5, String(decided));
+});
+
+// A few pieces anywhere, where wins and losses are near.
+function sparse(rng, turn) {
+  const s = newGame(game, {}), free = shuffle(s.board.cells.filter((c) => !c.tags.edges.length).map((c) => c.id), rng);
+  s.cells.fill(0);
+  s.cells[free.pop()] = WHITE | SHIP;
+  for (let i = 4 + Math.floor(rng() * 5); i > 0; i--) s.cells[free.pop()] = BLACK;
+  for (let i = Math.floor(rng() * 3); i > 0; i--) s.cells[free.pop()] = WHITE;
+  Object.assign(s, { turn, moves: null, seen: [] });
+  return enclosed(s.cells) || surrounded(s.cells, s.cells.indexOf(WHITE | SHIP)) || !game.legalMoves(s).length ? sparse(rng, turn) : s;
+}
+
+test("with its shortcuts too, the AI claims no win or loss that is not there", () => {
+  const rng = seededRng(4), claims = { won: 0, lost: 0 };
+  for (let i = 0; i < 4000; i++) {
+    const s = sparse(rng, i % 4 ? BLACK : WHITE), stats = {};
+    chooseMove(s, { timeMs: Infinity, maxDepth: 4, rng, stats });
+    const plies = MATE - Math.abs(stats.score);
+    if (plies < 3 || plies > 5) continue;
+    // Within that many plies, the last of which is told without playing it.
+    if (stats.score > 0) {
+      claims.won++;
+      assert.ok(plainScore(searchBoard(s), plies - 1, stats.score - 1, stats.score) >= stats.score);
+    } else {
+      claims.lost++;
+      assert.ok(plainScore(searchBoard(s), plies - 1, stats.score, stats.score + 1) <= stats.score);
+    }
+  }
+  assert.ok(claims.won > 5 && claims.lost > 50, JSON.stringify(claims));
+});
+
+test("the AI's search leaves the board as it was", () => {
+  const rng = seededRng(5);
+  for (let i = 0; i < 6; i++) {
+    const s = newGame(game, {});
+    for (let k = 0; k < 6; k++) { const quiet = game.legalMoves(s).filter((m) => !game.outcome(played(s, m))); game.applyMove(s, pick(quiet, rng)); }
+    const b = searchBoard(s), state = () => [b.side(), b.key1(), b.key2(), ...b.cells].join(), before = state();
+    boardSearch(b, { timeMs: Infinity, maxDepth: 4, lateMoves: 12, rng });
+    assert.equal(state(), before);
+  }
+});
+
+test("a capture or a pass starts the AI's count and its memory of positions again", () => {
+  const s = position({ black: ["d1", "b5", "e8", "e2"], white: ["c5", "i9"], ship: "g5" });
+  s.quiet = QUIET_LIMIT - 1;
+  const b = searchBoard(s), take = movesOf(b).find((m) => m & CAPTURES), other = movesOf(b).find((m) => !(m & CAPTURES));
+  b.play(take);
+  assert.equal(b.verdict(1), null);
+  b.unplay(take);
+  b.play(other);
+  assert.equal(b.verdict(1), 0);
+  b.unplay(other);
+  b.pass();
+  b.play(movesOf(b).find((m) => !(m & CAPTURES)));
+  assert.equal(b.verdict(2), null);
 });
 
 test("the AI encloses White when it can", () => {
