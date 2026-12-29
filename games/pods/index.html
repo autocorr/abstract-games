@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pods</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Pods</i> is one of Dale Walton's <i>Natal Seas</i> games, in which families of whales compete for space to raise their young.
+    You enclose territory by placing stones, and slip single stones around the enemy's to break into theirs.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagonal spaces.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    Black and then White each place one stone on any empty space <i>except the center</i>.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>place</i> a stone or <i>migrate</i> one.
+    Stones are never captured.
+  </p>
+  <p>
+    <b>Place:</b> Add a stone of your color to an empty space.
+    <b>More of your stones than your opponent's must be next to that space.</b>
+  </p>
+  <p>
+    <b>Migrate:</b> Move one of your stones by one or more <i>dives</i>.
+  </p>
+  <p>
+    <b>Dive:</b> Move the stone to a neighboring empty space.
+    Some other stone, of either color, must be next to it both before and after the dive.
+    Around the space it reaches, your opponent's stones must not outnumber yours, counting the diving stone as one of yours.
+    An equal number is allowed.
+    Every dive of a migration must follow these rules.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your territory is your stones together with the empty spaces that your opponent can never enter while your stones stay where they are.
+    <b>You win if your territory covers more than half the board.</b>
+  </p>
+  <p>
+    If a position occurs for the third time with the same player to move, the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
