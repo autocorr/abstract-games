@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polypods</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Polypods</i> is a game by Dale Walton (revised 2026), named for the creatures its pieces form on the snub square grid.
+    You grow creatures with as many <i>cores</i> as their <i>feet</i> can support, while your cores eat your opponent's feet.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points of the grid.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the green pieces (“Green”) and the second player takes the white pieces (“White”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either <i>place</i> a piece on an empty point or <i>pass</i>.
+    The game ends when both players pass one after the other.
+  </p>
+  <p>
+    <b>Polypods:</b> Points joined by a line are neighbors.
+    Pieces of one color connected through neighboring points form a <i>polypod</i>, and a piece on its own is one too.
+  </p>
+  <p>
+    <b>Feet &amp; cores:</b> A piece is a <i>foot</i> if it has (<b>1</b>) at most one neighbor of its color, or (<b>2</b>) exactly two, and the three pieces fill the corners of a triangle.
+    Any other piece is a <i>core</i>.
+    Cores are drawn larger, with rings.
+    Pieces change between foot and core at once as their neighbors come and go.
+  </p>
+  <p>
+    <b>Life:</b> A polypod lives while it has at least as many feet as cores.
+  </p>
+  <p>
+    <b>Place:</b> Add a piece of your color to an empty point.
+    <b>You may not place a piece next to an enemy core, nor leave your own polypod with more cores than feet.</b>
+    Then resolve these steps in order:
+    (<b>1</b>) Replace every enemy foot next to one of your cores with <i>remains</i>, shown as a small square.
+    (<b>2</b>) Update the enemy polypods that lost feet, as some of their cores may now be feet.
+    (<b>3</b>) Remove each of those polypods that has more cores than feet.
+    Its points become empty.
+  </p>
+  <p>
+    <b>Remains:</b> No piece may be placed on remains for the rest of the game.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if you have more cores on the board than your opponent when the game ends.
+    If the cores are tied, you win if you have more empty points that neighbor your pieces and none of your opponent's.
+    Remains do not count as empty.
+    If these are tied too then the game is a draw.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

@@ -822,6 +822,16 @@ export const games = [
     module: "games/pods/game.js",
   },
   {
+    id: "polypods",
+    other: true,
+    title: "Polypods",
+    by: "Dale Walton",
+    board: "Points of a snub square grid",
+    blurb: "Connect pieces into polypods, whose outermost pieces are feet and whose others are cores. Your cores eat neighboring enemy feet, and a polypod with more cores than feet dies. You win when you have the most cores at the end.",
+    path: "games/polypods/",
+    module: "games/polypods/game.js",
+  },
+  {
     id: "tumbleweed",
     other: true,
     title: "Tumbleweed",
