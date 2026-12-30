@@ -682,7 +682,9 @@ have different aims; its board also has a `pass`, for the search to skip
 positions good enough without a move, and `rules.js` holds the rules that the
 game and that board share. Slither's `aiMove` (`games/slither/ai.js`) searches
 whole turns, a stone's move and a placement, though each is a ply of its own,
-and scores them by both sides' shortest paths. A game whose moves can be read off a playout's final position (a
+and scores them by both sides' shortest paths. Hordes' Realm
+(`games/hordes-realm/ai.js`) does the same, with a ply for each column that
+moves, and scores them by the counts of pieces. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
