@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slither</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Corey Clark designed <i>Slither</i> in 2010.
+    As in <i>Hex</i>, you race to connect your edges of the board, but here your stones can also move.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on the points of a square grid, as in <i>Go</i>.
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
+    Black's edges are the top and bottom, and White's are the left and right.
+    The corner points belong to both edges they touch.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, you may <i>move</i> one of your stones, and then you must <i>place</i> a stone.
+  </p>
+  <p>
+    <b>Move:</b> Move one of your stones to an orthogonally or diagonally adjacent empty point.
+    This is optional, and always comes before the placement.
+  </p>
+  <p>
+    <b>Place:</b> Place a stone of your color on any empty point.
+  </p>
+  <p>
+    <b>Diagonals:</b> <b>When your turn ends, any two of your stones that are diagonally adjacent must share an orthogonally adjacent stone of your color.</b>
+    You may break this rule with your move, provided your placement mends it.
+  </p>
+  <p>
+    If you have no legal turn you must pass.
+    You may not pass otherwise.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if an orthogonal chain of your stones connects your two edges at the end of your turn.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    On White's first turn, White may swap instead of placing a stone.
+    Black's stone is reflected across the diagonal and becomes a white stone, and Black moves next.
+  </p>
+  <h3>Advanced Slither</h3>
+  <p>
+    In this 2018 revision by the designer, you may only move a stone that begins your turn in a group containing both colors.
+    A group here is a set of stones of either color linked by orthogonal adjacency.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

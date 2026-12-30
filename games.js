@@ -903,6 +903,16 @@ export const games = [
     module: "games/ayu/game.js",
   },
   {
+    id: "slither",
+    other: true,
+    title: "Slither",
+    by: "Corey Clark",
+    board: "Square grid of points",
+    blurb: "Connect your edges with an orthogonal chain of stones. Each turn you may move a stone one step, and then you place one. Your stones may not end a turn diagonally adjacent unless another of your stones links them.",
+    path: "games/slither/",
+    module: "games/slither/game.js",
+  },
+  {
     id: "ordo-classic",
     other: true,
     title: "Ordo Classic",

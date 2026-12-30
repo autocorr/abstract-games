@@ -680,7 +680,9 @@ opener, and opens with one of the even first moves in `openings.js`. Sea
 Battle Tafl does the same, with a network for each side to move, as the sides
 have different aims; its board also has a `pass`, for the search to skip
 positions good enough without a move, and `rules.js` holds the rules that the
-game and that board share. A game whose moves can be read off a playout's final position (a
+game and that board share. Slither's `aiMove` (`games/slither/ai.js`) searches
+whole turns, a stone's move and a placement, though each is a ply of its own,
+and scores them by both sides' shortest paths. A game whose moves can be read off a playout's final position (a
 placement game: who owns each cell) can give `amaf`, and the search then
 uses RAVE: every node also keeps "all moves as first" statistics from the
 playouts through it, blended into selection with MoHex's weights, and a
