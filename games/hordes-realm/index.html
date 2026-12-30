@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hordes' Realm</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Dale Walton designed <i>Hordes' Realm</i> in 2024.
+    Your pieces advance in columns, trading one for one with the enemies in their way, or multiply toward a corner of the board that you must choose a turn ahead.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Play on a hexagon of hexagonal cells, 4 to 8 cells per side.
+    Decide who will move first.
+    The first player takes the black pieces (“Black”) and the second player takes the white pieces (“White”).
+    Place a white piece in the center.
+  </p>
+  <p>
+    Black places two black pieces on any cells along the edge of the board.
+    White, and then Black, puts a marker at one of the six corners.
+    The two markers may never be at the same corner.
+    The frame around each marked corner takes its owner's color.
+    White then takes the first turn.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, either reinforce or advance.
+  </p>
+  <p>
+    <b>Reinforce:</b> Your marker's corner gives a direction from the center.
+    Add a piece to every empty cell that is one step in that direction from one of your pieces, <b>provided it is not next to an enemy piece</b>.
+    Then move your marker to another free corner, which sets the direction of your next reinforcement.
+    You cannot reinforce, or move your marker, if no piece can be added.
+  </p>
+  <p>
+    <b>Advance:</b> Choose a direction and a distance.
+    A <i>column</i> is that many of your pieces in an unbroken line in that direction, with no piece of yours just ahead of it.
+    Move the column forward by its own length, so that a column of three moves three cells.
+  </p>
+  <p>
+    <b>Captures:</b> For each enemy piece that a column meets, remove both that enemy and one piece of the column.
+    The rest of the column fills the cells ahead of where it stood, one after another, including those of the captured enemies.
+    A column cannot move if it would run into another of your pieces or off the board before all its pieces are placed or removed.
+  </p>
+  <p>
+    <b>Adjacent columns:</b> In the same turn you may also move other columns of the same length in the same direction.
+    Each must lie in the next line to a column that moves and touch it before the move, and only one column may move in each line.
+    You may instead agree that every column that can join an advance must do so.
+  </p>
+  <p>
+    <b>No repeats:</b> You may not end your turn with a position that has occurred before, with the same pieces, markers, and player to move.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if your opponent has no pieces left.
+    If the last pieces of both players are removed together, the player who moved wins.
+  </p>
+  <p>
+    The game also ends if neither player's number of pieces changes for three turns of each player in a row.
+    The player with more pieces then wins, and White wins if they are tied.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

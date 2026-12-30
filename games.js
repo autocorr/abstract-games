@@ -913,6 +913,16 @@ export const games = [
     module: "games/slither/game.js",
   },
   {
+    id: "hordes-realm",
+    other: true,
+    title: "Hordes' Realm",
+    by: "Dale Walton",
+    board: "Hexagon of hexagons",
+    blurb: "Eliminate the enemy pieces. Advance adjacent columns by their own length, trading one for one with enemies in the way, or reinforce by adding a piece beside each of yours, in a direction you set a turn ahead.",
+    path: "games/hordes-realm/",
+    module: "games/hordes-realm/game.js",
+  },
+  {
     id: "ordo-classic",
     other: true,
     title: "Ordo Classic",
