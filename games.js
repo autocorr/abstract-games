@@ -39,7 +39,7 @@ export const games = [
     id: "pike",
     title: "Pike",
     board: "Cairo pentagonal tiling",
-    blurb: "Move a shared pawn like a Rook along the board's ribbons, or one step across a short edge, leaving a stone of your color where it was. When the pawn is trapped, you win if most of the stones around it are yours.",
+    blurb: "A variation on Alek Erickson's Trike on a pentagonal tiling. Move a shared pawn along rows and columns of pentagons, leaving a stone of your color where it was. When the pawn is trapped, you win if most of the stones around it are yours.",
     path: "games/pike/",
     module: "games/pike/game.js",
   },
