@@ -39,7 +39,7 @@ export const games = [
     id: "ribbon",
     title: "Ribbon",
     board: "Cairo pentagonal tiling",
-    blurb: "Move a shared pawn like a Rook along the board's ribbons, leaving a stone of your color where it was. When the pawn is trapped, you win if most of the stones around it are yours.",
+    blurb: "Move a shared pawn like a Rook along the board's ribbons, or one step across a short edge, leaving a stone of your color where it was. When the pawn is trapped, you win if most of the stones around it are yours.",
     path: "games/ribbon/",
     module: "games/ribbon/game.js",
   },

@@ -49,11 +49,15 @@ test("the colored scheme: rows light or dark, columns orange or blue", () => {
 test("the pawn moves like a rook, stopping before stones, and leaves a stone", () => {
   const s = start();
   assert.equal(game.legalMoves(s).length, 48);
-  const at = s.board.rays.findIndex((rays) => rays.length === 4 && rays[0].length >= 3);
+  const at = s.board.rays.findIndex((rays) => rays.length === 5 && rays[0].length >= 3);
   game.applyMove(s, [at]);
   assert.equal(game.toMove(s), 1, "Black places the pawn and moves first");
   assert.equal(s.cells[at], 0, "no stone under the pawn");
   assert.deepEqual(dests(s), s.board.rays[at].flat().sort((a, b) => a - b));
+  // The fifth path is one step, to the neighbor on neither ribbon.
+  const [step] = s.board.rays[at][4];
+  assert.equal(s.board.rays[at][4].length, 1);
+  assert.ok(s.board.neighbours[at].includes(step) && !s.board.links[at].includes(step));
   const ray = s.board.rays[at][0];
   const blocked = game.clone(s);
   blocked.cells[ray[1]] = 2;
@@ -94,20 +98,18 @@ test("swap before the first move: White moves first or lets Black", () => {
   assert.ok(game.legalMoves(s).every(Array.isArray));
 });
 
-test("a trapped pawn: the majority around it wins, and a tie goes to the last mover", () => {
+test("a trapped pawn: every neighbor is filled, and the majority wins", () => {
   const rng = seededRng(5);
-  const seen = { majority: 0, tie: 0 };
   for (let g = 0; g < 400; g++) {
     const s = start(g % 2 ? 48 : 160, g % 4 < 2 ? "after" : "before");
-    let last = 0;
-    while (!game.outcome(s)) { last = s.turn; game.applyMove(s, randomMove(s, rng)); }
+    while (!game.outcome(s)) game.applyMove(s, randomMove(s, rng));
     assert.ok(trapped(s.board, s.cells, s.pawn));
     assert.equal(game.legalMoves(s).length, 0);
-    const [, b, w] = counts(s.board, s.cells, s.pawn);
-    seen[b === w ? "tie" : "majority"]++;
-    assert.equal(game.outcome(s).winner, b === w ? last : b > w ? 1 : 2);
+    const [empty, b, w] = counts(s.board, s.cells, s.pawn);
+    assert.equal(empty, 0);
+    assert.equal((b + w) % 2, 1);
+    assert.equal(game.outcome(s).winner, b > w ? 1 : 2);
   }
-  assert.ok(seen.tie > 10 && seen.majority > 10);
 });
 
 test("playouts end in a trapped pawn with a winner", () => {
@@ -138,7 +140,7 @@ test("the solver agrees with plain minimax, and its move wins", () => {
   let checked = 0, lost = 0;
   while (checked < 150) {
     const s = start();
-    for (let k = 0; k < 18 && !game.outcome(s); k++) {
+    for (let k = 0; k < 23 && !game.outcome(s); k++) {
       const moves = game.legalMoves(s).filter(Array.isArray);
       game.applyMove(s, moves[Math.floor(rng() * moves.length)]);
     }

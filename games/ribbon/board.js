@@ -11,8 +11,9 @@
 // Adds to the board:
 //   links[id]  the cells across the four long edges, [E, S, W, N], -1 off
 //              the board
-//   rays[id]   the cells outward along the ribbons, one list per direction
-//              with any, nearest first
+//   rays[id]   the pawn's paths: the cells outward along the ribbons, one
+//              list per direction with any, nearest first, and then the
+//              cell across the short edge, if any, as a list of its own
 // and to each cell's tags: row and col, the ribbons it is on, numbered from
 // the top and the left.
 
@@ -59,7 +60,7 @@ export function ribbonBoard(size) {
     const ray = [];
     for (let to = board.links[id][d]; to >= 0; to = board.links[to][d]) ray.push(to);
     return ray;
-  }).filter((ray) => ray.length));
+  }).concat([board.neighbours[id].filter((to) => !board.links[id].includes(to))]).filter((ray) => ray.length));
   // Grid coordinates, spread from cell 0.
   const at = [];
   at[0] = [0, 0];

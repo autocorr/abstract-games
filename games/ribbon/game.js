@@ -5,14 +5,13 @@
 // vertical ribbons (board.js). The neutral pawn stands on an empty cell.
 //
 // A turn: move the pawn like a rook along either ribbon through its cell,
-// over any number of empty cells, and leave a stone of your color on the
-// cell it came from. A move is [cell], where the pawn goes.
+// over any number of empty cells, or one step across the cell's short edge,
+// which no ribbon crosses. Leave a stone of your color on the cell it came
+// from. A move is [cell], where the pawn goes.
 //
-// End: the pawn cannot move, that is, the up to four cells beside it along
-// its ribbons are filled. Whoever has more stones among all its neighbors
-// (up to five: the one across the short edge counts too) wins. That fifth
-// neighbor may be empty, so the count can tie; then the player who made the
-// last move wins, as the other cannot move.
+// End: the pawn cannot move, that is, all its neighbors are filled. Whoever
+// has more stones among them wins. Every cell has three or five neighbors,
+// so there are no ties.
 //
 // Opening: Black places the pawn on any cell. Then, by the Swap option:
 //   "after"   Black also makes the first move, and White may swap
@@ -68,7 +67,7 @@ function destinations(board, cells, at, out) {
 }
 
 function trapped(board, cells, at) {
-  for (const to of board.links[at]) if (to >= 0 && !cells[to]) return false;
+  for (const to of board.neighbours[at]) if (!cells[to]) return false;
   return true;
 }
 
@@ -79,10 +78,10 @@ function counts(board, cells, at) {
   return t;
 }
 
-// Who wins with the pawn trapped at `at` by `last`'s move.
-function decide(board, cells, at, last) {
+// Who wins with the pawn trapped at `at`.
+function decide(board, cells, at) {
   const t = counts(board, cells, at);
-  return t[BLACK] === t[WHITE] ? last : t[BLACK] > t[WHITE] ? BLACK : WHITE;
+  return t[BLACK] > t[WHITE] ? BLACK : WHITE;
 }
 
 // Random play to the end, with one step of sense: take a move that traps
@@ -102,7 +101,7 @@ function playout(s, rng) {
       const id = dest[i];
       if (!trapped(board, cells, id)) {
         dest[safe++] = id;   // safe <= i, so nothing unread is lost
-      } else if (decide(board, cells, id, turn) === turn) {
+      } else if (decide(board, cells, id) === turn) {
         s.pawn = id;
         return s.winner = turn;
       }
@@ -194,7 +193,7 @@ const base = {
     s.cells[from] = player;
     s.stones++;
     s.turn = other(player);
-    if (trapped(s.board, s.cells, s.pawn)) s.winner = decide(s.board, s.cells, s.pawn, player);
+    if (trapped(s.board, s.cells, s.pawn)) s.winner = decide(s.board, s.cells, s.pawn);
     return { from };
   },
   swapColours: swapStones,
@@ -239,15 +238,13 @@ const base = {
   },
   outcomeLines(s) {
     const t = counts(s.board, s.cells, s.pawn);
-    const lines = [`${name(BLACK)} ${t[BLACK]}, ${name(WHITE)} ${t[WHITE]} around the pawn.`];
-    if (t[BLACK] === t[WHITE]) lines.push(`${name(other(s.winner))} cannot move and loses the tie.`);
-    return lines;
+    return [`${name(BLACK)} ${t[BLACK]}, ${name(WHITE)} ${t[WHITE]} around the pawn.`];
   },
   turnHint(s) {
     if (s.winner) return "";
     if (s.pawn < 0) return `${name(s.turn)}: place the pawn on any cell.`;
     if (choosing(s)) return `${name(s.turn)}: move the pawn, or let ${name(BLACK)} move first.`;
-    return `${name(s.turn)}: move the pawn along a ribbon, leaving a stone behind.`;
+    return `${name(s.turn)}: move the pawn along a ribbon or across the short edge, leaving a stone behind.`;
   },
 };
 

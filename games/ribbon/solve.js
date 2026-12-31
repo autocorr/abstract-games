@@ -26,7 +26,7 @@ function hashesFor(n) {
 // best play: { wins, move } (move: a winning cell, or -1), or null if not
 // settled within the time and node budgets.
 export function solve(s, { timeMs = Infinity, maxNodes = Infinity } = {}) {
-  const { board } = s, { links, neighbours } = board;
+  const { board } = s, { neighbours } = board;
   const cells = s.cells.slice(), h = hashesFor(board.size);
   const deadline = now() + timeMs;
   table ??= { check: new Int32Array(SLOTS), result: new Int32Array(SLOTS) };
@@ -35,7 +35,7 @@ export function solve(s, { timeMs = Infinity, maxNodes = Infinity } = {}) {
   let nodes = 0, stopped = false;
 
   const isTrapped = (at) => {
-    for (const to of links[at]) if (to >= 0 && !cells[to]) return false;
+    for (const to of neighbours[at]) if (!cells[to]) return false;
     return true;
   };
   const freedom = (at) => {
@@ -56,8 +56,8 @@ export function solve(s, { timeMs = Infinity, maxNodes = Infinity } = {}) {
         if (cells[id]) break;
         if (!isTrapped(id)) { next.push(id); continue; }
         let lead = 0;
-        for (const n of neighbours[id]) if (cells[n]) lead += cells[n] === player ? 1 : -1;
-        if (lead >= 0) win = id;   // the mover wins a tie
+        for (const n of neighbours[id]) lead += cells[n] === player ? 1 : -1;
+        if (lead > 0) win = id;
       }
     }
     if (win < 0 && next.length) {

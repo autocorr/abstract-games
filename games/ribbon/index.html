@@ -25,26 +25,32 @@
     The board begins empty.
     Decide who will move first.
     The first player takes the black stones (“Black”) and the second player takes the white stones (“White”).
-    Black places the pawn on any cell.
+    Black places the pawn on any cell and makes the first move.
   </p>
   <h3>The Play</h3>
   <p>
-    Alternate taking turns, with Black going first.
-    On your turn, move the pawn any number of cells along either of its ribbons, like a Rook in <i>Chess</i>.
-    Then leave a stone of your color on the cell the pawn came from.
-    The pawn <b>cannot pass over or land on a stone</b> of either color, and it cannot cross the short edge of a cell.
+    Alternate taking turns.
+    On your turn, move the pawn and leave a stone of your color on the cell it came from.
+    The pawn <b>cannot pass over or land on a stone</b> of either color.
     Passing is not allowed.
     The game ends when the pawn is trapped and cannot move.
   </p>
+  <p>
+    <b>Along a ribbon:</b> Move the pawn any number of cells along either of its ribbons, like a Rook in <i>Chess</i>.
+  </p>
+  <p>
+    <b>Across the short edge:</b> Move the pawn one step to the cell across the short edge of its cell, which is on neither ribbon.
+  </p>
   <h3>Winning</h3>
   <p>
-    Count the stones on the cells that share an edge with the pawn's cell, including the one across its short edge.
-    You win if you have more of them than your opponent.
-    If the count is tied, the player who made the last move wins.
+    You win if most of the stones around the trapped pawn are yours.
+    Count the stones on every cell that shares an edge with the pawn's cell.
+    The game cannot end in a draw.
   </p>
   <h3>Swap Rule</h3>
   <p>
-    After Black's first move, White may swap instead of moving: Black's stone becomes White's, and Black moves next.
+    After Black places the pawn and makes the first move, White chooses which side to play.
+    White either moves, or swaps: Black's stone becomes White's, and Black moves next.
     Or, before the first move, White may choose who makes it.
   </p>
 </template>
