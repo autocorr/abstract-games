@@ -31,7 +31,6 @@ const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const YIELD = "yield";
 const PAWN = { player: null, fill: "#c8322b", mark: "#ffffff", size: 0.56 };
-const TARGET = "rgba(200, 50, 43, 0.75)";
 const SCORING = "rgba(200, 50, 43, 0.4)";
 
 const other = (p) => 3 - p;
@@ -208,12 +207,6 @@ const base = {
     if (info && info.from >= 0) out.push({ id: info.from, kind: "ring" });
     if (s.winner) for (const id of s.board.neighbours[s.pawn]) out.push({ id, kind: "tint", color: SCORING });
     return out;
-  },
-  markerAid: "Pawn moves",
-  markerAidDefault: "on",
-  aidMarkers(s) {
-    if (s.winner || s.pawn < 0) return [];
-    return reachable(s).map((id) => ({ id, kind: "dot", color: TARGET }));
   },
 
   moveText(before, move) {
