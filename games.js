@@ -36,6 +36,14 @@ export const games = [
     module: "games/axon/game.js",
   },
   {
+    id: "pike",
+    title: "Pike",
+    board: "Cairo pentagonal tiling",
+    blurb: "A variant of Alek Erickson's Trike on a pentagonal tiling. Move a shared pawn, leaving a stone of your color behind. When it is trapped, you win if most of the stones around it are yours.",
+    path: "games/pike/",
+    module: "games/pike/game.js",
+  },
+  {
     id: "depletion",
     title: "Depletion",
     board: "Hex rhombus in colored regions",
