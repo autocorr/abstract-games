@@ -24,14 +24,32 @@
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap, swapStones } from "../../common/swap.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
+import { svgImage } from "../../common/pieces/svg-image.js";
 import { ribbonBoard } from "./board.js";
 import { solve } from "./solve.js";
 
 const BLACK = 1, WHITE = 2;
 const PLAYERS = { [BLACK]: BLACK_PLAYER, [WHITE]: WHITE_PLAYER };
 const YIELD = "yield";
-const PAWN = { player: null, fill: "#c8322b", mark: "#ffffff", size: 0.56 };
+const PAWN_RED = "#c8322b";
 const SCORING = "rgba(200, 50, 43, 0.4)";
+
+// The pawn: a red pentagon in the shape of the cell it stands on, two
+// thirds its size. One image per cell of each board, made when first drawn.
+const pawnImages = new WeakMap();
+function pawnImage(board, id) {
+  let images = pawnImages.get(board);
+  if (!images) pawnImages.set(board, images = []);
+  if (!images[id]) {
+    const { x, y, poly } = board.cells[id], k = 66 / board.unit;
+    const points = poly.map(([px, py]) => `${((px - x) * k).toFixed(2)},${((py - y) * k).toFixed(2)}`).join(" ");
+    const shape = (attrs) => `<polygon points="${points}" stroke-width="3" stroke-linejoin="round" ${attrs}/>`;
+    images[id] = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="-50 -50 100 100">`
+      + shape(`transform="translate(2 4)" fill="#000" stroke="#000" opacity="0.25"`)
+      + shape(`fill="${PAWN_RED}" stroke="#0e0f13"`) + "</svg>");
+  }
+  return images[id];
+}
 
 const other = (p) => 3 - p;
 const name = (p) => PLAYERS[p].name;
@@ -198,7 +216,7 @@ const base = {
   piecesOf(s) {
     const out = [];
     for (let id = 0; id < s.cells.length; id++) if (s.cells[id]) out.push({ id, player: s.cells[id] });
-    if (s.pawn >= 0) out.push({ id: s.pawn, ...PAWN });
+    if (s.pawn >= 0) out.push({ id: s.pawn, player: null, fill: PAWN_RED, image: pawnImage(s.board, s.pawn) });
     return out;
   },
   // The stone just left; at the end, the cells that count.
