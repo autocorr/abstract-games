@@ -1,4 +1,4 @@
-// Pike (prototype): trap the shared pawn among more of your
+// Pike, a variant of Trike: trap the shared pawn among more of your
 // stones than your opponent's. Pure: no DOM. See index.html for the rules.
 //
 // The board is a Cairo pentagonal patch whose cells form horizontal and
