@@ -320,6 +320,17 @@ export const games = [
     thumbnailPlies: 2,
   },
   {
+    id: "boloko",
+    other: true,
+    title: "Boloko",
+    by: "Cameron Browne",
+    board: "5×5 square grid with walls",
+    blurb: "Race ten pieces along a track folded into a square. Landing on a single enemy piece pins it, and a 1 may jump a wall to a space much further on. You win by gathering all your pieces into one group at the end of the track.",
+    path: "games/boloko/",
+    module: "games/boloko/game.js",
+    thumbnailPlies: 2,
+  },
+  {
     id: "turkish-checkers",
     other: true,
     title: "Turkish Checkers",

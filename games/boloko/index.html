@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boloko</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    <i>Boloko</i> was designed by Cameron Browne in 2009.
+    It is a race game in the family of <i>Backgammon</i>, on a track folded into a square.
+    A roll of 1 can jump a wall of the track to a space much further on.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The walls of the board form a single corridor of 25 spaces, shaded from white at one end to blue at the other.
+    The first player takes the white pieces (“White”) and the second player takes the blue pieces (“Blue”).
+    White begins with two pieces on each of the five bluest spaces, and Blue with two on each of the five whitest.
+  </p>
+  <p>
+    Each player rolls one die, rolling again on a tie.
+    The higher roll goes first.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, roll two dice, and then <i>move</i> or <i>jump</i> with one of your pieces for each die.
+    Pieces only ever go forward: White towards the white end of the corridor, and Blue towards the blue end.
+  </p>
+  <p>
+    <b>Move:</b> Move a piece as many spaces forward along the corridor as the die shows.
+    It may pass over any pieces on the way.
+  </p>
+  <p>
+    <b>Jump:</b> With a 1, you may instead jump a piece over a wall beside it to the space on the other side, provided that space is further forward.
+  </p>
+  <p>
+    <b>Pin:</b> If you land on a single enemy piece, it is pinned and cannot move until all of your pieces have left it.
+    You may not land on a space with two or more enemy pieces, or on an enemy piece that is pinning one of yours.
+    Any number of your own pieces may share a space, and only the top piece of a stack can move.
+  </p>
+  <p>
+    <b>Doubles:</b> A double is played as four dice of that number.
+  </p>
+  <p>
+    <b>You must move at least one piece if you can</b>, but you need not use the rest of your dice.
+    If you cannot move, you pass.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win as soon as all of your pieces are in a single group that touches your end of the corridor, the white end for White and the blue end for Blue.
+    The spaces of a group follow one another along the corridor with no gap, and pieces on either side of a wall are not connected.
+    Your pinned pieces count as part of your group.
+  </p>
+  <p>
+    The game is a draw if neither player can ever win, as when each has a piece pinned on the space furthest from their end.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
