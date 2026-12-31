@@ -1,4 +1,4 @@
-// Ribbon (prototype, working title): trap the shared pawn among more of your
+// Pike (prototype): trap the shared pawn among more of your
 // stones than your opponent's. Pure: no DOM. See index.html for the rules.
 //
 // The board is a Cairo pentagonal patch whose cells form horizontal and
@@ -129,8 +129,8 @@ const ribbonFill = (lightOrange, darkOrange, lightBlue, darkBlue) => ({ tags: { 
   (col % 2 ? (row % 2 ? darkBlue : lightBlue) : (row % 2 ? darkOrange : lightOrange));
 
 const base = {
-  id: "ribbon",
-  title: "Ribbon",
+  id: "pike",
+  title: "Pike",
   url: import.meta.url,
   players: PLAYERS,
   options: {

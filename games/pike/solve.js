@@ -1,4 +1,4 @@
-// Exact search of Ribbon's endings: depth-first, win or loss, with a
+// Exact search of Pike's endings: depth-first, win or loss, with a
 // transposition table. Pure: no DOM.
 
 const BITS = 18, SLOTS = 1 << BITS;

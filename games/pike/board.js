@@ -1,4 +1,4 @@
-// Ribbon's board: Filament's Cairo patches, with the ribbons the pawn moves
+// Pike's board: Filament's Cairo patches, with the ribbons the pawn moves
 // along. Pure: no DOM.
 //
 // Every pentagon of the Cairo tiling has one short edge and four long ones.

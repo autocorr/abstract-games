@@ -36,12 +36,12 @@ export const games = [
     module: "games/axon/game.js",
   },
   {
-    id: "ribbon",
-    title: "Ribbon",
+    id: "pike",
+    title: "Pike",
     board: "Cairo pentagonal tiling",
     blurb: "Move a shared pawn like a Rook along the board's ribbons, or one step across a short edge, leaving a stone of your color where it was. When the pawn is trapped, you win if most of the stones around it are yours.",
-    path: "games/ribbon/",
-    module: "games/ribbon/game.js",
+    path: "games/pike/",
+    module: "games/pike/game.js",
   },
   {
     id: "depletion",
