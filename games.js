@@ -319,6 +319,16 @@ export const games = [
     module: "games/akron/game.js",
   },
   {
+    id: "margo",
+    other: true,
+    title: "Margo",
+    by: "Cameron Browne",
+    board: "7×7 square grid (6×6 to 9×9)",
+    blurb: "Go with balls that stack. Place a ball in an empty hole or on top of four others, and capture groups with no empty holes beside them. Captured balls pinned under enemy balls stay in play. You may not pass, and the player with more balls on the board at the end wins.",
+    path: "games/margo/",
+    module: "games/margo/game.js",
+  },
+  {
     id: "backgammon",
     other: true,
     title: "Backgammon",

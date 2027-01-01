@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Margo</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Cameron Browne designed <i>Margo</i> in 2006, and its name joins “marbles” and “<i>Go</i>.”
+    Groups are surrounded and captured as in <i>Go</i>, but balls stack upwards to cross over enemy lines, and a ball pinned under an enemy ball survives capture.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    The board begins empty.
+    Decide who will move first.
+    The first player takes the white balls (“White”) and the second player takes the black balls (“Black”).
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, place a ball of your color in an empty hole, or on top of four balls of any color that form a square.
+    You may not pass.
+  </p>
+  <p>
+    <b>Groups:</b> Two balls <i>touch</i> if they are side by side on the same level, or if one rests on the other.
+    Diagonal neighbors on a level do not touch.
+    Touching balls of the same color are connected, and a <i>group</i> is all the balls connected to one another.
+    Where two lines of balls cross, the upper one cuts the lower one:
+    (<b>1</b>) two balls side by side are cut while two touching balls lie across the join between them, and
+    (<b>2</b>) a ball is <i>buried</i>, and cut off from all others, while another lies directly above it, two levels up.
+  </p>
+  <p>
+    <b>Freedoms:</b> A group's <i>freedoms</i> are the empty holes of the board directly beside its balls.
+    <b>Only holes count</b>: an empty place on top of other balls is not a freedom.
+  </p>
+  <p>
+    <b>Captures:</b> After you place a ball, remove all enemy groups with no freedoms.
+    If this leaves other groups of your own with no freedoms, remove those too, then enemy groups again, and so on.
+  </p>
+  <p>
+    <b>Zombies:</b> A captured ball stays on the board if an enemy ball rests on it, directly or through other balls.
+    These <i>zombies</i> remain in play as ordinary balls of their color.
+  </p>
+  <p>
+    <b>Suicide:</b> The ball you place must belong to a group with a freedom once all captures are made.
+  </p>
+  <p>
+    <b>No repeats:</b> You may not recreate an earlier position with the same player to move.
+  </p>
+  <p>
+    The game ends when the player to move has no legal move.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    Your score is the number of your balls on the board, including zombies and buried balls.
+    You win if you have the higher score.
+    If the score is tied then the game is a draw.
+  </p>
+  <h3>Swap Rule</h3>
+  <p>
+    After White's first move, Black may swap instead of moving: White's ball is replaced by a black ball, and White moves next.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>
