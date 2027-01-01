@@ -395,6 +395,13 @@ export function mount(game, { root = document.body } = {}) {
       render();
       return;
     }
+    // game.tapSelection: the game reads the taps of a move that is changed
+    // until it is right (e.g. tiles turned in place); Place then plays it.
+    if (game.tapSelection) {
+      selection = game.tapSelection(state, id, selection);
+      render();
+      return;
+    }
     const cellMoves = game.legalMoves(state).filter(Array.isArray);
 
     // Clicking the last selected cell again commits a complete move that is
@@ -538,9 +545,9 @@ export function mount(game, { root = document.body } = {}) {
   }
 
   // The board as drawn: the board, or with game.layouts the arrangement of
-  // its cells that fitBoard chose.
+  // its cells that fitBoard chose, or with game.view the part in view now.
   let layout = 0;
-  const displayed = () => (game.layouts ? game.layouts(board)[layout] || board : board);
+  const displayed = () => (game.view ? game.view(state) : game.layouts ? game.layouts(board)[layout] || board : board);
 
   // (Re)draw the static board at a display rotation (see fitBoard). Boards
   // that do not fill a rectangle (hexagons, diamonds, Cairo patches) are
@@ -557,6 +564,7 @@ export function mount(game, { root = document.body } = {}) {
   }
 
   function render() {
+    if (game.view && renderer.board !== displayed()) showBoard(renderer.rotation);
     const over = isOver();
     const legal = over ? [] : game.legalMoves(state);
     // game.forcedCell: the cell every move starts at, selected for the player.
@@ -565,7 +573,8 @@ export function mount(game, { root = document.body } = {}) {
     const extending = selection.length
       ? legal.filter((m) => Array.isArray(m) && m.length > selection.length && startsWith(m, selection))
       : [];
-    const targets = [...new Set(extending.map((m) => m[selection.length]))];
+    const targets = [...new Set(extending.map((m) => m[selection.length]))]
+      .filter((id) => !game.tapSelection || !selection.includes(id));
     const strong = game.strongTarget
       ? [...new Set(extending.filter((m) => game.strongTarget(state, m)).map((m) => m[selection.length]))]
       : [];
@@ -608,6 +617,12 @@ export function mount(game, { root = document.body } = {}) {
       ui.actions.append(
         h("button", { class: "btn primary", onclick: placePending }, "Place"),
         h("button", { class: "btn", onclick: () => { pending = null; render(); } }, "Cancel"));
+    }
+    if (game.tapSelection && selection.length && isHumanTurn()) {
+      const whole = legal.find((m) => Array.isArray(m) && m.length === selection.length && startsWith(m, selection));
+      ui.actions.append(
+        h("button", { class: "btn primary", disabled: !whole, onclick: () => playMove(whole) }, "Place"),
+        h("button", { class: "btn", onclick: () => { selection = []; render(); } }, "Cancel"));
     }
     if (isHumanTurn()) {
       for (const m of legal.filter((x) => typeof x === "string")) {

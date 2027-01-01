@@ -83,7 +83,8 @@ common/
     art/                    the illustrations and suit symbols (WebP)
   board/
     graph.js                makeBoard(): polygons -> adjacency, bounds, viewBox; geometry
-                            helpers (offsetOutline: a frame round a board); groups,
+                            helpers (offsetOutline: a frame round a board; boardWindow:
+                            a view of part of a board); groups,
                             liberties, side-to-side connection, directions (ray, lineLength)
     square.js               square grids: chess/draughts boards and Go-style points boards
     hex.js                  hex rhombus (Hex), hex-hex and triangle (Y) boards; rhombusSides and
@@ -353,6 +354,13 @@ export default {
                                     //   the selection when a move goes on so, and a click
                                     //   that would restart the selection with a whole move
                                     //   (a placement) only drops it
+  tapSelection(state, id, selection), // -> the selection after a tap on cell id, in place
+                                    //   of the shell's own reading of clicks, for a move that
+                                    //   is changed until it is right (e.g. tiles turned by
+                                    //   tapping them again). Nothing is played by a tap: the
+                                    //   shell shows Place, which plays the selection once it is
+                                    //   a whole legal move, and Cancel. Draw the selection
+                                    //   with selectionPieces (Palago)
   forcedCell(state),                // -> the cell every legal move starts at, which the shell
                                     //   then selects for a human, or null: e.g. a piece that
                                     //   must move on, on a ply of its own (Paco Ŝako)
@@ -365,6 +373,11 @@ export default {
                                     //   piecesOf
   rotatable,                        // true: the shell may turn the board 90 degrees;
                                     //   a number: by that angle (clockwise, degrees)
+  view(state),                      // -> the part of the board to draw in this position, from
+                                    //   boardWindow(board, ids, bounds) in graph.js, for games
+                                    //   without a board, whose play grows over a plane (a board
+                                    //   too large to be outgrown); the same object as long as
+                                    //   the view is the same. Not with layouts or rotatable
   layouts(board),                   // -> [board, ...]: arrangements of the same cells (same
                                     //   ids, coords and tags; other x, y and polygons) for
                                     //   display, e.g. boards side by side or stacked; the

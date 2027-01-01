@@ -28,6 +28,9 @@ with sync_playwright() as p:
           const cells = [...document.querySelectorAll("polygon.cell, .cell")];
           for (let i = 0; i < 200 && cells.length; i++)
             cells[Math.floor(Math.random() * cells.length)].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          // A move that waits to be confirmed (Place).
+          const place = document.querySelector(".move-actions .btn.primary");
+          if (place && place.textContent === "Place" && !place.disabled) place.click();
         }""")
         page.wait_for_timeout(400)
     page.wait_for_timeout(3000)

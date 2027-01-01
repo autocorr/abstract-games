@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makeBoard, components, validateBoard, rotatePoint, inradius } from "../common/board/graph.js";
+import { makeBoard, boardWindow, components, validateBoard, rotatePoint, inradius } from "../common/board/graph.js";
 
 // A w x h block of unit squares centred on integer points.
 function squares(w, h) {
@@ -72,4 +72,13 @@ test("inradius is the distance to the nearest side", () => {
   // A regular hexagon of circumradius 1: sqrt(3) / 2.
   const hex = Array.from({ length: 6 }, (_, k) => [Math.cos((k * Math.PI) / 3), Math.sin((k * Math.PI) / 3)]);
   assert.ok(Math.abs(inradius({ x: 0, y: 0, poly: hex }) - Math.sqrt(3) / 2) < 1e-12);
+});
+
+test("boardWindow: the same board with fewer cells shown in another picture", () => {
+  const board = makeBoard(squares(5, 5));
+  const view = boardWindow(board, [6, 7], { minX: 0, minY: 0.5, maxX: 3, maxY: 2 });
+  assert.deepEqual(view.shown, [6, 7]);
+  assert.equal(view.viewBox, "0 0.5 3 1.5");
+  assert.equal(view.cells, board.cells);
+  assert.equal(board.shown, undefined);
 });

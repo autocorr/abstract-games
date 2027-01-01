@@ -269,7 +269,9 @@ export function createRenderer(svg) {
       root.appendChild(g);
     }
     const cellsG = svgEl("g", { class: "cells" + (points ? " points" : "") });
-    cellNodes = board.cells.map((c) => {
+    // board.shown: the cells drawn, if not all (boardWindow() in graph.js).
+    cellNodes = [];
+    for (const c of board.shown ? board.shown.map((id) => board.cells[id]) : board.cells) {
       const fill = cellFill(c);
       const poly = svgEl("polygon", {
         class: "cell",
@@ -289,8 +291,8 @@ export function createRenderer(svg) {
         }),
       });
       cellsG.appendChild(poly);
-      return poly;
-    });
+      cellNodes[c.id] = poly;
+    }
     // Decor marked outside goes under the cells, which hide its inner half.
     let hatches = 0;
     const hatchFill = (color, angle) => {
@@ -415,6 +417,7 @@ export function createRenderer(svg) {
     if (!board) return;
     if (surface) surface.setAttribute("fill", cellFill(board.cells[0]));
     board.cells.forEach((c, i) => {
+      if (!cellNodes[i]) return;
       const fill = cellFill(c);
       cellNodes[i].setAttribute("fill", fill);
       if ((board.style === "points" || board.grid === false) && board.look !== "lichess") cellNodes[i].setAttribute("stroke", fill);
