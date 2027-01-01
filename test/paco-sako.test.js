@@ -6,7 +6,11 @@ import { seededRng } from "../common/rng.js";
 import { mcts } from "../common/ai/mcts.js";
 import {
   WHITE, BLACK, K, LETTERS, other, pieceOf, asCell, kingSquare, clonePosition, plies, playPly, plyKey, describePly, inSako, threatens,
+  startPosition,
 } from "../games/paco-sako/rules.js";
+import { search, turnsFrom } from "../games/paco-sako/ai.js";
+import { newSums, setSums, updateSums, networkScore, evaluate } from "../games/paco-sako/evaluate.js";
+import { MATE } from "../common/ai/board-search.js";
 
 const sq = (name) => name.charCodeAt(0) - 97 + 8 * (name[1] - 1);
 const nameOf = (id) => String.fromCharCode(97 + (id & 7)) + (1 + (id >> 3));
@@ -305,4 +309,111 @@ test("the AI takes a King by a chain, and does not leave its own to be taken", (
   assert.ok(inSako(save, WHITE));
   do game.applyMove(save, mcts(game, save, { timeMs: 20, rng: seededRng(1) })); while (game.toMove(save) === WHITE);
   assert.ok(!inSako(save, WHITE));
+});
+
+const kingsOf = (s) => [kingSquare(s.cells, WHITE), kingSquare(s.cells, BLACK)];
+function scoreOf(s) {
+  const sums = newSums();
+  setSums(s, kingsOf(s), sums);
+  return evaluate(s, kingsOf(s), networkScore(s.turn, sums));
+}
+
+// Positions between turns of random games in which no King is left to be taken.
+function* wander(seeds, turns) {
+  for (let seed = 1; seed <= seeds; seed++) {
+    const rng = seededRng(seed), s = newGame(game, {});
+    for (let n = 0; n < turns; n++) {
+      yield s;
+      const ends = turnsFrom(s, 400).filter((t) => !t.s.won && !threatens(t.s.cells, t.s.turn, [kingSquare(t.s.cells, other(t.s.turn))], t.s.ep));
+      if (!ends.length) break;
+      const unions = ends.filter((t) => t.s.clock === 0), from = unions.length && rng() < 0.3 ? unions : ends;
+      for (const move of from[Math.floor(rng() * from.length)].plies) game.applyMove(s, game.legalMoves(s).find((m) => String(m) === String(move)));
+      if (game.outcome(s)) break;
+    }
+  }
+}
+
+test("the AI lists every position a turn can end in, once", () => {
+  let chains = 0;
+  for (const s of wander(4, 50)) {
+    const ends = new Set(), seen = new Set([plyKey(s)]), queue = [s];
+    for (const at of queue) {
+      for (const move of plies(at)) {
+        if (typeof move === "string" && !/[QN]$/.test(move)) continue;
+        const next = clonePosition(at);
+        playPly(next, move);
+        const key = plyKey(next);
+        if (next.won || next.turn !== s.turn) ends.add(key);
+        else if (!seen.has(key)) { seen.add(key); queue.push(next); }
+      }
+    }
+    const turns = turnsFrom(s, Infinity);
+    assert.deepEqual(turns.map((t) => plyKey(t.s)).sort(), [...ends].sort());
+    for (const t of turns) {
+      const at = clonePosition(s);
+      for (const move of t.plies) playPly(at, move);
+      assert.equal(plyKey(at), plyKey(t.s));
+      if (t.plies.length > 1) chains++;
+    }
+  }
+  assert.ok(chains > 100, `${chains} chains`);
+});
+
+test("the network's sums kept up from turn to turn are those of the position", () => {
+  for (const s of wander(3, 40)) {
+    const sums = newSums(), fresh = newSums(), after = newSums();
+    setSums(s, kingsOf(s), sums);
+    for (const { s: next } of turnsFrom(s, 400)) {
+      if (next.won) continue;
+      const changed = [...next.cells.keys()].filter((sq) => next.cells[sq] !== s.cells[sq]);
+      updateSums(s, kingsOf(s), sums, next, kingsOf(next), after, changed, changed.length);
+      setSums(next, kingsOf(next), fresh);
+      assert.deepEqual(after, fresh);
+    }
+  }
+});
+
+test("the evaluation sees both colors alike", () => {
+  for (const s of wander(3, 40)) {
+    const flipped = { ...s, turn: other(s.turn), castling: s.castling >> 2 | (s.castling & 3) << 2 };
+    flipped.cells = s.cells.map((_, sq) => asCell(pieceOf(s.cells[sq ^ 56], BLACK), WHITE) | asCell(pieceOf(s.cells[sq ^ 56], WHITE), BLACK));
+    assert.ok(Math.abs(scoreOf(s) - scoreOf(flipped)) <= 1);
+  }
+});
+
+test("the search finds the value that trying every turn does", () => {
+  const plain = (s, depth, ply) => {
+    if (s.won) return ply - MATE;
+    if (threatens(s.cells, s.turn, [kingSquare(s.cells, other(s.turn))], s.ep)) return MATE - ply - 1;
+    if (!depth) return scoreOf(s);
+    const turns = turnsFrom(s, 400);
+    return turns.length ? Math.max(...turns.map((t) => -plain(t.s, depth - 1, ply + 1))) : 0;
+  };
+  let n = 0;
+  for (const s of wander(3, 40)) {
+    if (n++ % 9) continue;
+    const at = { ...s, history: s.history.slice(-1) };   // no draws by repetition
+    for (const depth of [1, 2]) {
+      const stats = {};
+      search(at, { timeMs: 1e9, maxDepth: depth, luck: 0, reduce: false, rng: seededRng(1), stats });
+      assert.ok(Math.abs(stats.score - plain(at, depth, 0)) <= 1, `depth ${depth}: ${stats.score}`);
+    }
+  }
+});
+
+test("the evaluation agrees with the engine that trained it", () => {
+  // Cells in hex from a1 on, the side to move (0 White), castling rights, turns
+  // without a new union, and the score in logits.
+  for (const line of [
+    "0004000500000000000000002c010001020100060100000b01080101010000020800080000000000180000080800080b00000010100000000000302000180020 0 0 13 -0.3276",
+    "04000300060302040100050101010101000102000000000000000100000000000000000000000800100000000000001008080808080800082000182830180020 1 15 7 0.1282",
+    "000003000014000000040000010003000100000600000000000101010001091a00080008000001080800000a1810000000000d00300008002000000000282000 1 0 9 -0.0470",
+    "00000305060304000004010200010000010100000102000000000001000009010800080000000000000000000800000000080008281008082010180030180020 1 12 9 -0.1017",
+    "0004032d0006000000000100000000000000110019040001000002000900000000090818000021000800000030000b290000000800000000201000000a000000 0 0 12 0.2887",
+    "04000305060302040000010001010001010002010000010008000000000000000001000000000000200000000000000000080808080808080010182830181020 1 7 11 -0.2418",
+  ]) {
+    const [cells, side, castling, clock, logits] = line.split(" ");
+    const s = { ...startPosition(), cells: Uint8Array.from(cells.match(/../g), (x) => parseInt(x, 16)), turn: +side + 1, castling: +castling, clock: +clock };
+    assert.ok(Math.abs(scoreOf(s) / 1000 - logits) < 0.002, `${scoreOf(s) / 1000}, not ${logits}`);
+  }
 });

@@ -916,6 +916,9 @@ own rules (`games/paco-sako/rules.js`) and takes only the board colors and
 piece images from here. Each link of a chain is a ply (`forcedCell` selects
 the released piece), and its AI (`ai.js`, through `aiMove`) is an alpha-beta
 search over whole turns, listing the distinct positions a turn can end in.
+It judges them by a few terms and a small network (`evaluate.js`,
+`networks.js`), seen from both sides of the board, whose sums it keeps up turn
+by turn and whose scores also order the turns.
 
 ## Testing
 
