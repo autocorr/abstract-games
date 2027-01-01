@@ -104,3 +104,19 @@ test("when the search runs out of nodes, a better move it has found at the new d
   }
   assert.ok(better > 0);
 });
+
+test("a forced move costs no depth", () => {
+  // A pile of 12 where the only move worth a thought is to take 1, until it is gone.
+  const make = (forced) => {
+    let left = 12;
+    const b = pile(12), { play, unplay } = b;
+    return {
+      ...b, ...(forced && { forced: () => 1 }),
+      play(m) { left -= m; play(m); },
+      unplay(m) { left += m; unplay(m); },
+      verdict: (ply) => (left ? null : lost(ply)),
+    };
+  };
+  assert.ok(search(make(false), { maxDepth: 1 }).score === 0);   // the end is not in sight
+  assert.equal(search(make(true), { maxDepth: 1 }).score, won(11));   // takes 2 first: 11 plies in all
+});

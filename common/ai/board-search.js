@@ -23,6 +23,8 @@
 //                      none that is quick to tell)
 //   score()            the evaluation, an integer within LIMIT either way
 //   key1(), key2()     two independent 32-bit keys of the position
+//   forced()           optional: the only move worth a thought, if there is just
+//                      one, else 0. It costs no depth.
 //   pass(), unpass()   optional: hands the turn over and back, in a game where
 //                      having to move is hardly ever a burden. A side that
 //                      would do well enough even so is searched no further.
@@ -70,7 +72,7 @@ class Timeout extends Error {}
 // than the others. The board is left as it stands when time runs out, and is
 // not to be used again.
 export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDepth = MAX_PLY - 1, lateMoves = Infinity, reduce = true, rng = Math.random, stats = {} } = {}) {
-  const { side, play, unplay, generate, verdict, winningMove, score, key1, key2, pass, unpass } = board;
+  const { side, play, unplay, generate, verdict, winningMove, score, key1, key2, forced, pass, unpass } = board;
   const report = (move, more) => { Object.assign(stats, more); return [fromOf(move), toOf(move)]; };
   const win = winningMove();
   if (win) return report(win, { depth: 1, score: won(1), nodes: 0 });
@@ -92,7 +94,15 @@ export function boardSearch(board, { timeMs = 1000, maxNodes = Infinity, maxDept
     const known = verdict(ply);
     if (known !== null) return known;
     if (winningMove()) return won(ply + 1);
-    if (depth <= 0 || ply >= MAX_PLY) return score();
+    if (ply >= MAX_PLY) return score();
+    const only = forced ? forced() : 0;
+    if (only) {
+      play(only);
+      const v = -search(depth, -beta, -alpha, ply + 1, passed);
+      unplay(only);
+      return v;
+    }
+    if (depth <= 0) return score();
     const at = key1() & TT_MASK, check = key2(), alpha0 = alpha;
     let first = 0;
     if (TT.info[at] && TT.check[at] === check) {
