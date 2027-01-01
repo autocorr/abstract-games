@@ -124,8 +124,17 @@ export function createRenderer(svg) {
   svg.addEventListener("click", (e) => {
     const target = e.target instanceof Element ? e.target.closest(".cell") : null;
     if (!target || !clickHandler) return;
-    clickHandler(Number(target.dataset.id));
+    clickHandler(Number(target.dataset.id), boardPoint(e));
   });
+
+  // Where a click landed, [x, y] in the board's own coordinates (without the
+  // display rotation), or null if it has no place on screen.
+  function boardPoint(e) {
+    const ctm = svg.getScreenCTM();
+    if (!ctm || !e.detail) return null;   // detail 0: a click made by a script
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    return rotatePoint([p.x, p.y], -rotation);
+  }
 
   // decor: [{ segments: [[[x1, y1], [x2, y2]], ...], stroke, halo?, width?,
   // outside? }] lines drawn over the cells (e.g. players' goal edges); width

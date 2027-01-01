@@ -385,8 +385,10 @@ export function mount(game, { root = document.body } = {}) {
 
   // ---- input ----
 
-  function onCellClick(id) {
+  function onCellClick(id, point = null) {
     if (!isHumanTurn()) return;
+    // game.clickCell: pieces that reach over other cells are clicked where seen.
+    if (game.clickCell && point) id = game.clickCell(state, point[0], point[1], selection);
     // Confirm moves: a tap only chooses the cell; Place plays it.
     if (confirming() && !selection.length && placeable().has(id)) {
       pending = id;

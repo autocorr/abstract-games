@@ -352,6 +352,9 @@ export default {
   forcedCell(state),                // -> the cell every legal move starts at, which the shell
                                     //   then selects for a human, or null: e.g. a piece that
                                     //   must move on, on a ply of its own (Paco Ŝako)
+  clickCell(state, x, y, selection), // -> the cell meant by a click at (x, y), in board
+                                    //   coordinates, in place of the cell there: for pieces
+                                    //   that reach over other cells, e.g. stacked balls
   selectionPieces(state, selection, style, scheme), // -> pieces (as for piecesOf) drawn
                                     //   while a human's selection is in progress, e.g. a
                                     //   stack's pieces lifted and dropped so far; null for
