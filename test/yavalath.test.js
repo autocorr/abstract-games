@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import game from "../games/yavalath/game.js";
+import { chooseMove, searchMove, searchBoard, evenOpenings } from "../games/yavalath/ai.js";
 import { winningCells, effect, longest, QUIET, LOSE } from "../common/four-not-three.js";
 import { newGame } from "../common/engine.js";
 import { mcts } from "../common/ai/mcts.js";
@@ -162,4 +163,93 @@ test("the AI does not make three", () => {
   const rng = seededRng(3);
   const move = mcts(game, s, { iterations: 2000, rng });
   assert.notEqual(effect(s.board, s.cells, move[0], 1), LOSE);
+});
+
+// Calls check(state, board) before every move of random games, with the board
+// of the search played along. With passWins no one takes a win while there is
+// another move, so that games last.
+function alongside(games, check, passWins = false) {
+  for (let seed = 1; seed <= games; seed++) {
+    const rng = seededRng(seed), s = newGame(game, {}), b = searchBoard(s), line = [];
+    s.swapClosed = true;
+    while (!game.outcome(s)) {
+      check(s, b);
+      const all = game.legalMoves(s), quiet = passWins ? all.filter(([c]) => effect(s.board, s.cells, c, s.turn) === QUIET) : [];
+      const moves = quiet.length ? quiet : all, [id] = moves[Math.floor(rng() * moves.length)];
+      game.applyMove(s, [id]);
+      line.push(id << 8);
+      b.play(id << 8);
+    }
+    if (s.winner === s.cells[s.last] && longest(s.board, s.cells, s.last, s.winner) < 4) assert.ok(b.verdict(0) < 0);
+    while (line.length) b.unplay(line.pop());
+    assert.deepEqual([b.key1(), b.key2(), b.left(), ...b.wins, ...b.barred], [0, 0, 61, 0, 0, 0, 0]);
+  }
+}
+
+test("the search's board knows the moves, wins and barred cells of the rules", () => {
+  const out = new Int32Array(100);
+  alongside(60, (s, b) => {
+    const wins = [1, 2].map((p) => winningCells(s, p)), me = s.turn - 1;
+    const barred = [1, 2].map((p) => s.board.cells.filter(({ id }) => !s.cells[id] && effect(s.board, s.cells, id, p) === LOSE).length);
+    assert.deepEqual([b.wins, b.barred], [wins.map((w) => w.length), barred]);
+    const win = b.winningMove();
+    assert.ok(win ? wins[me].includes(win >> 8 & 255) : !wins[me].length);
+    const legal = game.legalMoves(s).map(([id]) => id), blocks = legal.filter((id) => wins[1 - me].includes(id));
+    const made = [...out.subarray(0, b.generate(out, 0))].map((m) => m >> 8 & 255).sort((x, y) => x - y);
+    assert.deepEqual(made, blocks.length ? blocks : legal);
+  });
+});
+
+test("the sums kept up move by move are those of a fresh board", () => {
+  alongside(20, (s, b) => {
+    const fresh = searchBoard(s);
+    assert.deepEqual([b.score(), b.key1(), b.key2(), [...b.lines]], [fresh.score(), fresh.key1(), fresh.key2(), [...fresh.lines]]);
+  });
+});
+
+test("the evaluation is the same for the colors exchanged and the board turned or reflected", () => {
+  const ids = new Map(newGame(game, {}).board.cells.map(({ id, coord: { q, r } }) => [`${q},${r}`, id]));
+  const views = [(q, r) => [-r, q + r], (q, r) => [r, q]];
+  alongside(10, (s, b) => {
+    const other = { ...s, cells: s.cells.map((v) => v && 3 - v), turn: 3 - s.turn };
+    assert.equal(searchBoard(other).score(), b.score());
+    for (const view of views) {
+      const cells = new Uint8Array(61);
+      for (const { id, coord: { q, r } } of s.board.cells) cells[ids.get(view(q, r).join())] = s.cells[id];
+      assert.equal(searchBoard({ ...s, cells }).score(), b.score());
+    }
+  });
+});
+
+test("the search's wins and losses near the end are those of a full search", () => {
+  const wins = (s) => {   // whether the player to move wins
+    if (game.outcome(s)) return game.outcome(s).winner === s.turn;
+    return game.legalMoves(s).some((m) => { const t = game.clone(s); game.applyMove(t, m); return !wins(t); });
+  };
+  const results = new Set();
+  alongside(150, (s) => {
+    if (s.empty > 12) return;
+    const stats = {};
+    searchMove(s, { timeMs: Infinity, rng: seededRng(1), stats });
+    assert.ok(Math.abs(stats.score) > 900000);
+    assert.equal(stats.score > 0, wins(s));
+    results.add(stats.score > 0);
+  }, true);
+  assert.equal(results.size, 2);
+});
+
+test("the AI opens evenly, and swaps when the opening favors Black", () => {
+  const rng = seededRng(2), limits = { timeMs: Infinity, iterations: 300 }, s = newGame(game, {});
+  const even = evenOpenings(s.board), names = new Set();
+  assert.equal(even.length, 30);
+  for (let i = 0; i < 40; i++) names.add(game.aiMove(s, { ...limits, rng })[0]);
+  assert.ok(names.size > 10 && [...names].every((id) => even.includes(id)));
+  const reply = (name) => {
+    const t = newGame(game, {});
+    game.applyMove(t, [at(t, name)]);
+    assert.equal(typeof chooseMove(t, { timeMs: Infinity, maxNodes: 30000, rng: seededRng(1) }), "number");   // no swap on offer
+    return game.aiMove(t, { ...limits, rng: seededRng(1) });
+  };
+  assert.equal(reply("e5"), SWAP);
+  assert.notEqual(reply("e2"), SWAP);
 });
