@@ -591,6 +591,16 @@ export const games = [
     module: "games/yavalath/game.js",
   },
   {
+    id: "pentalath",
+    other: true,
+    title: "Pentalath",
+    by: "Cameron Browne",
+    board: "Hexagon of hexagons",
+    blurb: "Place stones to make five in a row, and capture groups with no empty cells beside them, as in Go. You may not pass, and you may not place a stone with no freedom unless it captures.",
+    path: "games/pentalath/",
+    module: "games/pentalath/game.js",
+  },
+  {
     id: "squava",
     other: true,
     title: "Squava",
