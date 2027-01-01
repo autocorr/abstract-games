@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import game from "../games/akron/game.js";
-import { geometry, connected, dropsFrom, eachMove, supported, lift, unlift } from "../games/akron/rules.js";
+import { supported } from "../common/board/ball-stack.js";
+import { geometry, connected, dropsFrom, eachMove, lift, unlift } from "../games/akron/rules.js";
 import { searchBoard } from "../games/akron/ai.js";
 import { boardSearch } from "../common/ai/board-search.js";
 import { newGame, replay, moveKey } from "../common/engine.js";
