@@ -309,6 +309,16 @@ export const games = [
     module: "games/hex/game.js",
   },
   {
+    id: "akron",
+    other: true,
+    title: "Akron",
+    by: "Cameron Browne",
+    board: "8×8 square grid (6×6 to 10×10)",
+    blurb: "Connect your two sides of the board with a chain of balls. Add a ball to an empty hole, or move one within its group, up onto four others to cross over an enemy chain. Balls resting on a ball that leaves drop down.",
+    path: "games/akron/",
+    module: "games/akron/game.js",
+  },
+  {
     id: "backgammon",
     other: true,
     title: "Backgammon",
