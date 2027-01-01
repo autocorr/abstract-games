@@ -26,6 +26,8 @@
 //   clock     turns since the last new union or promotion
 //   won       the player who has united with the enemy King, or 0
 
+import { seededRng } from "../../common/rng.js";
+
 export const WHITE = 1, BLACK = 2;
 export const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
 export const LETTERS = ["", "P", "N", "B", "R", "Q", "K"];
@@ -104,6 +106,23 @@ const cellsKey = (cells) => String.fromCharCode(...cells);
 export const positionKey = (s) => `${cellsKey(s.cells)}|${s.turn}|${s.castling}|${s.ep}`;
 // A position within a turn.
 export const plyKey = (s) => `${positionKey(s)}|${s.phase}|${s.hand}|${s.at}|${s.pending}`;
+
+// Two 32-bit Zobrist keys for each cell value on each square, and a number for
+// a position within a turn, made from them: quicker than plyKey, and as good
+// for a search.
+const keyRng = seededRng(1);
+export const CELL_KEYS = [0, 1].map(() => Int32Array.from({ length: 64 * 64 }, (_, i) => (i % 64 ? keyRng() * 4294967296 : 0)));
+export function plyHash(s) {
+  const [keys1, keys2] = CELL_KEYS;
+  let h1 = Math.imul(((s.hand * 65 + s.at + 1) * 65 + s.pending + 1) * 4 + s.turn, 0x9e3779b1);
+  let h2 = Math.imul((s.ep + 1) * 16 + s.castling + 1, 0x85ebca6b);
+  for (let sq = 0; sq < 64; sq++) {
+    const i = sq * 64 + s.cells[sq];
+    h1 ^= keys1[i];
+    h2 ^= keys2[i];
+  }
+  return (h1 >>> 0) * 2097152 + (h2 >>> 11);
+}
 
 // ---- moves -------------------------------------------------------------------
 
@@ -335,15 +354,26 @@ export function threatens(cells, player, squares, ep = -1) {
   for (const sq of squares) wanted[sq] = 1;
   const hit = (sq) => wanted[sq] === 1;
   const moving = ep >= 0 && isUnion(cells[ep - forward(player)]);
-  const board = cells.slice();
+  const board = cells.slice(), queue = [];
+  const lone = (x) => pieceOf(x, player) && pieceOf(x, player) !== K && !isUnion(x);
+  // First all the pieces at once, none in another's way, as most positions
+  // hold no threat.
+  for (let from = 0; from < 64; from++) {
+    const x = cells[from];
+    if (!lone(x)) continue;
+    if (bears(cells, player, pieceOf(x, player), from, hit)) return true;
+    queue.push(pieceOf(x, player), from);
+    board[from] = 0;
+  }
+  if (!moving && !spread(board, player, queue, hit)) return false;
+  board.set(cells);
   for (let from = 0; from < 64; from++) {
     const x = cells[from], t = pieceOf(x, player);
-    if (!t || t === K || isUnion(x)) continue;
+    if (!lone(x)) continue;
     board[from] = 0;
-    const direct = bears(board, player, t, from, hit);
-    const might = direct || moving || spread(board, player, [t, from], hit);
+    const might = moving || spread(board, player, [t, from], hit);
     board[from] = x;
-    if (direct || (might && chainReaches(cells, player, from, ep, hit))) return true;
+    if (might && chainReaches(cells, player, from, ep, hit)) return true;
   }
   return false;
 }
@@ -355,7 +385,7 @@ function chainReaches(cells, player, from, ep, hit) {
     hand: pieceOf(cells[from], player), at: from, ep, castling: 0,
   };
   start.cells[from] = 0;
-  const seen = new Set([plyKey(start)]);
+  const seen = new Set([plyHash(start)]);
   const stack = [start];
   while (stack.length) {
     const s = stack.pop();
@@ -366,7 +396,7 @@ function chainReaches(cells, player, from, ep, hit) {
       } else if (!describePly(s, move).releases) continue;
       const next = clonePosition(s);
       playPly(next, move);
-      const key = plyKey(next);
+      const key = plyHash(next);
       if (seen.has(key)) continue;
       if (seen.size >= CHAIN_LIMIT) return true;
       seen.add(key);
