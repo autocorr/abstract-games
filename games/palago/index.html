@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palago</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="../../common/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="icon" href="../../common/favicon.svg" type="image/svg+xml">
+<script src="../../common/theme-init.js"></script>
+</head>
+<body>
+
+<template id="rules">
+  <p>
+    Cameron Browne designed <i>Palago</i> in 2008, and its name recalls “archipelago.”
+    There is no board: the tiles form a growing pattern of white and blue, in which both players look for closed shapes of their own color.
+  </p>
+  <h3>Materials</h3>
+  <p>
+    The players share 48 identical hexagonal tiles.
+    Each tile has two <i>tips</i>, a white and a blue one in opposite corners, and two <i>straights</i>, a white and a blue band side by side between them.
+    A tile can be turned three ways, and the colors along its edges match those of its neighbors in all three.
+  </p>
+  <h3>To Start</h3>
+  <p>
+    Decide who will move first.
+    The first player is “White” and the second player is “Blue.”
+    White begins by placing two adjacent tiles.
+  </p>
+  <h3>The Play</h3>
+  <p>
+    Alternate taking turns.
+    On your turn, add two tiles that are <b>adjacent to each other</b>, at least one of them adjacent to a tile already in play.
+    Turn each tile any way you like.
+    You must place both, unless the first one completes a creature and ends the game.
+  </p>
+  <p>
+    <b>Creatures:</b> A <i>group</i> is a connected area of one color.
+    It is closed when no part of it reaches an open edge of the pattern.
+    A closed group with at least one straight is a <i>creature</i>.
+    A closed circle made only of tips is not.
+  </p>
+  <p>
+    <b>Holes:</b> A single empty space with tiles on all six sides is a <i>hole</i>.
+    You may not place your first tile in a hole unless it completes a creature.
+  </p>
+  <h3>Winning</h3>
+  <p>
+    You win if a creature of your color is completed, by either player.
+    If your turn completes creatures of both colors at once, you lose.
+  </p>
+  <p>
+    If the tiles run out with no creature completed then the game is a draw.
+    Players may agree instead that the group with the most straights wins, with a draw if this is tied.
+  </p>
+</template>
+
+<script type="module">
+  import { mount } from "../../common/shell.js";
+  import game from "./game.js";
+  window.app = mount(game);
+</script>
+</body>
+</html>

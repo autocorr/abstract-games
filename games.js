@@ -329,6 +329,17 @@ export const games = [
     module: "games/margo/game.js",
   },
   {
+    id: "palago",
+    other: true,
+    title: "Palago",
+    by: "Cameron Browne",
+    board: "48 hexagonal tiles, no board",
+    blurb: "Add two adjacent tiles to a growing pattern of white and blue each turn, each turned one of three ways. Colors always match across edges. You win if you close off a group of your color with at least one straight in it.",
+    path: "games/palago/",
+    module: "games/palago/game.js",
+    thumbnailPlies: 0.0012,
+  },
+  {
     id: "backgammon",
     other: true,
     title: "Backgammon",
