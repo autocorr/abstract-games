@@ -700,7 +700,11 @@ opener, and opens with one of the even first moves in `openings.js`. Sea
 Battle Tafl does the same, with a network for each side to move, as the sides
 have different aims; its board also has a `pass`, for the search to skip
 positions good enough without a move, and `rules.js` holds the rules that the
-game and that board share. Slither's `aiMove` (`games/slither/ai.js`) searches
+game and that board share. Yavalath's board (`games/yavalath/ai.js`) numbers what
+stands on each line and looks up in tables where either side would win or may not
+play; its `forced` names the one answer to a threat, which costs the search no
+depth, and its evaluation adds up trained weights for lines and for cells with
+their neighbors (`evaluate.js`, `weights.js`). Slither's `aiMove` (`games/slither/ai.js`) searches
 whole turns, a stone's move and a placement, though each is a ply of its own,
 and scores them by both sides' shortest paths. Hordes' Realm
 (`games/hordes-realm/ai.js`) does the same, with a ply for each column that

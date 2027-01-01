@@ -12,12 +12,13 @@
 // stone, and Black moves next. The goals are the same for both colours, so
 // the stones are only recoloured.
 //
-// The rules and the AI are in common/four-not-three.js, shared with Squava.
+// The rules are in common/four-not-three.js, shared with Squava; the AI is in ai.js.
 
 import { hexHexBoard } from "../../common/board/hex.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap } from "../../common/swap.js";
 import { fourNotThreeGame, lineTable, decidingLines } from "../../common/four-not-three.js";
+import { chooseMove } from "./ai.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
 
 const BLACK = 1, WHITE = 2;
@@ -48,4 +49,10 @@ export default withSwap(fourNotThreeGame({
   },
   piece: "stone",
   banThree: true,
+
+  aiMove(s, { timeMs, iterations, rng }) {
+    if (s.over) return null;
+    const move = chooseMove(s, { timeMs, maxNodes: iterations * 100, rng, canSwap: this.swapOffered(s) });
+    return typeof move === "number" ? s.board.moves[move] : move;
+  },
 }));
