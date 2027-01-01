@@ -1,7 +1,8 @@
 // Boloko's board: the 5x5 square whose walls fold it into one corridor, its
-// color schemes and the pieces drawn as piles of discs. Pure: no DOM.
+// color schemes and the pieces drawn as stacks of coins. Pure: no DOM.
 
 import { makeBoard } from "../../common/board/graph.js";
+import { COIN_COLORS, coinStack } from "../../common/pieces/coins.js";
 import { WHITE, BLUE, SPACES, SIDE, TRACK, WALLS, other } from "./rules.js";
 
 const mix = (a, b, t) => {
@@ -12,8 +13,8 @@ const mix = (a, b, t) => {
 const shades = (white, blue) => (cell) => mix(white, blue, cell.id / (SPACES - 1));
 
 export const PLAYERS = {
-  [WHITE]: { name: "White", fill: "#fffff2", mark: "#0e0f13" },
-  [BLUE]: { name: "Blue", fill: "#0a7cf5", mark: "#ffffff" },
+  [WHITE]: { name: "White", fill: COIN_COLORS.white.face, mark: "#0e0f13" },
+  [BLUE]: { name: "Blue", fill: COIN_COLORS.blue.face, mark: "#ffffff" },
 };
 
 export const colorSchemes = {
@@ -58,22 +59,27 @@ export function boardDecor(board, scheme) {
   ];
 }
 
-// A space's pieces as a pile of discs, each a little further up than the one
-// below, closer together as the pile grows; a tall pile is labelled with the
-// number of pieces its owner has on it.
-const DISC = 0.68, GAP = 0.11, SPREAD = 0.26;
-const LABEL_FROM = 3;
+// A space's pieces as a stack of coins, a pinned piece at the bottom. Past
+// three the coins are thinner, to fit the cell, and the top one shows how many
+// pieces its owner has there.
+const THICK = 14, TALLEST = 44;   // in hundredths of a cell
+const LABEL_FROM = 4;
+const COIN = { [WHITE]: "white", [BLUE]: "blue" };
+const images = new Map();
 
 export function pile(pos, id) {
   const under = pos.pin[id];
   const owner = under ? other(under) : pos.n[WHITE][id] ? WHITE : BLUE;
   const count = pos.n[owner][id];
-  const discs = under ? [under] : [];
-  for (let k = 0; k < count; k++) discs.push(owner);
-  const gap = Math.min(GAP, SPREAD / (discs.length - 1));
-  const out = discs.map((player, k) => ({
-    id, player, size: DISC, shadow: false, offset: [0, ((discs.length - 1) / 2 - k) * gap],
-  }));
-  if (count >= LABEL_FROM) out[out.length - 1].label = String(count);
+  const coins = [...(under ? [under] : []), ...Array(count).fill(owner)];
+  const thick = Math.min(THICK, TALLEST / coins.length);
+  const key = coins.join("");
+  if (!images.has(key)) images.set(key, coinStack(coins.map((p) => COIN[p]), { thick }));
+  const out = [{ id, player: owner, image: images.get(key) }];
+  if (count >= LABEL_FROM) {
+    // The number on the top face: a plain patch in its color carries it.
+    const y = -(coins.length * thick) / 200;
+    out.push({ id, player: owner, label: String(count), shadow: false, stroke: 0.001, bar: { width: 0.3, height: 0.24, y, labelSize: 0.3 } });
+  }
   return out;
 }
