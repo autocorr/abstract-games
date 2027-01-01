@@ -104,6 +104,14 @@ export function extendView(board, points) {
   return board;
 }
 
+// A view of part of a board, for play that grows over a plane (see game.view
+// in ARCHITECTURE.md): only the cells `ids` are drawn, in a picture with the
+// bounds { minX, minY, maxX, maxY }. Ids, cells and everything else stay the
+// board's.
+export function boardWindow(board, ids, { minX, minY, maxX, maxY }) {
+  return { ...board, shown: ids, viewBox: [minX, minY, maxX - minX, maxY - minY].map(round4).join(" ") };
+}
+
 // A polygon pushed out by m (e.g. a frame round a board's outline): arcs
 // round its convex corners, mitres at its reflex ones.
 export function offsetOutline(pts, m) {
