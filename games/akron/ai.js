@@ -16,7 +16,8 @@
 import { boardSearch, clampScore, fromOf, toOf, won, lost, randomKeys } from "../../common/ai/board-search.js";
 import { seededRng } from "../../common/rng.js";
 import { SWAP } from "../../common/swap.js";
-import { geometry, connected, dropsFrom, lift, unlift, eachMove, supported, spaceOf, topOf } from "./rules.js";
+import { supported, spaceOf, topOf } from "../../common/board/ball-stack.js";
+import { geometry, connected, dropsFrom, lift, unlift, eachMove } from "./rules.js";
 
 // Prices, in tenths of a stone's move.
 const STONE = 10;

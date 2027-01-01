@@ -93,6 +93,8 @@ common/
     cairo.js                Cairo pentagonal tiling patches; cairoCentres(r) to cut them
     honeycomb.js            Go-style points on the corners of hexagons (Projection, Rosette):
                             honeycombBoard(hexes), hexHexCentres(side)
+    ball-stack.js           balls stacked on a square board (Akron, Margo): points and their
+                            neighbours, connection (over/under rule), ballBoard()
     pockets.js              pocketSpecs(): two pockets below a board, a shared supply of stones
                             of two colors to place from (Odd, Twin Flames)
     goldberg.js             Goldberg polyhedra, and hemi-Goldberg boards (projective plane)
@@ -112,6 +114,8 @@ common/
   chance-view.js            bag, open pool and dice panels shown in the turn card
   pieces/cburnett/          chess piece images (Cburnett, BSD; see its README)
     outline.js              the outline designs inlined, pieceSvg() to recolor them
+  pieces/balls.js           ballPieces(): stacked glass balls seen from above, and the decor of
+                            the board with holes they lie in (Akron, Margo)
   pieces/coins.js          coinStack(): a stack of checkers as coins seen from a low angle,
                             centred or standing on one level, optionally lifted and
                             haloed (Murus Gallicus, Puluc, GIPF, Tablero di Berona)

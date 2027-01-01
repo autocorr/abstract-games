@@ -13,54 +13,20 @@
 // Black's opening, which is reflected across the diagonal that exchanges the
 // two players' edges.
 
-import { makeBoard, extendView, gridName } from "../../common/board/graph.js";
+import { extendView } from "../../common/board/graph.js";
+import { topOf, spaceOf, supported, ballBoard, levelNote } from "../../common/board/ball-stack.js";
 import { cachedBoards } from "../../common/engine.js";
 import { withSwap } from "../../common/swap.js";
 import { BLACK_PLAYER, WHITE_PLAYER } from "../../common/players.js";
-import { geometry, topOf, spaceOf, supported, dropsFrom, lift, connected, winningChain, eachMove } from "./rules.js";
-import { boardDecor, piecesAt } from "./board.js";
+import { geometry, dropsFrom, lift, connected, winningChain, eachMove } from "./rules.js";
+import { ballPieces } from "../../common/pieces/balls.js";
+import { boardDecor, FRAME } from "./board.js";
 import { chooseMove } from "./ai.js";
 
 const PLAYERS = { 1: BLACK_PLAYER, 2: WHITE_PLAYER };
 
-// A gap's cell is a diamond this far from centre to corner; the holes' cells
-// lose their corners to them.
-const GAP = 0.36;
-
 function buildBoard({ size: n }) {
-  const g = geometry(n);
-  const specs = [];
-  // Rank 1 is at the bottom, so y runs the other way.
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    const x = c, y = -r, poly = [];
-    // The corners in turn, each cut off where there is a gap's diamond.
-    for (const [dx, dy, flip] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 0], [1, -1, 1]]) {
-      const cx = x + dx / 2, cy = y + dy / 2;
-      const gap = c + dx >= 0 && c + dx < n && r - dy >= 0 && r - dy < n;
-      if (!gap) { poly.push([cx, cy]); continue; }
-      const cut = [[cx, cy - dy * GAP], [cx - dx * GAP, cy]];
-      poly.push(...(flip ? cut.reverse() : cut));
-    }
-    specs.push({ x, y, poly, coord: { col: c, row: r }, tags: { name: gridName(c, r) } });
-  }
-  for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
-    const x = c + 0.5, y = -r - 0.5;
-    specs.push({
-      x, y, poly: [[x + GAP, y], [x, y + GAP], [x - GAP, y], [x, y - GAP]],
-      coord: { col: c + 0.5, row: r + 0.5 },
-      tags: { name: gridName(c, r).replace(/\d+/, "") + gridName(c + 1, r).replace(/\d+/, "") + (r + 1) + (r + 2), gap: true },
-    });
-  }
-  const neighbours = specs.map((_, id) => {
-    const p = g.first[id], out = [];
-    for (let k = 0; k < 4; k++) { const q = g.side[4 * p + k]; if (q !== g.NONE) out.push(g.column[q]); }
-    return out.sort((a, b) => a - b);
-  });
-  const board = makeBoard(specs, { neighbours, pad: 0.05 });
-  board.n = n;
-  board.style = "points";
-  board.geometry = g;
-  const m = 0.5 + 0.5, far = n - 1 + m;
+  const board = ballBoard(geometry(n)), m = 0.5 + FRAME, far = n - 1 + m;
   return extendView(board, [[-m, m], [far, -far]]);
 }
 
@@ -71,8 +37,6 @@ const positionText = (s) => s.balls.subarray(0, s.board.geometry.size).join("") 
 function mirrored(g, p) {
   return g.at(g.level[p], g.row[p], g.col[p]);
 }
-
-const levelNote = (level) => (level > 1 ? ` (level ${level + 1})` : "");
 
 export default withSwap({
   id: "akron",
@@ -186,9 +150,9 @@ export default withSwap({
   },
 
   boardDecor,
-  piecesOf: (s) => piecesAt(s),
+  piecesOf: (s) => ballPieces(s.board.geometry, s.balls),
   // The ball to be moved is outlined.
-  selectionPieces: (s, [from]) => piecesAt(s, topOf(s.board.geometry, s.balls, from)),
+  selectionPieces: (s, [from]) => ballPieces(s.board.geometry, s.balls, { chosen: topOf(s.board.geometry, s.balls, from) }),
   markers(s, move, info) {
     const g = s.board.geometry;
     if (s.winner) {
